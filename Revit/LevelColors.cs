@@ -221,6 +221,35 @@ namespace ModelProof
         }
     }
 
+    /// <summary>Riapre l'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni, senza rifarla.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public class LastLevelAnalysisCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            try
+            {
+                ShowElementHandler.Init();
+                IntPtr owner = IntPtr.Zero;
+                try { owner = commandData.Application.MainWindowHandle; } catch { }
+                string key = Checker.DocumentKey(commandData.Application.ActiveUIDocument.Document);
+                if (!LevelLegendForm.HasLast(key))
+                {
+                    TaskDialog.Show("ModelProof", L.T("In questo progetto l'analisi dei livelli non è ancora stata fatta: usa «Colora per livello»."));
+                    return Result.Succeeded;
+                }
+                LevelLegendForm.ShowLast(key, owner);
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Ultima analisi livelli", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+    }
+
     /// <summary>Riga della legenda: livello, colore, elementi associati e quanti stanno nella fascia di un altro livello.</summary>
     internal sealed class LevelLegendRow
     {

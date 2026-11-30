@@ -53,6 +53,9 @@ namespace ModelProof
             pTools.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
                 "Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z.",
                 typeof(ProjectAvailability)));
+            pTools.AddItem(Push("LevelResults", "Ultima analisi\nlivelli", asm, typeof(LastLevelAnalysisCommand), "levelresults",
+                "Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla.",
+                typeof(ProjectAvailability)));
 
             RibbonPanel pConfig = app.CreateRibbonPanel(tabName, L.T("Configurazione"));
             pConfig.AddItem(Push("Config", "Regole del\nprogetto", asm, typeof(ConfigCommand), "config",

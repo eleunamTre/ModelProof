@@ -352,6 +352,9 @@ namespace ModelProof
             d["{0} elementi fuori fascia, {1} spuntati. Togli la spunta a quelli da escludere, poi «Copia ID spuntati». Selezionando righe gli elementi si selezionano in Revit; doppio clic li inquadra."] = "{0} elements outside their storey, {1} checked. Uncheck the ones to exclude, then «Copy checked IDs». Selecting rows selects the elements in Revit; double-click zooms to them.";
             d["Riapre l'elenco dell'ultima volta, con le esclusioni fatte, senza ricalcolare né ricolorare la vista."] = "Reopens the last list, with your exclusions, without recalculating or recoloring the view.";
             d["Riapri l'ultima analisi"] = "Reopen the last analysis";
+            d["In questo progetto l'analisi dei livelli non è ancora stata fatta: usa «Colora per livello»."] = "The level analysis has not been run in this project yet: use «Color by level».";
+            d["Ultima analisi\nlivelli"] = "Last level\nanalysis";
+            d["Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla."] = "Reopens the list of the last «Color by level» analysis of the active project, with your exclusions, without running it again.";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

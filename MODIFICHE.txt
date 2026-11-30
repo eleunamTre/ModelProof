@@ -367,3 +367,5 @@ ModelProof – registro delle modifiche
    più colonne, come nei risultati). Chiudendo la finestra si nasconde soltanto; rilanciando il comando c'è «Riapri
    l'ultima analisi», che la riapre con le esclusioni fatte senza ricalcolare né ricolorare (per progetto, finché Revit
    resta aperto).
+   Pulsante «Ultima analisi livelli» (pannello Strumenti, accanto a «Colora per livello»): riapre l'ultima analisi del
+   progetto attivo con le esclusioni, come «Ultimi risultati» per la verifica.
