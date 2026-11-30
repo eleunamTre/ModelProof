@@ -419,3 +419,13 @@ ModelProof – registro delle modifiche
    sull'ultimo livello, controsoffitto o apparecchio appeso al solaio sopra) è un avviso arancione «modellato sul
    livello superiore con offset negativo», non un errore. Restano errori gli elementi associati a un livello più basso
    o lontano due o più piani.
+
+63. Controlli geometrici (nuova sezione nelle regole):
+   - «contatto muri»: per ogni muro di base, raggi verticali da 3 punti dell'asse (20/50/80%) verso il basso (da 50 cm
+     sopra la base) e verso l'alto (da 50 cm sotto la sommità) contro solai, tetti, controsoffitti e fondazioni, in una
+     vista 3D non prospettica ({3D} se c'è); si segnala il distacco più grande oltre «tolleranza_mm» (base staccata dal
+     solaio sotto, sommità che non arriva a ciò che sta sopra). Le compenetrazioni non contano; «sotto»/«sopra» = no
+     per controllare un solo lato; muri sotto 60 cm esclusi.
+   - «perimetro su muri»: il bordo (schizzo) di solai e controsoffitti («oggetti») si misura ogni 25 cm; un punto è su
+     un muro se sta dentro il suo spessore più «tolleranza_mm», tra i muri presenti alla quota dell'elemento; si
+     segnala se la parte libera supera «scarto_m» (di base 0,20 m), con metri e percentuale.

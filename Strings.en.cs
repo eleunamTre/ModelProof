@@ -377,6 +377,16 @@ namespace ModelProof
             d["fuori dal piano del livello"] = "outside the level's storey";
             d["profilo modificato: la geometria arriva a un altro piano"] = "edited profile: the geometry reaches another storey";
             d["modellato sul livello superiore con offset negativo"] = "modeled on the level above with a negative offset";
+            d["Contatto"] = "Contact";
+            d["Perimetro controsoffitto"] = "Ceiling perimeter";
+            d["Perimetro solaio"] = "Floor perimeter";
+            d["a contatto"] = "in contact";
+            d["base staccata dal solaio sotto di {0} cm"] = "base detached from the floor below by {0} cm";
+            d["niente sotto né sopra (non controllato)"] = "nothing below or above (not checked)";
+            d["perimetro sui muri ({0} m)"] = "perimeter on walls ({0} m)";
+            d["serve una vista 3D non prospettica (es. {3D}) per lanciare i raggi"] = "a non-perspective 3D view (e.g. {3D}) is needed to cast the rays";
+            d["sommità staccata da ciò che sta sopra di {0} cm"] = "top detached from what is above by {0} cm";
+            d["{0} m del perimetro su {1} m non stanno su un muro ({2}%)"] = "{0} m of the {1} m perimeter are not on a wall ({2}%)";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";
