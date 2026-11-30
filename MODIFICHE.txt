@@ -309,3 +309,6 @@ ModelProof – registro delle modifiche
    contiene spazi all'inizio o alla fine: senza, il formato è rispettato»), con · per gli spazi ai bordi, ⏎ per gli a
    capo e ¤U+XXXX per gli altri caratteri invisibili (di controllo, di formato come lo spazio di larghezza zero o il
    trattino morbido, spazi speciali), con il codice. La colonna Valore resta il valore vero (si copia com'è).
+
+45. La parte «funzione» dei nomi si chiama fn (come nella documentazione ufficiale) anche nei valori di base del
+   codice: «parte_funzione» = fn e «raggruppa» = CAT fn quando la regola non li indica.

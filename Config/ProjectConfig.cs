@@ -404,7 +404,7 @@ namespace ModelProof
                         catch (ArgumentException ex) { Add(IssueLevel.Errore, wf.Line, where, L.F("formato non valido: {0}", ex.Message)); }
                     }
 
-                // valori nella forma indicata: avviso anche se rispettano il formato (es. nome di famiglia solo «CAT.fu»)
+                // valori nella forma indicata: avviso anche se rispettano il formato (es. nome di famiglia solo «CAT.fn»)
                 ConfigEntry ws = s.Find("avviso_se");
                 if (ws != null)
                     foreach (string item in SplitList(ws.Value, ';'))

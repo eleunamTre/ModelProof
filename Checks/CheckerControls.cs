@@ -425,7 +425,7 @@ namespace ModelProof
             }
         }
 
-        /// <summary>Funzione (fu) del nome tra quelle ammesse per il codice di categoria; categoria senza funzioni = libera.</summary>
+        /// <summary>Funzione (fn) del nome tra quelle ammesse per il codice di categoria; categoria senza funzioni = libera.</summary>
         private void CheckAllowedFunction(Rule rule, RuleResult rr)
         {
             bool error = rule.Severity == "errore";
@@ -441,7 +441,7 @@ namespace ModelProof
                 if (!allowed.TryGetValue(code, out s)) allowed[code] = s = new HashSet<string>(StringComparer.Ordinal);
                 s.Add(fu);
             }
-            string pCat = Part(rule, "parte_categoria", "CAT"), pFun = Part(rule, "parte_funzione", "fu");
+            string pCat = Part(rule, "parte_categoria", "CAT"), pFun = Part(rule, "parte_funzione", "fn");
             foreach (Target t in Targets("tipi"))
             {
                 string text;
@@ -720,7 +720,7 @@ namespace ModelProof
 
         /// <summary>
         /// Avviso «da attenzionare», non una regola: tra i tipi dello stesso gruppo (parti del nome indicate in
-        /// «raggruppa», es. CAT fu: stessa categoria e funzione) il campo (di base il nome del tipo) dovrebbe avere la
+        /// «raggruppa», es. CAT fn: stessa categoria e funzione) il campo (di base il nome del tipo) dovrebbe avere la
         /// stessa struttura. Si cerca la struttura più comune del gruppo e si segnalano i tipi che ne hanno un'altra
         /// (es. le dimensioni in un altro punto, o mancanti). Solo gruppi con almeno «minimo» tipi (di base 3) e una
         /// struttura prevalente su almeno «soglia» % (di base 60).
@@ -728,7 +728,7 @@ namespace ModelProof
         private void CheckNameConsistency(Rule rule, RuleResult rr)
         {
             string field = rule.Fields.Count > 0 ? rule.Fields[0] : "Nome tipo";
-            var parts = rule.Get("raggruppa", "CAT fu").Split(new[] { ' ', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            var parts = rule.Get("raggruppa", "CAT fn").Split(new[] { ' ', ',', ';', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             int min = Column(rule, "minimo", 3);
             int threshold = Column(rule, "soglia", 60);
             var groups = new Dictionary<string, List<Tuple<Target, string, string>>>(StringComparer.Ordinal);
@@ -801,7 +801,7 @@ namespace ModelProof
                 rr.Note = L.T("mancano «esterne» e «interne» (funzioni del nome da controllare)");
                 return;
             }
-            string pFun = Part(rule, "parte_funzione", "fu");
+            string pFun = Part(rule, "parte_funzione", "fn");
             Phase phase = LastPhase();
             var typeDone = new HashSet<long>();
             foreach (Wall w in _instances.OfType<Wall>())
