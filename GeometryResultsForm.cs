@@ -17,6 +17,7 @@ namespace ModelProof
     {
         public const string KindWallContact = "contatto_muri";
         public const string KindPerimeter = "perimetri";
+        public const string KindWallJoins = "raccordi_muri";
 
         private sealed class Saved
         {

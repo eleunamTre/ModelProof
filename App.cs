@@ -64,6 +64,9 @@ namespace ModelProof
             pGeo.AddItem(Push("WallContact", "Contatto\nmuri", asm, typeof(WallContactCommand), "wallcontact",
                 "Elenca i muri la cui base non appoggia sul solaio sotto o la cui sommità non arriva al solaio, al controsoffitto o al tetto sopra (distacco oltre 1 cm, raggi verticali nella vista {3D}). Le compenetrazioni non contano. Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
+            pGeo.AddItem(Push("WallJoins", "Raccordi\nmuri", asm, typeof(WallJoinsCommand), "walljoins",
+                "Elenca i muri con un'estremità non raccordata ma vicina a un altro muro: tocca o entra nel muro senza raccordo, ne è staccata fino a 30 cm, oppure il raccordo è disattivato. Le estremità libere lontane da altri muri non contano. Esclusioni salvate per il progetto.",
+                typeof(ProjectAvailability)));
             pGeo.AddItem(Push("Perimeter", "Perimetro\nsolai", asm, typeof(PerimeterCommand), "perimeter",
                 "Elenca i solai e i controsoffitti il cui bordo non corre lungo i muri per più di 20 cm (ogni punto del bordo deve stare dentro lo spessore di un muro, con 2 cm di tolleranza). Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));

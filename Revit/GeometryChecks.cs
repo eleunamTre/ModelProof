@@ -149,6 +149,92 @@ namespace ModelProof
             return items;
         }
 
+        // ------------------------------------------------------------------ raccordi tra muri
+
+        /// <summary>
+        /// Estremità dei muri di base non raccordate (nessun altro muro tra gli elementi uniti a quell'estremità) ma vicine
+        /// a un altro muro alla stessa quota: l'estremità tocca o entra nel muro vicino (distanza ≤ 0) o ne è staccata fino a
+        /// «gap» cm; raccordo disattivato (Disallow Join) con un muro vicino. Estremità libere lontane da altri muri: no.
+        /// </summary>
+        public static List<GeoItem> WallJoins(Document doc, double gapCm)
+        {
+            var items = new List<GeoItem>();
+            double gapMax = Math.Max(gapCm, 0) / 30.48, eps = 0.5 / 304.8;
+            var walls = new List<Tuple<Wall, Curve, double, BoundingBoxXYZ>>();
+            foreach (Wall w in Primary<Wall>(doc))
+            {
+                try
+                {
+                    var lc = w.Location as LocationCurve;
+                    BoundingBoxXYZ bb = w.get_BoundingBox(null);
+                    if (lc == null || lc.Curve == null || bb == null || !lc.Curve.IsBound) continue;
+                    double shift = CenterShift(w);
+                    Curve axis = lc.Curve.CreateTransformed(Transform.CreateTranslation(new XYZ(w.Orientation.X * shift, w.Orientation.Y * shift, 0)));
+                    double half = w.WallType != null && w.WallType.Kind == WallKind.Basic ? w.Width / 2.0 : 0.05 / 0.3048;
+                    walls.Add(Tuple.Create(w, axis, half, bb));
+                }
+                catch { }
+            }
+            foreach (var t in walls)
+            {
+                Wall w = t.Item1;
+                try
+                {
+                    if (w.WallType == null || w.WallType.Kind != WallKind.Basic) continue;
+                    var lc = (LocationCurve)w.Location;
+                    var problems = new List<string>();
+                    double worst = double.MaxValue;
+                    for (int end = 0; end < 2; end++)
+                    {
+                        // muri già raccordati a questa estremità
+                        var joined = new HashSet<long>();
+                        try { foreach (Element j in lc.get_ElementsAtJoin(end)) if (j != null && j.Id != w.Id && j is Wall) joined.Add(j.Id.Value); } catch { }
+                        bool allowed = true;
+                        try { allowed = WallUtils.IsWallJoinAllowedAtEnd(w, end); } catch { }
+                        if (joined.Count > 0 && allowed) continue;
+
+                        XYZ p = t.Item2.GetEndPoint(end);
+                        // il muro vicino più prossimo, alla stessa quota, che non sia già raccordato
+                        Wall nearest = null;
+                        double best = double.MaxValue;
+                        foreach (var o in walls)
+                        {
+                            if (o.Item1.Id == w.Id || joined.Contains(o.Item1.Id.Value)) continue;
+                            if (o.Item4.Max.Z < t.Item4.Min.Z + 0.1 || o.Item4.Min.Z > t.Item4.Max.Z - 0.1) continue;
+                            if (p.X < o.Item4.Min.X - gapMax - t.Item3 - 1 || p.X > o.Item4.Max.X + gapMax + t.Item3 + 1
+                                || p.Y < o.Item4.Min.Y - gapMax - t.Item3 - 1 || p.Y > o.Item4.Max.Y + gapMax + t.Item3 + 1) continue;
+                            double d = PlanDistance(o.Item2, p) - o.Item3;   // dall'estremità (sull'asse) alla faccia del muro vicino
+                            if (d < best) { best = d; nearest = o.Item1; }
+                        }
+                        if (nearest == null || best > gapMax) continue;
+                        string where = end == 0 ? L.T("inizio") : L.T("fine");
+                        string other = nearest.Name + " #" + nearest.Id.Value;
+                        if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, vicino a {1}", where, other));
+                        else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
+                        else problems.Add(L.F("{0}: staccata di {1} cm da {2}", where, Cm(best), other));
+                        worst = Math.Min(worst, Math.Max(best, 0));
+                    }
+                    if (problems.Count > 0) items.Add(Item(doc, w, string.Join("; ", problems), worst * 30.48));
+                }
+                catch (Exception ex) { Log.Error("Raccordi muri", ex); }
+            }
+            return items;
+        }
+
+        /// <summary>Distanza in pianta di un punto da una curva (asse di un muro).</summary>
+        private static double PlanDistance(Curve axis, XYZ p)
+        {
+            try
+            {
+                var q = new XYZ(p.X, p.Y, axis.GetEndPoint(0).Z);
+                IntersectionResult r = axis.Project(q);
+                if (r == null) return double.MaxValue;
+                XYZ a = r.XYZPoint;
+                return new XYZ(q.X - a.X, q.Y - a.Y, 0).GetLength();
+            }
+            catch { return double.MaxValue; }
+        }
+
         // ------------------------------------------------------------------ utilità
 
         /// <summary>Elementi del tipo indicato, senza quelli delle opzioni di progetto secondarie.</summary>
@@ -248,6 +334,17 @@ namespace ModelProof
         {
             return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindPerimeter, L.T("Perimetro di solai e controsoffitti"),
                 doc => Tuple.Create(GeometryChecks.PerimeterOnWalls(doc, 20, 0.20, true, true), (string)null));
+        }
+    }
+
+    /// <summary>Raccordi tra muri: estremità non raccordate ma vicine a un altro muro.</summary>
+    [Transaction(TransactionMode.Manual)]
+    public class WallJoinsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindWallJoins, L.T("Raccordi tra muri"),
+                doc => Tuple.Create(GeometryChecks.WallJoins(doc, 30), (string)null));
         }
     }
 

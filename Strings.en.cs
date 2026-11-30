@@ -395,6 +395,14 @@ namespace ModelProof
             d["Ricontrolla il modello com'è adesso; le esclusioni salvate restano."] = "Checks the model as it is now; saved exclusions are kept.";
             d["Rifai l'analisi"] = "Run the analysis again";
             d["{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic li inquadra."] = "{0} elements reported, {1} excluded (saved for the project). Uncheck the ones that are fine; selecting rows selects the elements in Revit, double-click zooms to them.";
+            d["Elenca i muri con un'estremità non raccordata ma vicina a un altro muro: tocca o entra nel muro senza raccordo, ne è staccata fino a 30 cm, oppure il raccordo è disattivato. Le estremità libere lontane da altri muri non contano. Esclusioni salvate per il progetto."] = "Lists the walls with an end that is not joined but close to another wall: it touches or enters the wall without a join, is up to 30 cm away from it, or the join is disallowed. Free ends far from other walls do not count. Exclusions saved per project.";
+            d["Raccordi tra muri"] = "Wall joins";
+            d["Raccordi\nmuri"] = "Wall\njoins";
+            d["fine"] = "end";
+            d["inizio"] = "start";
+            d["{0}: raccordo disattivato, vicino a {1}"] = "{0}: join disallowed, near {1}";
+            d["{0}: staccata di {1} cm da {2}"] = "{0}: {1} cm away from {2}";
+            d["{0}: tocca {1} senza raccordo"] = "{0}: touches {1} without a join";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

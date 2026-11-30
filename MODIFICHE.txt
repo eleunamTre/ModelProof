@@ -438,3 +438,10 @@ ModelProof – registro delle modifiche
    doppio clic per inquadrare; rilanciando il comando si sceglie se rifare l'analisi o riaprire l'ultima. Gli elementi
    segnalati diventano rossi nella vista 3D «ModelProof – Geometria» (il resto grigio, gli esclusi grigi), che diventa
    la vista attiva.
+
+65. Pannello Geometria, «Raccordi muri»: per ogni estremità di muro di base senza altri muri raccordati (o con il
+   raccordo disattivato) si cerca il muro più vicino alla stessa quota, non già raccordato: se l'estremità (sull'asse)
+   tocca o entra nella sua faccia è «tocca … senza raccordo», se ne dista fino a 30 cm è «staccata di … cm», con il
+   raccordo disattivato è «raccordo disattivato»; estremità libere lontane non contano. Stessa finestra degli altri
+   controlli (esclusioni salvate, ordinamento, copia ID, selezione) e muri segnalati in rosso nella vista «ModelProof –
+   Geometria».
