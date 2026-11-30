@@ -327,3 +327,8 @@ ModelProof – registro delle modifiche
 49. Formato non rispettato: il messaggio dice quale parte non va, aprendo i segnaposto composti nelle loro parti
    (es. {LIV} = {EDIF}_{ZONA}_{PIANO}): «la parte {PIANO} è «X»: ammesso 1 carattere: cifra o A», «dopo «…» manca
    «_»», «testo in più alla fine: «…»». Non per i formati con parti facoltative [ ].
+
+50. Copia in colonna o in riga per ogni colonna: nella finestra dei risultati, con più righe selezionate, il clic
+   destro su una colonna offre «Copia "colonna" in colonna (uno per riga)» e «… in riga (separati da virgola)», senza
+   doppioni; Ctrl+C copia in colonna, Ctrl+Maiusc+C in riga. In «Interroga collegamento»: «Copia ID in colonna» accanto
+   a «Copia ID» (in riga) e «Copia valori in riga» per i parametri.

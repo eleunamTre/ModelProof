@@ -157,29 +157,34 @@ namespace ModelProof
             };
             var issueMenu = new ContextMenuStrip();
             var copyCell = new ToolStripMenuItem();
-            copyCell.Click += (s, e) => CopyColumn(_clickColumn);
+            copyCell.Click += (s, e) => CopyColumn(_clickColumn, false);
+            var copyInline = new ToolStripMenuItem();
+            copyInline.Click += (s, e) => CopyColumn(_clickColumn, true);
             var copyRows = new ToolStripMenuItem(L.T("Copia righe"));
             copyRows.Click += (s, e) => CopyIssueRows();
             var copyIds = new ToolStripMenuItem(L.T("Copia ID (per «Seleziona per ID» di Revit)"));
             copyIds.Click += (s, e) => CopyIds();
             var zoomItem = new ToolStripMenuItem(L.T("Inquadra"));
             zoomItem.Click += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
-            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyRows, copyIds, new ToolStripSeparator(), zoomItem });
+            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, new ToolStripSeparator(), zoomItem });
             issueMenu.Opening += (s, e) =>
             {
                 if (_issues.SelectedItems.Count == 0) { e.Cancel = true; return; }
                 int c = Math.Max(0, Math.Min(_clickColumn, _issueHeaders.Length - 1));
                 string head = _issueHeaders[c];
                 string cell = _issues.SelectedItems.Count == 1 && c < _issues.SelectedItems[0].SubItems.Count ? _issues.SelectedItems[0].SubItems[c].Text : "";
-                copyCell.Text = cell.Length > 0
+                bool many = _issues.SelectedItems.Count > 1;
+                copyCell.Text = !many
                     ? L.F("Copia «{0}»", cell.Length > 50 ? cell.Substring(0, 50) + "…" : cell)
-                    : L.F("Copia colonna «{0}»", head);
-                copyCell.Enabled = _issues.SelectedItems.Count > 1 || cell.Length > 0;
+                    : L.F("Copia «{0}» in colonna (uno per riga)", head);
+                copyCell.Enabled = many || cell.Length > 0;
+                copyInline.Text = L.F("Copia «{0}» in riga (separati da virgola)", head);
+                copyInline.Visible = many;
             };
             _issues.ContextMenuStrip = issueMenu;
             _issues.KeyDown += (s, e) =>
             {
-                if (e.Control && e.KeyCode == Keys.C) { CopyColumn(_clickColumn); e.Handled = true; return; }
+                if (e.Control && e.KeyCode == Keys.C) { CopyColumn(_clickColumn, e.Shift); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Enter) Send(SelectedIssues(), ShowMode.Zoom);
                 else if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem it in _issues.Items) it.Selected = true; }
             };
@@ -362,13 +367,16 @@ namespace ModelProof
             }
         }
 
-        /// <summary>Testo di una colonna delle righe selezionate, una per riga (vuote escluse).</summary>
-        private void CopyColumn(int column)
+        /// <summary>
+        /// Testo di una colonna delle righe selezionate (vuote escluse): in colonna uno per riga, nell'ordine delle righe;
+        /// in riga separati da virgola e senza doppioni (come gli ID per «Seleziona per ID» di Revit).
+        /// </summary>
+        private void CopyColumn(int column, bool inline)
         {
             var values = _issues.SelectedItems.Cast<ListViewItem>()
                 .Select(it => column >= 0 && column < it.SubItems.Count ? it.SubItems[column].Text : "")
                 .Where(v => v.Length > 0).ToList();
-            SetClipboard(string.Join(Environment.NewLine, values));
+            SetClipboard(inline ? string.Join(", ", values.Distinct()) : string.Join(Environment.NewLine, values));
         }
 
         /// <summary>

@@ -141,6 +141,7 @@ namespace ModelProof
             pickMenu.Items.Add(new ToolStripSeparator());
             pickMenu.Items.Add(L.T("Copia ID"), null, (s, e) => CopyIds());
             pickMenu.Items.Add(L.T("Copia righe"), null, (s, e) => CopyRows());
+            pickMenu.Items.Add(L.T("Copia ID in colonna (uno per riga)"), null, (s, e) => SetClipboard(string.Join(Environment.NewLine, Selected().Select(p => p.Id.ToString()))));
             pickMenu.Items.Add(L.T("Copia UniqueId"), null, (s, e) => SetClipboard(string.Join(Environment.NewLine, Selected().Select(p => p.UniqueId))));
             pickMenu.Items.Add(new ToolStripSeparator());
             pickMenu.Items.Add(L.T("Togli dall'elenco"), null, (s, e) => RemoveSelected());
@@ -152,6 +153,7 @@ namespace ModelProof
             _params.KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.C) { CopyParameters(false); e.Handled = true; } };
             var paramMenu = new ContextMenuStrip();
             paramMenu.Items.Add(L.T("Copia valore"), null, (s, e) => CopyParameters(true));
+            paramMenu.Items.Add(L.T("Copia valori in riga (separati da virgola)"), null, (s, e) => CopyParameterValuesInline());
             paramMenu.Items.Add(L.T("Copia parametro e valore"), null, (s, e) => CopyParameters(false));
             _params.ContextMenuStrip = paramMenu;
 
@@ -301,6 +303,12 @@ namespace ModelProof
             var rows = _params.SelectedItems.Cast<ListViewItem>().Select(i => (string[])i.Tag).ToList();
             if (rows.Count == 0) return;
             SetClipboard(string.Join(Environment.NewLine, rows.Select(r => valueOnly ? r[2] : r[1] + "\t" + r[2])));
+        }
+
+        private void CopyParameterValuesInline()
+        {
+            var rows = _params.SelectedItems.Cast<ListViewItem>().Select(i => (string[])i.Tag).ToList();
+            SetClipboard(string.Join(", ", rows.Select(r => r[2]).Where(v => v.Length > 0).Distinct()));
         }
 
         private static void SetClipboard(string text)

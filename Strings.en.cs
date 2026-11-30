@@ -270,7 +270,6 @@ namespace ModelProof
             d["la sigla «{0}» corrisponde al sistema IFC {1}, il parametro indica «{2}»"] = "code «{0}» corresponds to IFC system {1}, the parameter says «{2}»";
             d["manca una regola sul «Nome tipo» dei tipi di sistema impiantistico con la parte {0}"] = "missing a rule on the «Type Name» of MEP system types with the part {0}";
             d["famiglie: {0}"] = "families: {0}";
-            d["Copia colonna «{0}»"] = "Copy column «{0}»";
             d["Copia «{0}»"] = "Copy «{0}»";
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
@@ -292,6 +291,10 @@ namespace ModelProof
             d["manca la parte {0} ({1})"] = "part {0} is missing ({1})";
             d["la parte {0} è «{1}»: ammesso {2}"] = "part {0} is «{1}»: allowed {2}";
             d["testo in più alla fine: «{0}»"] = "extra text at the end: «{0}»";
+            d["Copia «{0}» in colonna (uno per riga)"] = "Copy «{0}» as a column (one per line)";
+            d["Copia «{0}» in riga (separati da virgola)"] = "Copy «{0}» as a row (comma-separated)";
+            d["Copia valori in riga (separati da virgola)"] = "Copy values as a row (comma-separated)";
+            d["Copia ID in colonna (uno per riga)"] = "Copy IDs as a column (one per line)";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";
