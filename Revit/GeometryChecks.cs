@@ -186,7 +186,7 @@ namespace ModelProof
         public static List<GeoItem> WallJoins(Document doc, double gapCm)
         {
             var items = new List<GeoItem>();
-            double gapMax = Math.Max(gapCm, 0) / 30.48, eps = 0.5 / 304.8;
+            double gapMax = Math.Max(gapCm, 0) / 30.48, eps = 0.5 / 304.8, butt = 5 / 304.8;
             var walls = new List<Tuple<Wall, Curve, double, BoundingBoxXYZ>>();
             foreach (Wall w in Primary<Wall>(doc))
             {
@@ -234,9 +234,12 @@ namespace ModelProof
                             if (d < best) { best = d; nearest = o.Item1; }
                         }
                         if (nearest == null || best > gapMax) continue;
+                        // raccordo disattivato apposta e muro appoggiato di testa sulla faccia dell'altro: è giusto
+                        if (!allowed && Math.Abs(best) <= butt) continue;
                         string where = end == 0 ? L.T("inizio") : L.T("fine");
                         string other = nearest.Name + " #" + nearest.Id.Value;
-                        if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, vicino a {1}", where, other));
+                        if (!allowed && best < 0) problems.Add(L.F("{0}: raccordo disattivato, entra di {1} cm in {2}", where, Cm(-best), other));
+                        else if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, staccata di {1} cm da {2}", where, Cm(best), other));
                         else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
                         else problems.Add(L.F("{0}: staccata di {1} cm da {2}", where, Cm(best), other));
                         worst = Math.Min(worst, Math.Max(best, 0));

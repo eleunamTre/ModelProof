@@ -158,7 +158,14 @@ namespace ModelProof
             _selectTimer.Tick += (s, e) => { _selectTimer.Stop(); ShowInRevit(ShowMode.Select); };
             _paintTimer.Tick += (s, e) => { _paintTimer.Stop(); Repaint(false); };
             _list.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
-            _list.DoubleClick += (s, e) => ShowInRevit(ShowMode.Zoom);
+            _list.MouseDoubleClick += (s, e) =>
+            {
+                // doppio clic sulla colonna del problema: anche gli elementi citati (#ID), altrimenti solo la riga
+                ListViewHitTestInfo hit = _list.HitTest(e.Location);
+                if (hit.Item != null && hit.SubItem != null && hit.Item.SubItems.IndexOf(hit.SubItem) == 4 && Mentioned(new[] { hit.Item }).Count > 0)
+                    ShowWithMentioned(ShowMode.Zoom);
+                else ShowInRevit(ShowMode.Zoom);
+            };
             _list.KeyDown += (s, e) =>
             {
                 if (e.Control && e.KeyCode == Keys.C) { CopyChecked(); e.Handled = true; }
@@ -181,6 +188,26 @@ namespace ModelProof
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Copia ID spuntati"), null, (s, e) => CopyChecked());
             menu.Items.Add(L.T("Inquadra"), null, (s, e) => ShowInRevit(ShowMode.Zoom));
+            // elementi citati nel problema («vicino a … #ID»): selezione e copia
+            var mentionSep = new ToolStripSeparator();
+            var mentionSelect = new ToolStripMenuItem("", null, (s, e) => ShowWithMentioned(ShowMode.Select));
+            var mentionOnly = new ToolStripMenuItem("", null, (s, e) => ShowMentionedOnly());
+            var mentionCopy = new ToolStripMenuItem("", null, (s, e) =>
+            {
+                List<long> ids = Mentioned(_list.SelectedItems.Cast<ListViewItem>());
+                try { Clipboard.SetText(string.Join(", ", ids)); } catch (Exception ex) { Log.Error("Copia", ex); }
+                _status.Text = L.F("Copiati {0} ID (separati da virgola, per «Seleziona per ID»).", ids.Count);
+            });
+            menu.Items.AddRange(new ToolStripItem[] { mentionSep, mentionSelect, mentionOnly, mentionCopy });
+            menu.Opening += (s, e) =>
+            {
+                List<long> ids = Mentioned(_list.SelectedItems.Cast<ListViewItem>());
+                string list = ids.Count == 0 ? "" : (ids.Count <= 3 ? string.Join(", ", ids.Select(i => "#" + i)) : L.F("{0} elementi", ids.Count));
+                mentionSep.Visible = mentionSelect.Visible = mentionOnly.Visible = mentionCopy.Visible = ids.Count > 0;
+                mentionSelect.Text = L.F("Seleziona con l'elemento citato ({0})", list);
+                mentionOnly.Text = L.F("Seleziona solo l'elemento citato ({0})", list);
+                mentionCopy.Text = L.F("Copia ID dell'elemento citato ({0})", list);
+            };
             _list.ContextMenuStrip = menu;
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 6) };
@@ -336,6 +363,37 @@ namespace ModelProof
             if (ids.Count == 0) return;
             try { Clipboard.SetText(string.Join(", ", ids)); } catch (Exception ex) { Log.Error("Copia", ex); }
             _status.Text = L.F("Copiati {0} ID (separati da virgola, per «Seleziona per ID»).", ids.Count);
+        }
+
+        /// <summary>ID citati nel testo del problema delle righe (es. «vicino a WA.xx #12345»), senza doppioni.</summary>
+        private static List<long> Mentioned(IEnumerable<ListViewItem> rows)
+        {
+            var ids = new List<long>();
+            foreach (ListViewItem it in rows)
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(((GeoItem)it.Tag).Problem ?? "", @"#(\d+)"))
+                {
+                    long v;
+                    if (long.TryParse(m.Groups[1].Value, out v) && !ids.Contains(v)) ids.Add(v);
+                }
+            return ids;
+        }
+
+        /// <summary>Seleziona (o inquadra) gli elementi delle righe insieme a quelli citati nel problema.</summary>
+        private void ShowWithMentioned(ShowMode mode)
+        {
+            var rows = _list.SelectedItems.Cast<ListViewItem>().ToList();
+            var ids = rows.Select(i => ((GeoItem)i.Tag).Id).Concat(Mentioned(rows)).Distinct().ToList();
+            if (ids.Count == 0 || _docKey.Length == 0) return;
+            _lastSent = new HashSet<long>(ids);
+            ShowElementHandler.Request(_docKey, ids, mode);
+        }
+
+        private void ShowMentionedOnly()
+        {
+            List<long> ids = Mentioned(_list.SelectedItems.Cast<ListViewItem>());
+            if (ids.Count == 0 || _docKey.Length == 0) return;
+            _lastSent = new HashSet<long>(ids);
+            ShowElementHandler.Request(_docKey, ids, ShowMode.Select);
         }
 
         private void ShowInRevit(ShowMode mode)

@@ -476,3 +476,11 @@ ModelProof – registro delle modifiche
    - la vista si ricolora dalla finestra (ExternalEvent GeometryPaint) a ogni cambio di spunte, esclusioni per tipo,
      «Opzioni geometria», «Azzera esclusioni salvate», e quando si riapre l'ultima analisi: rossi solo gli elementi
      ancora segnalati nell'elenco, tutto il resto grigio.
+
+69. Raccordi muri e elementi citati:
+   - un'estremità con il raccordo disattivato («Disallow Join») appoggiata di testa sulla faccia di un altro muro
+     (entro 5 mm) non si segnala più: è una scelta voluta. Con il raccordo disattivato si segnala solo se l'estremità
+     resta staccata («staccata di … cm») o entra dentro l'altro muro («entra di … cm»);
+   - nelle finestre dei controlli geometrici, clic destro su righe che citano altri elementi («… #ID»): «Seleziona con
+     l'elemento citato», «Seleziona solo l'elemento citato», «Copia ID dell'elemento citato»; doppio clic sulla
+     colonna «Problema» inquadra la riga insieme agli elementi citati.

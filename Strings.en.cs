@@ -400,7 +400,6 @@ namespace ModelProof
             d["Raccordi\nmuri"] = "Wall\njoins";
             d["fine"] = "end";
             d["inizio"] = "start";
-            d["{0}: raccordo disattivato, vicino a {1}"] = "{0}: join disallowed, near {1}";
             d["{0}: staccata di {1} cm da {2}"] = "{0}: {1} cm away from {2}";
             d["{0}: tocca {1} senza raccordo"] = "{0}: touches {1} without a join";
             d["Escludi questo tipo"] = "Exclude this type";
@@ -519,6 +518,12 @@ namespace ModelProof
             d["Escludi base e sommità"] = "Exclude base and top";
             d["Raccordi muri"] = "Wall joins";
             d["Perimetro solai"] = "Floor perimeter";
+            d["{0}: raccordo disattivato, entra di {1} cm in {2}"] = "{0}: join disallowed, goes {1} cm into {2}";
+            d["{0}: raccordo disattivato, staccata di {1} cm da {2}"] = "{0}: join disallowed, {1} cm away from {2}";
+            d["{0} elementi"] = "{0} elements";
+            d["Seleziona con l'elemento citato ({0})"] = "Select with the mentioned element ({0})";
+            d["Seleziona solo l'elemento citato ({0})"] = "Select only the mentioned element ({0})";
+            d["Copia ID dell'elemento citato ({0})"] = "Copy ID of the mentioned element ({0})";
         }
     }
 }
