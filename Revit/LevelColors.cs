@@ -150,7 +150,20 @@ namespace ModelProof
                                 profile = edited && geomBand >= 0 && geomBand != band && band == li;
                             }
                             bool outside = band != li && band >= 0;
+                            // associato al livello subito sopra la fascia in cui sta (offset negativo, es. tetto sull'ultimo
+                            // livello, controsoffitto appeso al solaio sopra): avviso, non errore
+                            bool fromAbove = outside && band == li - 1;
+                            if (fromAbove) { outside = false; profile = false; }
                             rows[li].Count++;
+                            if (fromAbove)
+                            {
+                                rows[li].Warnings++;
+                                rows[li].WrongItems.Add(new LevelWrongItem
+                                {
+                                    Id = e.Id.Value, Category = e.Category.Name ?? "", FamilyType = FamilyTypeOf(doc, e), Level = lv.Name,
+                                    Storey = rows[band].Name, Reason = L.T("modellato sul livello superiore con offset negativo")
+                                });
+                            }
                             if (profile)
                             {
                                 rows[li].Warnings++;
@@ -181,7 +194,7 @@ namespace ModelProof
                             }
 
                             OverrideGraphicSettings ogs;
-                            if (onlyWrong) ogs = excluded.Contains(e.Id.Value) ? grey : outside ? wrong : profile ? warn : grey;
+                            if (onlyWrong) ogs = excluded.Contains(e.Id.Value) ? grey : outside ? wrong : (profile || fromAbove) ? warn : grey;
                             else
                             {
                                 ogs = new OverrideGraphicSettings();

@@ -414,3 +414,8 @@ ModelProof – registro delle modifiche
    dalla geometria. Se il muro ha il profilo modificato (Edit Profile) e la geometria arriva a un altro piano, è un
    avviso «profilo modificato» (arancione nella modalità «solo fuori fascia», colonna Avvisi nella legenda, colonna
    Motivo nell'elenco), non un errore.
+
+62. «Colora per livello»: un elemento associato al livello subito sopra la fascia in cui sta (offset negativo: tetto
+   sull'ultimo livello, controsoffitto o apparecchio appeso al solaio sopra) è un avviso arancione «modellato sul
+   livello superiore con offset negativo», non un errore. Restano errori gli elementi associati a un livello più basso
+   o lontano due o più piani.
