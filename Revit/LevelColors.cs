@@ -117,9 +117,11 @@ namespace ModelProof
                             if (lv == null || !index.TryGetValue(lv.Id.Value, out li)) continue;
                             BoundingBoxXYZ bb = e.get_BoundingBox(null);
                             if (bb == null) continue;
-                            // fascia della base dell'elemento (10 cm sopra il punto più basso, per non contare il
-                            // contatto con il solaio sotto)
-                            int band = Band(bandStart, bb.Min.Z + 0.33);
+                            // fascia della base dell'elemento: 50 cm sopra il punto più basso (al massimo a metà altezza),
+                            // così un muro con offset di base negativo (es. -25 cm fino al grezzo) o un elemento che
+                            // appoggia sul solaio sotto resta del suo piano
+                            double h = bb.Max.Z - bb.Min.Z;
+                            int band = Band(bandStart, bb.Min.Z + Math.Min(0.5 / 0.3048, h / 2.0));
                             bool outside = band != li && band >= 0;
                             rows[li].Count++;
                             if (outside)

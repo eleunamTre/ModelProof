@@ -400,3 +400,7 @@ ModelProof – registro delle modifiche
    salvano subito per il progetto (%LOCALAPPDATA%\ModelProof\livelli\, un file per progetto) e restano esclusi nelle
    analisi successive, anche dopo aver chiuso Revit: senza spunta nell'elenco e grigi (non rossi) nella modalità «solo
    fuori fascia». Pulsante «Azzera esclusioni salvate»; la riga di stato dice quante sono.
+
+60. «Colora per livello»: la base di un elemento si misura 50 cm sopra il suo punto più basso (al massimo a metà
+   altezza) invece che 10 cm: un muro con offset di base negativo (es. -25 cm fino al grezzo del solaio) non risulta
+   più al piano sotto.
