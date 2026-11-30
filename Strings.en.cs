@@ -320,7 +320,7 @@ namespace ModelProof
             d["Numero"] = "Number";
             d["Materiale"] = "Material";
             d["Sì/No"] = "Yes/No";
-            d["Url"] = "URL";
+            d["URL"] = "URL";
             d["Volume"] = "Volume";
             d["Area"] = "Area";
             d["Inquadra nella vista"] = "Zoom in view";

@@ -358,7 +358,7 @@ namespace ModelProof
                 Tuple.Create(SpecTypeId.Volume, "Volume"), Tuple.Create(SpecTypeId.Area, "Area"),
                 Tuple.Create(SpecTypeId.Boolean.YesNo, "Sì/No"), Tuple.Create(SpecTypeId.Int.Integer, "Intero"),
                 Tuple.Create(SpecTypeId.Number, "Numero"), Tuple.Create(SpecTypeId.Reference.Material, "Materiale"),
-                Tuple.Create(SpecTypeId.String.Url, "Url")
+                Tuple.Create(SpecTypeId.String.Url, "URL")
             };
             foreach (var k in known) if (k.Item1.Equals(id)) return L.T(k.Item2);
             try { return LabelUtils.GetLabelForSpec(id); } catch { return id.TypeId; }
