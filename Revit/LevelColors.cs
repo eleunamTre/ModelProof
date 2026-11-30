@@ -142,7 +142,9 @@ namespace ModelProof
                             {
                                 int geomBand = band;
                                 double wallBase;
-                                if (WallBase(wall, lv, out wallBase)) band = Band(bandStart, wallBase + 0.05 / 0.3048);
+                                // 50 cm sopra la base (al massimo a metà altezza): un offset di base negativo (es. -25 cm
+                                // fino al grezzo) non porta il muro al piano sotto
+                                if (WallBase(wall, lv, out wallBase)) band = Band(bandStart, wallBase + probe);
                                 bool edited = false;
                                 try { edited = wall.SketchId != null && wall.SketchId != ElementId.InvalidElementId; } catch { }
                                 profile = edited && geomBand >= 0 && geomBand != band && band == li;
