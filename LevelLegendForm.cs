@@ -43,10 +43,11 @@ namespace ModelProof
             return documentKey != null && Last.ContainsKey(documentKey);
         }
 
-        /// <summary>Nuova analisi: si salva (le esclusioni ripartono da zero) e si mostra.</summary>
+        /// <summary>Nuova analisi: si mostra con le esclusioni salvate per il progetto.</summary>
         public static void ShowLegend(List<LevelLegendRow> rows, bool onlyWrong, string documentKey, IntPtr owner)
         {
             var saved = new Saved { Rows = rows, OnlyWrong = onlyWrong };
+            saved.Excluded.UnionWith(LevelExclusions.Load(documentKey));
             Last[documentKey ?? ""] = saved;
             Open(saved, documentKey, owner);
         }
@@ -142,6 +143,7 @@ namespace ModelProof
                 if (_filling) return;
                 long id = ((LevelWrongItem)e.Item.Tag).Id;
                 if (e.Item.Checked) _excluded.Remove(id); else _excluded.Add(id);
+                LevelExclusions.Save(_docKey, _excluded);   // le esclusioni si ricordano per il progetto
                 UpdateStatus();
             };
             _selectTimer.Tick += (s, e) => { _selectTimer.Stop(); ShowInRevit(ShowMode.Select); };
@@ -176,10 +178,20 @@ namespace ModelProof
             none.Click += (s, e) => SetChecked(_items.Items.Cast<ListViewItem>(), false);
             var all = new Button { Text = L.T("Spunta tutti"), AutoSize = true };
             all.Click += (s, e) => SetChecked(_items.Items.Cast<ListViewItem>(), true);
+            var forget = new Button { Text = L.T("Azzera esclusioni salvate"), AutoSize = true };
+            forget.Click += (s, e) =>
+            {
+                if (MessageBox.Show(this, L.F("Togliere tutte le {0} esclusioni salvate per questo progetto?", _excluded.Count), Text,
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                _excluded.Clear();
+                LevelExclusions.Save(_docKey, _excluded);
+                FillItems();
+            };
             buttons.Controls.Add(close);
             buttons.Controls.Add(copy);
             buttons.Controls.Add(none);
             buttons.Controls.Add(all);
+            buttons.Controls.Add(forget);
 
             Controls.Add(split);
             Controls.Add(_status);
@@ -251,7 +263,19 @@ namespace ModelProof
 
         private void SetChecked(IEnumerable<ListViewItem> rows, bool check)
         {
-            foreach (ListViewItem it in rows.ToList()) it.Checked = check;
+            _filling = true;   // un solo salvataggio alla fine
+            try
+            {
+                foreach (ListViewItem it in rows.ToList())
+                {
+                    it.Checked = check;
+                    long id = ((LevelWrongItem)it.Tag).Id;
+                    if (check) _excluded.Remove(id); else _excluded.Add(id);
+                }
+            }
+            finally { _filling = false; }
+            LevelExclusions.Save(_docKey, _excluded);
+            UpdateStatus();
         }
 
         private List<long> CheckedIds()
@@ -306,7 +330,56 @@ namespace ModelProof
             int total = _items.Items.Count, on = CheckedIds().Count;
             _status.Text = total == 0
                 ? L.T("Nessun elemento fuori dalla fascia del suo livello.")
-                : L.F("{0} elementi fuori fascia, {1} spuntati. Togli la spunta a quelli da escludere, poi «Copia ID spuntati». Selezionando righe gli elementi si selezionano in Revit; doppio clic li inquadra.", total, on);
+                : L.F("{0} elementi fuori fascia, {1} spuntati. Togli la spunta a quelli da escludere, poi «Copia ID spuntati». Selezionando righe gli elementi si selezionano in Revit; doppio clic li inquadra.", total, on)
+                  + " " + L.F("Esclusioni salvate per il progetto: {0}.", _excluded.Count);
+        }
+    }
+}
+
+namespace ModelProof
+{
+    /// <summary>
+    /// Elementi esclusi dall'analisi dei livelli (fuori fascia ma corretti), ricordati per ogni progetto anche dopo la
+    /// chiusura di Revit: %LOCALAPPDATA%\ModelProof\livelli\&lt;nome del file&gt;_&lt;codice del percorso&gt;.txt, un ID per riga.
+    /// </summary>
+    internal static class LevelExclusions
+    {
+        private static string PathFor(string documentKey)
+        {
+            string key = documentKey ?? "";
+            string name = System.IO.Path.GetFileNameWithoutExtension(key);
+            foreach (char c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            uint h = 2166136261;
+            foreach (char c in key.ToLowerInvariant()) { h ^= c; h *= 16777619; }
+            return System.IO.Path.Combine(Log.Folder, "livelli", name + "_" + h.ToString("x8") + ".txt");
+        }
+
+        public static HashSet<long> Load(string documentKey)
+        {
+            var set = new HashSet<long>();
+            try
+            {
+                string p = PathFor(documentKey);
+                if (!System.IO.File.Exists(p)) return set;
+                foreach (string line in System.IO.File.ReadAllLines(p))
+                {
+                    long id;
+                    if (long.TryParse(line.Trim(), out id)) set.Add(id);
+                }
+            }
+            catch (Exception ex) { Log.Error("Esclusioni livelli", ex); }
+            return set;
+        }
+
+        public static void Save(string documentKey, IEnumerable<long> ids)
+        {
+            try
+            {
+                string p = PathFor(documentKey);
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(p));
+                System.IO.File.WriteAllLines(p, ids.OrderBy(x => x).Select(x => x.ToString()));
+            }
+            catch (Exception ex) { Log.Error("Esclusioni livelli", ex); }
         }
     }
 }

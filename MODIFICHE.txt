@@ -395,3 +395,8 @@ ModelProof – registro delle modifiche
    qualsiasi lingua dell'elenco) vale come abaco di quella categoria; il campo usato per filtrare non conta come campo
    in più. Gli abachi multicategoria senza filtro di categoria si controllano per i campi e, con «multicategoria = ok |
    avviso | errore» (di base avviso), coprono le categorie senza abaco dedicato.
+
+59. «Colora per livello», esclusioni ricordate: gli elementi a cui si toglie la spunta (fuori fascia ma corretti) si
+   salvano subito per il progetto (%LOCALAPPDATA%\ModelProof\livelli\, un file per progetto) e restano esclusi nelle
+   analisi successive, anche dopo aver chiuso Revit: senza spunta nell'elenco e grigi (non rossi) nella modalità «solo
+   fuori fascia». Pulsante «Azzera esclusioni salvate»; la riga di stato dice quante sono.

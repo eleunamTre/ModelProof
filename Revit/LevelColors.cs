@@ -91,6 +91,8 @@ namespace ModelProof
                     rows.Add(new LevelLegendRow { Name = string.Join(" / ", bandNames[i]), R = c[0], G = c[1], B = c[2] });
                 }
 
+                HashSet<long> excluded = LevelExclusions.Load(docKey);   // fuori fascia ma corretti: non in rosso
+
                 View3D view;
                 using (var t = new Transaction(doc, L.T("ModelProof – colora per livello")))
                 {
@@ -139,7 +141,7 @@ namespace ModelProof
                             }
 
                             OverrideGraphicSettings ogs;
-                            if (onlyWrong) ogs = outside ? wrong : grey;
+                            if (onlyWrong) ogs = outside && !excluded.Contains(e.Id.Value) ? wrong : grey;
                             else
                             {
                                 ogs = new OverrideGraphicSettings();
