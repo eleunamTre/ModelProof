@@ -404,3 +404,6 @@ ModelProof – registro delle modifiche
 60. «Colora per livello»: la base di un elemento si misura 50 cm sopra il suo punto più basso (al massimo a metà
    altezza) invece che 10 cm: un muro con offset di base negativo (es. -25 cm fino al grezzo del solaio) non risulta
    più al piano sotto.
+   Solai, travi, fondazioni e bordi di solaio (livello sulla faccia superiore, corpo sotto): il piano si misura 50 cm
+   sotto la faccia superiore (al massimo a metà spessore), non dal basso; un solaio del primo piano non risulta più al
+   piano terra.

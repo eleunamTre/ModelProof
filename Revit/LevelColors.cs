@@ -120,8 +120,12 @@ namespace ModelProof
                             // fascia della base dell'elemento: 50 cm sopra il punto più basso (al massimo a metà altezza),
                             // così un muro con offset di base negativo (es. -25 cm fino al grezzo) o un elemento che
                             // appoggia sul solaio sotto resta del suo piano
+                            // solai, travi, fondazioni e bordi di solaio hanno il livello in cima e il corpo sotto: per loro
+                            // si guarda 50 cm sotto la faccia superiore
                             double h = bb.Max.Z - bb.Min.Z;
-                            int band = Band(bandStart, bb.Min.Z + Math.Min(0.5 / 0.3048, h / 2.0));
+                            double probe = Math.Min(0.5 / 0.3048, h / 2.0);
+                            bool hangs = HangingBelow.Contains(e.Category.Id.Value);
+                            int band = Band(bandStart, hangs ? bb.Max.Z - probe : bb.Min.Z + probe);
                             bool outside = band != li && band >= 0;
                             rows[li].Count++;
                             if (outside)
@@ -168,6 +172,14 @@ namespace ModelProof
                 return Result.Failed;
             }
         }
+
+        /// <summary>Categorie con il livello sulla faccia superiore e la geometria sotto.</summary>
+        private static readonly HashSet<long> HangingBelow = new HashSet<long>
+        {
+            (long)BuiltInCategory.OST_Floors, (long)BuiltInCategory.OST_StructuralFraming,
+            (long)BuiltInCategory.OST_StructuralFoundation, (long)BuiltInCategory.OST_EdgeSlab,
+            (long)BuiltInCategory.OST_StructuralFramingSystem
+        };
 
         /// <summary>Indice della fascia che contiene la quota z (dall'inizio di una fascia all'inizio della successiva); -1 sotto la prima.</summary>
         private static int Band(List<double> starts, double z)
