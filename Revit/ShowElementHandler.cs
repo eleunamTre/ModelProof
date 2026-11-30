@@ -85,6 +85,7 @@ namespace ModelProof
                     var v3 = view as View3D;
                     bool box = v3 != null && v3.IsSectionBoxActive, iso = view != null && view.IsTemporaryHideIsolateActive();
                     List<ElementId> shapes = OverlapShapes(doc);
+                    if (OverlapPreview.HasShapes) { OverlapPreview.Clear(); try { uidoc.RefreshActiveView(); } catch { } }
                     if (box || iso || shapes.Count > 0)
                         using (var t = new Transaction(doc, "ModelProof: " + L.T("togli riquadro di sezione")))
                         {
@@ -164,6 +165,8 @@ namespace ModelProof
                 foreach (ElementId y in others)
                     common.AddRange(GeometryChecks.Intersection(doc.GetElement(x), doc.GetElement(y)));
             BoundingBoxXYZ cb = SolidsBox(common);
+            // parte in comune disegnata in giallo sopra la vista (DirectContext3D): nessun elemento nel modello
+            if (common.Count > 0) OverlapPreview.Show(doc, common); else OverlapPreview.Clear();
             if (cb != null)
             {
                 double h = 0.6 / 0.3048, z = 0.3 / 0.3048;
@@ -193,8 +196,7 @@ namespace ModelProof
                     // eventuali forme gialle lasciate da una versione precedente del plugin: si tolgono
                     List<ElementId> old = OverlapShapes(doc);
                     if (old.Count > 0) doc.Delete(old);
-                    // parte in comune: nessun elemento nuovo nel modello, solo i due muri trasparenti nella vista e il
-                    // riquadro stretto attorno a quella parte
+                    // parte in comune: in giallo da OverlapPreview (solo disegno), muri trasparenti per vederla dentro
                     if (common.Count > 0)
                         foreach (ElementId id in main.Concat(others))
                             try { OverrideGraphicSettings o = v3.GetElementOverrides(id); o.SetSurfaceTransparency(60); v3.SetElementOverrides(id, o); } catch { }
@@ -219,6 +221,7 @@ namespace ModelProof
             {
                 UIView ui = uidoc.GetOpenUIViews().FirstOrDefault(u => u.ViewId == v3.Id);
                 if (ui != null) ui.ZoomAndCenterRectangle(box.Min, box.Max);
+                uidoc.RefreshActiveView();
             }
             catch (Exception ex) { Log.Debug("Riquadro di sezione", ex.Message); }
         }

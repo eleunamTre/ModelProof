@@ -524,3 +524,8 @@ ModelProof – registro delle modifiche
    comune serve solo a stringere il riquadro, e i due muri diventano trasparenti nella vista. Le forme già create da
    una prova precedente si cancellano al prossimo riquadro o con «Togli riquadro di sezione»; la verifica del modello
    non le ignora più (se ne restano, escono come modelli generici).
+
+78. Parte sovrapposta in giallo senza elementi nel modello: con il riquadro di sezione (doppio clic) la parte in comune
+   tra i muri si disegna sopra le viste 3D con DirectContext3D (Revit/OverlapPreview.cs, server registrato alla prima
+   richiesta), con i muri trasparenti. È solo un disegno: non si salva, non si cancella, sparisce con «Togli riquadro
+   di sezione», con il riquadro successivo o chiudendo Revit.
