@@ -403,6 +403,12 @@ namespace ModelProof
             d["{0}: raccordo disattivato, vicino a {1}"] = "{0}: join disallowed, near {1}";
             d["{0}: staccata di {1} cm da {2}"] = "{0}: {1} cm away from {2}";
             d["{0}: tocca {1} senza raccordo"] = "{0}: touches {1} without a join";
+            d["Escludi questo tipo"] = "Exclude this type";
+            d["Tipi esclusi: {0}."] = "Excluded types: {0}.";
+            d["base e sommità"] = "base and top";
+            d["non escludere più il tipo"] = "stop excluding the type";
+            d["solo base"] = "base only";
+            d["solo sommità"] = "top only";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

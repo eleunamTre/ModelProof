@@ -450,3 +450,11 @@ ModelProof – registro delle modifiche
    Contatto muri: «Base is Attached» / «Top is Attached» = a contatto da quel lato; se dal basso risulta un distacco, un
    secondo raggio dalla sommità verso il basso contro i soli tetti: una falda inclinata che passa dentro l'altezza del
    muro (o appena sotto la base) vale come appoggio (muri su tetti inclinati).
+
+66. Esclusioni per tipo nei controlli geometrici:
+   - nel file regole, sezione [GEOMETRIA] (facoltativa, condivisa): contatto_escludi_sommita / contatto_escludi_base /
+     contatto_escludi = nomi di tipo di muro con * e ? (es. *Rivestimento*), più le soglie contatto_tolleranza_mm,
+     raccordi_distanza_cm, perimetro_tolleranza_mm, perimetro_scarto_m;
+   - nella finestra «Contatto muri», clic destro → «Escludi questo tipo» (solo sommità, solo base, base e sommità, non
+     escludere più): vale per tutti i muri del tipo, salvata per il progetto, la riga sparisce subito se il problema è
+     solo sul lato escluso; «Azzera esclusioni salvate» toglie anche questi.

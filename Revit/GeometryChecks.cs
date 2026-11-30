@@ -13,6 +13,8 @@ namespace ModelProof
         public long Id;
         public string Category = "", FamilyType = "", Level = "", Problem = "";
         public double Measure;   // per ordinare (cm o m a seconda del controllo)
+        public long TypeId = -1;  // tipo dell'elemento (esclusioni per tipo)
+        public double Below, Above;   // contatto muri: distacco sotto / sopra in cm (0 = a contatto)
         public bool Ok;           // nessun problema (si mostra solo se richiesto)
     }
 
@@ -31,7 +33,8 @@ namespace ModelProof
         /// segnala il distacco più grande oltre la tolleranza; le compenetrazioni (base al grezzo dentro il pavimento,
         /// muro oltre il controsoffitto) non contano. Muri senza niente sotto o sopra: non controllati da quel lato.
         /// </summary>
-        public static List<GeoItem> WallContact(Document doc, double tolMm, out string note)
+        public static List<GeoItem> WallContact(Document doc, double tolMm, out string note, Dictionary<long, string> typeExclusions = null,
+            List<KeyValuePair<System.Text.RegularExpressions.Regex, string>> namePatterns = null)
         {
             note = null;
             var items = new List<GeoItem>();
@@ -60,6 +63,18 @@ namespace ModelProof
                     bool anyBelow = false, anyAbove = false;
                     // base o sommità agganciate (a tetto, solaio…): a contatto per definizione
                     bool baseAttached = false, topAttached = false;
+                    // tipi esclusi dall'utente per la base, la sommità o entrambe (es. rivestimenti che non arrivano sopra)
+                    string tx = null;
+                    if (typeExclusions != null) typeExclusions.TryGetValue(w.GetTypeId().Value, out tx);
+                    // esclusioni del file regole ([GEOMETRIA]) per nome del tipo, con * e ?
+                    if (namePatterns != null)
+                        foreach (var np in namePatterns)
+                            if (np.Key.IsMatch(w.Name ?? "")) tx = tx == null || tx == np.Value ? np.Value : "entrambe";
+                    if (tx != null)
+                    {
+                        if (tx == "base" || tx == "entrambe") baseAttached = true;
+                        if (tx == "sommita" || tx == "entrambe") topAttached = true;
+                    }
                     try { Parameter pa = w.get_Parameter(BuiltInParameter.WALL_BOTTOM_IS_ATTACHED); baseAttached = pa != null && pa.AsInteger() == 1; } catch { }
                     try { Parameter pa = w.get_Parameter(BuiltInParameter.WALL_TOP_IS_ATTACHED); topAttached = pa != null && pa.AsInteger() == 1; } catch { }
                     foreach (double u in new[] { 0.2, 0.5, 0.8 })
@@ -91,7 +106,10 @@ namespace ModelProof
                     if (anyBelow && gapBelow > tol) problems.Add(L.F("base staccata dal solaio sotto di {0} cm", Cm(gapBelow)));
                     if (anyAbove && gapAbove > tol) problems.Add(L.F("sommità staccata da ciò che sta sopra di {0} cm", Cm(gapAbove)));
                     if (problems.Count == 0) continue;
-                    items.Add(Item(doc, w, string.Join("; ", problems), Math.Max(gapBelow, gapAbove) * 30.48));
+                    GeoItem gi = Item(doc, w, string.Join("; ", problems), Math.Max(gapBelow, gapAbove) * 30.48);
+                    gi.Below = anyBelow && gapBelow > tol ? gapBelow * 30.48 : 0;
+                    gi.Above = anyAbove && gapAbove > tol ? gapAbove * 30.48 : 0;
+                    items.Add(gi);
                 }
                 catch (Exception ex) { Log.Error("Contatto muri", ex); }
             }
@@ -277,6 +295,7 @@ namespace ModelProof
         private static GeoItem Item(Document doc, Element e, string problem, double measure)
         {
             var g = new GeoItem { Id = e.Id.Value, Problem = problem, Measure = measure };
+            try { g.TypeId = e.GetTypeId().Value; } catch { }
             try { g.Category = e.Category != null ? e.Category.Name : ""; } catch { }
             try
             {
@@ -346,7 +365,9 @@ namespace ModelProof
                 doc =>
                 {
                     string note;
-                    List<GeoItem> items = GeometryChecks.WallContact(doc, 10, out note);
+                    GeometryConfig cfg = GeometryConfig.Load();
+                    List<GeoItem> items = GeometryChecks.WallContact(doc, cfg.ContactTolMm, out note,
+                        TypeExclusions.Load(Checker.DocumentKey(doc), GeometryResultsForm.KindWallContact), cfg.ContactPatterns);
                     return Tuple.Create(items, note);
                 });
         }
@@ -359,7 +380,58 @@ namespace ModelProof
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindPerimeter, L.T("Perimetro di solai e controsoffitti"),
-                doc => Tuple.Create(GeometryChecks.PerimeterOnWalls(doc, 20, 0.20, true, true), (string)null));
+                doc =>
+                {
+                    GeometryConfig g = GeometryConfig.Load();
+                    return Tuple.Create(GeometryChecks.PerimeterOnWalls(doc, g.PerimeterTolMm, g.PerimeterAllowedM, true, true), (string)null);
+                });
+        }
+    }
+
+    /// <summary>
+    /// Impostazioni dei controlli geometrici dal file regole, sezione [GEOMETRIA] (facoltativa):
+    ///   contatto_tolleranza_mm = 10
+    ///   contatto_escludi_sommita = *Rivestimento* ; WA.rv*     tipi di muro (nome del tipo, con * e ?) senza controllo in sommità
+    ///   contatto_escludi_base    = …                          senza controllo alla base
+    ///   contatto_escludi         = …                          né base né sommità
+    ///   raccordi_distanza_cm = 30
+    ///   perimetro_tolleranza_mm = 20 ; perimetro_scarto_m = 0.20
+    /// </summary>
+    internal sealed class GeometryConfig
+    {
+        public double ContactTolMm = 10, JoinGapCm = 30, PerimeterTolMm = 20, PerimeterAllowedM = 0.20;
+        public readonly List<KeyValuePair<System.Text.RegularExpressions.Regex, string>> ContactPatterns = new List<KeyValuePair<System.Text.RegularExpressions.Regex, string>>();
+
+        public static GeometryConfig Load()
+        {
+            var g = new GeometryConfig();
+            try
+            {
+                string path = Settings.Current.ConfigPath;
+                if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path)) return g;
+                ProjectConfig cfg = ProjectConfig.Load(path);
+                ConfigSection s = cfg.File.Find("GEOMETRIA");
+                if (s == null) return g;
+                g.ContactTolMm = Num(s.Get("contatto_tolleranza_mm"), g.ContactTolMm);
+                g.JoinGapCm = Num(s.Get("raccordi_distanza_cm"), g.JoinGapCm);
+                g.PerimeterTolMm = Num(s.Get("perimetro_tolleranza_mm"), g.PerimeterTolMm);
+                g.PerimeterAllowedM = Num(s.Get("perimetro_scarto_m"), g.PerimeterAllowedM);
+                foreach (var kv in new[] { Tuple.Create("contatto_escludi_sommita", "sommita"), Tuple.Create("contatto_escludi_base", "base"), Tuple.Create("contatto_escludi", "entrambe") })
+                    foreach (string pat in ProjectConfig.SplitList(s.Get(kv.Item1), ';'))
+                    {
+                        string rx = "^" + System.Text.RegularExpressions.Regex.Escape(pat.Trim()).Replace("\\*", ".*").Replace("\\?", ".") + "$";
+                        g.ContactPatterns.Add(new KeyValuePair<System.Text.RegularExpressions.Regex, string>(
+                            new System.Text.RegularExpressions.Regex(rx, System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant), kv.Item2));
+                    }
+            }
+            catch (Exception ex) { Log.Error("Configurazione geometria", ex); }
+            return g;
+        }
+
+        private static double Num(string v, double fallback)
+        {
+            double d;
+            return double.TryParse((v ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) ? d : fallback;
         }
     }
 
@@ -370,7 +442,7 @@ namespace ModelProof
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindWallJoins, L.T("Raccordi tra muri"),
-                doc => Tuple.Create(GeometryChecks.WallJoins(doc, 30), (string)null));
+                doc => Tuple.Create(GeometryChecks.WallJoins(doc, GeometryConfig.Load().JoinGapCm), (string)null));
         }
     }
 

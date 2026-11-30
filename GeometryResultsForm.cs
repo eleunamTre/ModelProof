@@ -32,6 +32,7 @@ namespace ModelProof
         private string _docKey = "";
         private List<GeoItem> _all = new List<GeoItem>();
         private HashSet<long> _excluded = new HashSet<long>();
+        private Dictionary<long, string> _typeEx = new Dictionary<long, string>();   // tipo → base | sommita | entrambe
         private readonly ListView _list;
         private readonly Label _status;
         private readonly CheckBox _hideExcluded;
@@ -152,6 +153,17 @@ namespace ModelProof
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Escludi le righe selezionate"), null, (s, e) => SetChecked(_list.SelectedItems.Cast<ListViewItem>(), false));
             menu.Items.Add(L.T("Includi le righe selezionate"), null, (s, e) => SetChecked(_list.SelectedItems.Cast<ListViewItem>(), true));
+            if (kind == KindWallContact)
+            {
+                // esclusione per tipo: tutti i muri di quel tipo, per la base, la sommità o entrambe
+                var byType = new ToolStripMenuItem(L.T("Escludi questo tipo"));
+                byType.DropDownItems.Add(L.T("solo sommità"), null, (s, e) => SetTypeExclusion("sommita"));
+                byType.DropDownItems.Add(L.T("solo base"), null, (s, e) => SetTypeExclusion("base"));
+                byType.DropDownItems.Add(L.T("base e sommità"), null, (s, e) => SetTypeExclusion("entrambe"));
+                byType.DropDownItems.Add(new ToolStripSeparator());
+                byType.DropDownItems.Add(L.T("non escludere più il tipo"), null, (s, e) => SetTypeExclusion(null));
+                menu.Items.Add(byType);
+            }
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Copia ID spuntati"), null, (s, e) => CopyChecked());
             menu.Items.Add(L.T("Inquadra"), null, (s, e) => ShowInRevit(ShowMode.Zoom));
@@ -180,6 +192,8 @@ namespace ModelProof
                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 _excluded.Clear();
                 LevelExclusions.Save(_docKey, _excluded, _kind);
+                _typeEx.Clear();
+                TypeExclusions.Save(_docKey, _kind, _typeEx);
                 FillList();
             };
             buttons.Controls.Add(close);
@@ -207,12 +221,13 @@ namespace ModelProof
             _docKey = documentKey ?? "";
             _all = s.Items;
             _excluded = LevelExclusions.Load(_docKey, _kind);
+            _typeEx = TypeExclusions.Load(_docKey, _kind);
             FillList();
         }
 
         private void FillList()
         {
-            IEnumerable<GeoItem> list = _all;
+            IEnumerable<GeoItem> list = _all.Where(g => !CoveredByType(g));   // esclusi per tipo: non si mostrano
             if (_hideExcluded.Checked) list = list.Where(g => !_excluded.Contains(g.Id));
             IOrderedEnumerable<GeoItem> ordered = null;
             foreach (var k in _sort)
@@ -248,6 +263,25 @@ namespace ModelProof
             _list.EndUpdate();
             _filling = false;
             UpdateStatus();
+        }
+
+        /// <summary>Il problema dell'elemento è solo sul lato (o sui lati) esclusi per il suo tipo.</summary>
+        private bool CoveredByType(GeoItem g)
+        {
+            string m;
+            if (g.TypeId < 0 || !_typeEx.TryGetValue(g.TypeId, out m)) return false;
+            bool below = g.Below <= 0 || m == "base" || m == "entrambe";
+            bool above = g.Above <= 0 || m == "sommita" || m == "entrambe";
+            return below && above;
+        }
+
+        private void SetTypeExclusion(string mode)
+        {
+            var types = _list.SelectedItems.Cast<ListViewItem>().Select(i => ((GeoItem)i.Tag).TypeId).Where(id => id >= 0).Distinct().ToList();
+            if (types.Count == 0) return;
+            foreach (long t in types) { if (mode == null) _typeEx.Remove(t); else _typeEx[t] = mode; }
+            TypeExclusions.Save(_docKey, _kind, _typeEx);
+            FillList();
         }
 
         private void SetChecked(IEnumerable<ListViewItem> rows, bool check)
@@ -286,10 +320,39 @@ namespace ModelProof
 
         private void UpdateStatus()
         {
-            int total = _all.Count, excluded = _all.Count(g => _excluded.Contains(g.Id));
+            int total = _all.Count(g => !CoveredByType(g)), excluded = _all.Count(g => !CoveredByType(g) && _excluded.Contains(g.Id));
             _status.Text = total == 0
                 ? L.T("Nessun problema trovato.")
                 : L.F("{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic li inquadra.", total, excluded);
+            if (_typeEx.Count > 0) _status.Text += " " + L.F("Tipi esclusi: {0}.", _typeEx.Count);
+        }
+    }
+}
+
+namespace ModelProof
+{
+    /// <summary>
+    /// Tipi esclusi da un controllo geometrico per un progetto (es. rivestimenti esclusi per la sommità): un file per
+    /// progetto e controllo accanto alle esclusioni per elemento, una riga «idTipo;base|sommita|entrambe».
+    /// </summary>
+    internal static class TypeExclusions
+    {
+        public static Dictionary<long, string> Load(string documentKey, string kind)
+        {
+            var map = new Dictionary<long, string>();
+            foreach (long packed in LevelExclusions.Load(documentKey, kind + "_tipi"))
+            {
+                long id = packed / 4;
+                int m = (int)(packed % 4);
+                map[id] = m == 1 ? "base" : m == 2 ? "sommita" : "entrambe";
+            }
+            return map;
+        }
+
+        public static void Save(string documentKey, string kind, Dictionary<long, string> map)
+        {
+            // stesso formato delle esclusioni per elemento: un numero per riga (id del tipo × 4 + lato)
+            LevelExclusions.Save(documentKey, map.Select(kv => kv.Key * 4 + (kv.Value == "base" ? 1 : kv.Value == "sommita" ? 2 : 3)), kind + "_tipi");
         }
     }
 }
