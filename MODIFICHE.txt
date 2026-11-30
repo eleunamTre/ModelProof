@@ -407,3 +407,5 @@ ModelProof – registro delle modifiche
    Solai, travi, fondazioni e bordi di solaio (livello sulla faccia superiore, corpo sotto): il piano si misura sulla
    faccia superiore (con 5 cm di tolleranza sotto il livello), non dal basso; un solaio del primo piano con la faccia
    superiore al livello non risulta più al piano terra.
+   Tetti: conta la quota di imposta (livello + offset di base, ROOF_LEVEL_OFFSET_PARAM o ROOF_CONSTRAINT_OFFSET_PARAM),
+   non il punto più basso (sotto l'imposta per spessore e sporti) né il colmo.

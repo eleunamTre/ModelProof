@@ -127,6 +127,11 @@ namespace ModelProof
                             bool hangs = HangingBelow.Contains(e.Category.Id.Value);
                             // per questi la faccia superiore che arriva al livello (fino a 5 cm sotto) conta come quel piano
                             int band = hangs ? Band(bandStart, bb.Max.Z + 0.05 / 0.3048) : Band(bandStart, bb.Min.Z + probe);
+                            // tetti: la geometria scende sotto la quota di imposta (spessore, sporto inclinato) e sale fino al
+                            // colmo; conta la quota di imposta = livello + offset di base
+                            double roofBase;
+                            if (e.Category.Id.Value == (long)BuiltInCategory.OST_Roofs && RoofBase(e, lv, out roofBase))
+                                band = Band(bandStart, roofBase + 0.05 / 0.3048);
                             bool outside = band != li && band >= 0;
                             rows[li].Count++;
                             if (outside)
@@ -172,6 +177,22 @@ namespace ModelProof
                 message = ex.Message;
                 return Result.Failed;
             }
+        }
+
+        /// <summary>Quota di imposta di un tetto: quota del livello più l'offset di base (tetti da perimetro o estrusi).</summary>
+        private static bool RoofBase(Element e, Level lv, out double z)
+        {
+            z = lv.ProjectElevation;
+            foreach (BuiltInParameter bip in new[] { BuiltInParameter.ROOF_LEVEL_OFFSET_PARAM, BuiltInParameter.ROOF_CONSTRAINT_OFFSET_PARAM })
+            {
+                try
+                {
+                    Parameter p = e.get_Parameter(bip);
+                    if (p != null && p.StorageType == StorageType.Double) { z += p.AsDouble(); return true; }
+                }
+                catch { }
+            }
+            return true;   // senza offset: la quota del livello
         }
 
         /// <summary>Categorie con il livello sulla faccia superiore e la geometria sotto.</summary>
