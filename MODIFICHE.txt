@@ -349,3 +349,9 @@ ModelProof – registro delle modifiche
 53. Sistema IFC: con la classificazione generica di Revit (Other…) il tipo è OK se un parametro IFC del tipo indica già
    il sistema della sigla (all'export il sistema esce giusto); se no l'avviso dice cosa fare («imposta la
    classificazione … oppure compila Type IFC Predefined Type = …»).
+
+54. Nuovo comando «Colora per livello» (pannello Strumenti): crea o aggiorna la vista 3D «ModelProof – Livelli» e vi
+   colora ogni elemento del modello con il colore del livello a cui è associato (una fascia per piano: livelli a meno di
+   1 m, es. grezzo e finito, fanno una fascia sola), oppure in rosso solo gli elementi la cui base (10 cm sopra il punto
+   più basso) sta nella fascia di un altro piano, il resto grigio. Legenda accanto a Revit con colore, elementi per
+   fascia, quanti fuori fascia e «Copia ID fuori fascia». Le altre viste non cambiano; Ctrl+Z annulla.
