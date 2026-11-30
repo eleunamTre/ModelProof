@@ -96,6 +96,7 @@ namespace ModelProof
         public string Gaps = "no";
         public string Absent = "errore";                     // parametro assente: errore | avviso | ignora
         public List<WarnFormat> WarnFormats = new List<WarnFormat>();
+        public List<WarnFormat> WarnIfMatch = new List<WarnFormat>();   // «avviso_se»: valori che rispettano il formato ma vanno segnalati
         public List<string> EmptyValues = new List<string>();
         public List<string> ValidValues = new List<string>();
         public string Reference;       // modello di riferimento (es. URS)
@@ -401,6 +402,29 @@ namespace ModelProof
                         }
                         catch (ConfigException ex) { Add(IssueLevel.Errore, wf.Line, where, ex.Message); }
                         catch (ArgumentException ex) { Add(IssueLevel.Errore, wf.Line, where, L.F("formato non valido: {0}", ex.Message)); }
+                    }
+
+                // valori nella forma indicata: avviso anche se rispettano il formato (es. nome di famiglia solo «CAT.fu»)
+                ConfigEntry ws = s.Find("avviso_se");
+                if (ws != null)
+                    foreach (string item in SplitList(ws.Value, ';'))
+                    {
+                        int colon = item.IndexOf(':');
+                        if (colon <= 0)
+                        {
+                            Add(IssueLevel.Errore, ws.Line, where, L.F("«avviso_se»: manca «campo:» in «{0}»", item));
+                            continue;
+                        }
+                        var w = new WarnFormat { Field = item.Substring(0, colon).Trim(), Format = item.Substring(colon + 1).Trim() };
+                        if (!r.Fields.Any(f => string.Equals(f, w.Field, StringComparison.OrdinalIgnoreCase)))
+                            Add(IssueLevel.Errore, ws.Line, where, L.F("«avviso_se»: «{0}» non è tra i campi della regola", w.Field));
+                        try
+                        {
+                            w.Regex = new Regex("^" + CompileFormat(w.Format, new HashSet<string>(StringComparer.Ordinal)) + "$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+                            r.WarnIfMatch.Add(w);
+                        }
+                        catch (ConfigException ex) { Add(IssueLevel.Errore, ws.Line, where, ex.Message); }
+                        catch (ArgumentException ex) { Add(IssueLevel.Errore, ws.Line, where, L.F("formato non valido: {0}", ex.Message)); }
                     }
             }
             if (Rules.Count == 0) Add(IssueLevel.Avviso, 0, null, L.T("nessuna regola [REGOLA …] nel file"));

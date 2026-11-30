@@ -278,6 +278,9 @@ namespace ModelProof
             d["opzione di progetto «{0}»"] = "design option «{0}»";
             d["{0} famiglie in place, {1} modelli generici"] = "{0} in-place families, {1} generic models";
             d["Famiglia"] = "Family";
+            d["nella forma minima {0}: ammesso, da tenere d'occhio"] = "in the minimal form {0}: allowed, worth keeping an eye on";
+            d["«avviso_se»: manca «campo:» in «{0}»"] = "«avviso_se»: missing «field:» in «{0}»";
+            d["«avviso_se»: «{0}» non è tra i campi della regola"] = "«avviso_se»: «{0}» is not one of the rule's fields";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

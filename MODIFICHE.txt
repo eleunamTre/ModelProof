@@ -300,3 +300,7 @@ ModelProof – registro delle modifiche
    anche nelle opzioni di progetto secondarie (indicate nel messaggio); famiglie in place di qualsiasi categoria con
    la gravità della regola, istanze delle categorie della chiave «categorie» (di base Generic Models) come avviso «da
    controllare». Le annidate non contano. Nota della regola: quante in place e quanti generici.
+
+43. Nuova chiave delle regole di campi «avviso_se = campo: formato ; …»: un valore che rispetta il formato della regola
+   ma anche quello indicato riceve un avviso («nella forma minima …: ammesso, da tenere d'occhio»). Esempio: nome
+   della famiglia caricabile solo «{CAT}.{fu}», senza descrizione.

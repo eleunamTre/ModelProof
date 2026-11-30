@@ -278,6 +278,9 @@ namespace ModelProof
                             rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Formato, field, value, L.F("non rispetta il formato {0}", rule.Format)));
                         continue;
                     }
+                    if (!rule.OnlyCoherence) foreach (WarnFormat w in rule.WarnIfMatch)
+                        if (string.Equals(w.Field, field, StringComparison.OrdinalIgnoreCase) && SafeMatch(w.Regex, value).Success)
+                            rr.Issues.Add(MakeIssue(rule, t, false, IssueKind.Formato, field, value, L.F("nella forma minima {0}: ammesso, da tenere d'occhio", w.Format)));
                     if (fi > 0) continue;   // coerenza e numerazione sul primo campo
 
                     CheckCoherence(rule, rr, t, field, value, m, error);
