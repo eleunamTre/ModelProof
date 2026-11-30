@@ -233,7 +233,7 @@ namespace ModelProof
                             if (o.Item4.Max.Z < t.Item4.Min.Z + 0.1 || o.Item4.Min.Z > t.Item4.Max.Z - 0.1) continue;
                             if (p.X < o.Item4.Min.X - gapMax - t.Item3 - 1 || p.X > o.Item4.Max.X + gapMax + t.Item3 + 1
                                 || p.Y < o.Item4.Min.Y - gapMax - t.Item3 - 1 || p.Y > o.Item4.Max.Y + gapMax + t.Item3 + 1) continue;
-                            double d = PlanDistance(o.Item2, p) - o.Item3;   // dall'estremità (sull'asse) alla faccia del muro vicino
+                            double d = FootprintDistance(o.Item2, o.Item3, p);   // dall'estremità (sull'asse) all'ingombro del muro vicino
                             if (d < best) { best = d; nearest = o.Item1; }
                         }
                         if (nearest == null || best > gapMax) continue;
@@ -270,6 +270,32 @@ namespace ModelProof
                 if (best == null || r.Proximity < best.Proximity) best = r;
             }
             return best;
+        }
+
+        /// <summary>
+        /// Distanza con segno in pianta da un punto all'ingombro di un muro (rettangolo asse ± metà spessore, comprese le
+        /// teste): positiva fuori, negativa dentro (quanto il punto è entrato), 0 sulla faccia o sulla testa. Prima si
+        /// usava la distanza dall'asse meno metà spessore, che per due muri in fila testa contro testa dava «entra di
+        /// mezzo spessore». Muri curvi: come prima.
+        /// </summary>
+        private static double FootprintDistance(Curve axis, double half, XYZ p)
+        {
+            var line = axis as Line;
+            if (line == null) return PlanDistance(axis, p) - half;
+            XYZ a = line.GetEndPoint(0), e = line.GetEndPoint(1);
+            var dir = new XYZ(e.X - a.X, e.Y - a.Y, 0);
+            double len = dir.GetLength();
+            if (len < 1e-9) return new XYZ(p.X - a.X, p.Y - a.Y, 0).GetLength() - half;
+            dir = dir / len;
+            var v = new XYZ(p.X - a.X, p.Y - a.Y, 0);
+            double t = v.X * dir.X + v.Y * dir.Y;                 // lungo l'asse
+            double perp = Math.Abs(v.X * dir.Y - v.Y * dir.X);    // di traverso
+            double along = t < 0 ? -t : t > len ? t - len : 0;    // oltre la testa
+            double side = perp - half;                            // oltre la faccia
+            if (along <= 0 && side <= 0) return -Math.Min(-side, Math.Min(t, len - t));   // dentro: distanza dal bordo più vicino
+            if (along <= 0) return side;
+            if (side <= 0) return along;
+            return Math.Sqrt(along * along + side * side);
         }
 
         /// <summary>Distanza in pianta di un punto da una curva (asse di un muro).</summary>

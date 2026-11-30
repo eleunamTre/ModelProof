@@ -494,3 +494,7 @@ ModelProof – registro delle modifiche
    un solo problema nella riga il riquadro è 80 cm attorno a quel punto in pianta (altezza del muro), e il muro della
    riga e quello citato vengono isolati temporaneamente nella vista (occhiali; «Togli riquadro di sezione» toglie
    anche l'isolamento). Con problemi su tutte e due le estremità il riquadro resta attorno ai muri.
+
+72. Raccordi muri, distanza dal muro vicino misurata sul suo ingombro (rettangolo asse ± metà spessore, teste comprese):
+   prima era la distanza dall'asse meno metà spessore, che per due muri in fila testa contro testa dava «entra di
+   mezzo spessore» (falso positivo con raccordo disattivato). Dentro l'ingombro conta il bordo più vicino (faccia o testa).
