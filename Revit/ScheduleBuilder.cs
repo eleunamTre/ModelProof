@@ -100,7 +100,7 @@ namespace ModelProof
     internal static class ScheduleBuilder
     {
         /// <summary>Parametri di Revit di riserva per i nomi di campo più comuni (se il nome non si trova, es. Revit in italiano).</summary>
-        private static readonly Dictionary<string, string> KnownFields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        internal static readonly Dictionary<string, string> KnownFields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Category", "ELEM_CATEGORY_PARAM" }, { "Family", "ELEM_FAMILY_PARAM" }, { "Type", "ELEM_TYPE_PARAM" },
             { "Family and Type", "ELEM_FAMILY_AND_TYPE_PARAM" }, { "Type Mark", "ALL_MODEL_TYPE_MARK" }, { "Mark", "ALL_MODEL_MARK" },

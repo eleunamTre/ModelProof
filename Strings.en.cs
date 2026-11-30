@@ -355,6 +355,12 @@ namespace ModelProof
             d["In questo progetto l'analisi dei livelli non è ancora stata fatta: usa «Colora per livello»."] = "The level analysis has not been run in this project yet: use «Color by level».";
             d["Ultima analisi\nlivelli"] = "Last level\nanalysis";
             d["Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla."] = "Reopens the list of the last «Color by level» analysis of the active project, with your exclusions, without running it again.";
+            d["Abaco"] = "Schedule";
+            d["campi in più: {0}"] = "extra fields: {0}";
+            d["manca il campo «{0}»"] = "field «{0}» is missing";
+            d["manca l'abaco «{0}» per la categoria {1}"] = "schedule «{0}» for category {1} is missing";
+            d["più categorie"] = "multiple categories";
+            d["è un abaco di «{0}», non di «{1}»"] = "it is a schedule of «{0}», not of «{1}»";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

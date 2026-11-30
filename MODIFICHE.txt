@@ -374,3 +374,8 @@ ModelProof – registro delle modifiche
    finestra dei risultati e l'elenco degli elementi fuori fascia di «Colora per livello», se aperti sullo stesso
    progetto, selezionano le righe degli stessi elementi e portano in vista la prima. La selezione fatta dalle finestre
    stesse si ignora (niente rimbalzi).
+
+58. Nuovo controllo «abachi per categoria»: per ogni categoria Revit usata dagli elementi del modello (che si possa
+   mettere in un abaco) deve esistere un abaco «prefisso» + nome della categoria come lo mostra Revit (di base IFC_,
+   es. IFC_Walls), di quella categoria, con i campi «campi» (di base Family ; Type, riconosciuti per nome o per
+   parametro); con «solo_questi = si» i campi in più sono segnalati. Una riga per categoria.

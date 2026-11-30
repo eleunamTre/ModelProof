@@ -554,6 +554,101 @@ namespace ModelProof
             }
         }
 
+        // ------------------------------------------------------------------ abachi per categoria (es. IFC_Walls)
+
+        /// <summary>
+        /// Per ogni categoria Revit usata dagli elementi del modello (che si possa mettere in un abaco) deve esistere un
+        /// abaco chiamato «prefisso» + nome della categoria come lo mostra Revit (es. IFC_Walls), di quella categoria, con i
+        /// campi «campi» (di base Family ; Type: per nome o per parametro, es. Famiglia/Family). Con «solo_questi = si»
+        /// altri campi sono segnalati.
+        /// </summary>
+        private void CheckCategorySchedules(Rule rule, RuleResult rr)
+        {
+            bool error = rule.Severity == "errore";
+            string prefix = rule.Get("prefisso", "IFC_").Trim().Trim('"');
+            List<string> wanted = ProjectConfig.SplitList(rule.Get("campi", "Family ; Type"), ';');
+            string only = rule.Get("solo_questi").Trim().ToLowerInvariant();
+            bool onlyThese = only == "si" || only == "sì" || only == "yes";
+
+            var schedules = new Dictionary<string, ViewSchedule>(StringComparer.OrdinalIgnoreCase);
+            foreach (ViewSchedule vs in new FilteredElementCollector(_doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>())
+                try { if (!vs.IsTemplate && !vs.IsTitleblockRevisionSchedule && !schedules.ContainsKey(vs.Name)) schedules[vs.Name] = vs; } catch { }
+
+            var cats = new Dictionary<long, Category>();
+            foreach (Element e in _instances)
+            {
+                try
+                {
+                    Category c = e.Category;
+                    while (c != null && c.Parent != null) c = c.Parent;
+                    if (c == null || c.CategoryType != CategoryType.Model || cats.ContainsKey(c.Id.Value)) continue;
+                    if (!ViewSchedule.IsValidCategoryForSchedule(c.Id)) continue;
+                    cats[c.Id.Value] = c;
+                }
+                catch { }
+            }
+
+            foreach (Category c in cats.Values.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                rr.Checked++;
+                string name = prefix + c.Name;
+                ViewSchedule vs;
+                if (!schedules.TryGetValue(name, out vs))
+                {
+                    Issue miss = ControlIssue(rule, error, L.T("Abaco"), name, L.F("manca l'abaco «{0}» per la categoria {1}", name, c.Name));
+                    miss.Category = c.Name;
+                    rr.Issues.Add(miss);
+                    continue;
+                }
+                var problems = new List<string>();
+                ScheduleDefinition def = vs.Definition;
+                try
+                {
+                    if (def.CategoryId != c.Id)
+                    {
+                        Category other = Category.GetCategory(_doc, def.CategoryId);
+                        problems.Add(L.F("è un abaco di «{0}», non di «{1}»", other != null ? other.Name : L.T("più categorie"), c.Name));
+                    }
+                }
+                catch { }
+                var fields = new List<ScheduleField>();
+                try { foreach (ScheduleFieldId id in def.GetFieldOrder()) fields.Add(def.GetField(id)); } catch { }
+                var matched = new HashSet<int>();
+                foreach (string w in wanted)
+                {
+                    int at = fields.FindIndex(f => FieldIs(f, w));
+                    if (at < 0) problems.Add(L.F("manca il campo «{0}»", w));
+                    else matched.Add(at);
+                }
+                if (onlyThese)
+                {
+                    var extra = fields.Where((f, k) => !matched.Contains(k)).Select(f => { try { return f.GetName(); } catch { return "?"; } }).ToList();
+                    if (extra.Count > 0) problems.Add(L.F("campi in più: {0}", string.Join(", ", extra)));
+                }
+                Issue i = problems.Count == 0
+                    ? OkRow(rule, _info.FileName, _info.RoleText, L.T("Abaco"), name, string.Join(", ", fields.Select(f => { try { return f.GetName(); } catch { return "?"; } })))
+                    : ControlIssue(rule, error, L.T("Abaco"), name, string.Join("; ", problems));
+                i.Category = c.Name;
+                i.ElementId = vs.Id.Value;
+                rr.Issues.Add(i);
+            }
+        }
+
+        /// <summary>Il campo dell'abaco è quello indicato: per nome (come lo mostra Revit) o per parametro (Family, Type…).</summary>
+        private static bool FieldIs(ScheduleField f, string wanted)
+        {
+            try
+            {
+                if (string.Equals(f.GetName(), wanted, StringComparison.OrdinalIgnoreCase)) return true;
+                string bipName;
+                BuiltInParameter bip;
+                if (ScheduleBuilder.KnownFields.TryGetValue(wanted, out bipName) && bipName.Length > 0 && Enum.TryParse(bipName, out bip))
+                    return f.ParameterId != null && f.ParameterId.Value == (long)bip;
+            }
+            catch { }
+            return false;
+        }
+
         // ------------------------------------------------------------------ modelli generici e famiglie in place
 
         /// <summary>
