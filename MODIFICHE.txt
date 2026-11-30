@@ -307,4 +307,5 @@ ModelProof – registro delle modifiche
 
 44. Formato non rispettato per colpa di caratteri che non si vedono: il messaggio lo dice («il valore «DO_1e_AL_1·»
    contiene spazi all'inizio o alla fine: senza, il formato è rispettato»), con · per gli spazi ai bordi, ⏎ per gli a
-   capo e ¤ per spazi speciali o caratteri invisibili. La colonna Valore resta il valore vero (si copia com'è).
+   capo e ¤U+XXXX per gli altri caratteri invisibili (di controllo, di formato come lo spazio di larghezza zero o il
+   trattino morbido, spazi speciali), con il codice. La colonna Valore resta il valore vero (si copia com'è).

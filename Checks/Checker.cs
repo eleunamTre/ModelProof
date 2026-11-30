@@ -618,10 +618,9 @@ namespace ModelProof
         private static string InvisibleHint(Regex rx, string value)
         {
             if (string.IsNullOrEmpty(value)) return "";
-            string clean = new string(value.Where(c => !char.IsControl(c) && c != '\u200B' && c != '\uFEFF').ToArray())
-                .Replace('\u00A0', ' ').Trim();
-            bool edges = value.Length > 0 && (char.IsWhiteSpace(value[0]) || char.IsWhiteSpace(value[value.Length - 1]));
-            bool hidden = value.Any(c => char.IsControl(c) || c == '\u00A0' || c == '\u200B' || c == '\uFEFF');
+            string clean = new string(value.Where(c => !IsInvisible(c)).ToArray()).Trim();
+            bool edges = char.IsWhiteSpace(value[0]) || char.IsWhiteSpace(value[value.Length - 1]);
+            bool hidden = value.Any(IsInvisible);
             if (!edges && !hidden) return "";
             string what = edges && !hidden ? L.T("spazi all'inizio o alla fine")
                 : hidden && !edges ? L.T("caratteri invisibili (spazio speciale, a capo…)")
@@ -631,7 +630,22 @@ namespace ModelProof
                                   : L.F("il valore «{0}» contiene {1}", Visible(value), what));
         }
 
-        /// <summary>Valore da mostrare con i caratteri invisibili resi visibili (· per gli spazi ai bordi, ⏎ per gli a capo).</summary>
+        /// <summary>
+        /// Carattere che non si vede o non è uno spazio normale: caratteri di controllo (a capo, tabulazioni…), di
+        /// formato (spazio di larghezza zero, trattino morbido, segni di direzione…) e spazi speciali (es. non separabile).
+        /// </summary>
+        private static bool IsInvisible(char c)
+        {
+            if (c == ' ') return false;
+            UnicodeCategory k = char.GetUnicodeCategory(c);
+            return k == UnicodeCategory.Control || k == UnicodeCategory.Format || k == UnicodeCategory.SpaceSeparator
+                || k == UnicodeCategory.LineSeparator || k == UnicodeCategory.ParagraphSeparator;
+        }
+
+        /// <summary>
+        /// Valore da mostrare con i caratteri invisibili resi visibili: · per gli spazi ai bordi, ⏎ per gli a capo,
+        /// ¤ per gli altri (con il codice, es. ¤U+00AD).
+        /// </summary>
         private static string Visible(string value)
         {
             if (string.IsNullOrEmpty(value)) return value;
@@ -643,7 +657,7 @@ namespace ModelProof
             {
                 char c = value[i];
                 if (c == '\n' || c == '\r') sb.Append('⏎');
-                else if (c == '\u00A0' || c == '\u200B' || c == '\uFEFF' || char.IsControl(c)) sb.Append('¤');
+                else if (IsInvisible(c)) sb.Append("¤U+").Append(((int)c).ToString("X4"));
                 else if (c == ' ' && (i < first || i > last)) sb.Append('·');
                 else sb.Append(c);
             }
