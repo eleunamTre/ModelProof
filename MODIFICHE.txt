@@ -484,3 +484,8 @@ ModelProof – registro delle modifiche
    - nelle finestre dei controlli geometrici, clic destro su righe che citano altri elementi («… #ID»): «Seleziona con
      l'elemento citato», «Seleziona solo l'elemento citato», «Copia ID dell'elemento citato»; doppio clic sulla
      colonna «Problema» inquadra la riga insieme agli elementi citati.
+
+70. Riquadro di sezione attorno al problema (finestre dei controlli geometrici): doppio clic su una riga, o clic destro
+   → «Riquadro di sezione attorno al problema», attiva il riquadro di sezione nella vista 3D attiva attorno all'elemento
+   (1 m di margine) e la inquadra; se il problema cita altri elementi (es. il muro vicino di un raccordo) il riquadro è
+   solo la zona in cui si incontrano. «Togli riquadro di sezione» lo spegne. Nuovi modi ShowMode.SectionBox/ClearBox.

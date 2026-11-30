@@ -394,7 +394,7 @@ namespace ModelProof
             d["Problema"] = "Problem";
             d["Ricontrolla il modello com'è adesso; le esclusioni salvate restano."] = "Checks the model as it is now; saved exclusions are kept.";
             d["Rifai l'analisi"] = "Run the analysis again";
-            d["{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic li inquadra."] = "{0} elements reported, {1} excluded (saved for the project). Uncheck the ones that are fine; selecting rows selects the elements in Revit, double-click zooms to them.";
+            d["{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic: riquadro di sezione attorno al problema."] = "{0} elements flagged, {1} excluded (saved for the project). Uncheck those that are fine; selecting rows selects the elements in Revit, double click: section box around the problem.";
             d["Elenca i muri con un'estremità non raccordata ma vicina a un altro muro: tocca o entra nel muro senza raccordo, ne è staccata fino a 30 cm, oppure il raccordo è disattivato. Le estremità libere lontane da altri muri non contano. Esclusioni salvate per il progetto."] = "Lists the walls with an end that is not joined but close to another wall: it touches or enters the wall without a join, is up to 30 cm away from it, or the join is disallowed. Free ends far from other walls do not count. Exclusions saved per project.";
             d["Raccordi tra muri"] = "Wall joins";
             d["Raccordi\nmuri"] = "Wall\njoins";
@@ -524,6 +524,12 @@ namespace ModelProof
             d["Seleziona con l'elemento citato ({0})"] = "Select with the mentioned element ({0})";
             d["Seleziona solo l'elemento citato ({0})"] = "Select only the mentioned element ({0})";
             d["Copia ID dell'elemento citato ({0})"] = "Copy ID of the mentioned element ({0})";
+            d["Riquadro di sezione attorno al problema"] = "Section box around the problem";
+            d["Togli riquadro di sezione"] = "Remove section box";
+            d["togli riquadro di sezione"] = "remove section box";
+            d["riquadro di sezione"] = "section box";
+            d["Il riquadro di sezione si crea in una vista 3D: attiva la vista 3D del controllo (o un'altra vista 3D) e riprova."] = "The section box is created in a 3D view: activate the check's 3D view (or another 3D view) and try again.";
+            d["In questa vista 3D il riquadro di sezione non si può cambiare (es. bloccato dal modello di vista)."] = "The section box cannot be changed in this 3D view (e.g. locked by the view template).";
         }
     }
 }

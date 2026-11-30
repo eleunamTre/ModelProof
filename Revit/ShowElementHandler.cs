@@ -12,7 +12,9 @@ namespace ModelProof
         Select,     // seleziona (evidenziati in blu da Revit)
         Zoom,       // seleziona e inquadra
         Isolate,    // seleziona e isola temporaneamente nella vista attiva
-        Reset       // toglie l'isolamento temporaneo della vista attiva
+        Reset,      // toglie l'isolamento temporaneo della vista attiva
+        SectionBox, // vista 3D attiva: riquadro di sezione attorno al problema e zoom
+        ClearBox    // vista 3D attiva: toglie il riquadro di sezione
     }
 
     /// <summary>
@@ -28,6 +30,7 @@ namespace ModelProof
         private List<long> _ids = new List<long>();
         private string _documentKey;
         private ShowMode _mode;
+        private List<long> _others = new List<long>();
 
         /// <summary>Da chiamare dentro un comando (contesto dell'API).</summary>
         public static void Init()
@@ -37,13 +40,16 @@ namespace ModelProof
             _event = ExternalEvent.Create(_instance);
         }
 
-        public static void Request(string documentKey, IEnumerable<long> ids, ShowMode mode)
+        /// <summary>others: elementi citati nel problema (es. il muro vicino); con SectionBox il riquadro si stringe
+        /// sulla zona in cui gli elementi della riga e quelli citati si incontrano.</summary>
+        public static void Request(string documentKey, IEnumerable<long> ids, ShowMode mode, IEnumerable<long> others = null)
         {
             if (_event == null) return;
             _instance._ids = ids.Where(i => i >= 0).Distinct().ToList();
+            _instance._others = others == null ? new List<long>() : others.Where(i => i >= 0 && !_instance._ids.Contains(i)).Distinct().ToList();
             _instance._documentKey = documentKey;
             _instance._mode = mode;
-            if (_instance._ids.Count == 0 && mode != ShowMode.Reset) return;
+            if (_instance._ids.Count == 0 && mode != ShowMode.Reset && mode != ShowMode.ClearBox) return;
             _event.Raise();
         }
 
@@ -72,6 +78,18 @@ namespace ModelProof
                         }
                     return;
                 }
+                if (_mode == ShowMode.ClearBox)
+                {
+                    var v3 = view as View3D;
+                    if (v3 != null && v3.IsSectionBoxActive)
+                        using (var t = new Transaction(doc, "ModelProof: " + L.T("togli riquadro di sezione")))
+                        {
+                            t.Start();
+                            v3.IsSectionBoxActive = false;
+                            t.Commit();
+                        }
+                    return;
+                }
 
                 var ids = new List<ElementId>();
                 foreach (long v in _ids)
@@ -80,6 +98,14 @@ namespace ModelProof
                     if (doc.GetElement(id) != null) ids.Add(id);
                 }
                 if (ids.Count == 0) return;
+                if (_mode == ShowMode.SectionBox)
+                {
+                    var all = new List<ElementId>(ids);
+                    foreach (long v in _others) { var id = new ElementId(v); if (doc.GetElement(id) != null) all.Add(id); }
+                    uidoc.Selection.SetElementIds(all);
+                    Box(uidoc, doc, view, ids, all.Skip(ids.Count).ToList());
+                    return;
+                }
                 uidoc.Selection.SetElementIds(ids);
 
                 if (_mode == ShowMode.Zoom)
@@ -108,6 +134,72 @@ namespace ModelProof
                 Log.Debug("Mostra elementi", _mode + ": " + ids.Count + " elementi");
             }
             catch (Exception ex) { Log.Error("Mostra elementi", ex); }
+        }
+
+        /// <summary>
+        /// Riquadro di sezione nella vista 3D attiva attorno agli elementi, con 1 m di margine. Con elementi citati
+        /// (es. il muro vicino a un raccordo) il riquadro è solo la zona in cui i due si incontrano, non i muri interi.
+        /// </summary>
+        private static void Box(UIDocument uidoc, Document doc, View view, List<ElementId> main, List<ElementId> others)
+        {
+            var v3 = view as View3D;
+            if (v3 == null || v3.IsTemplate)
+            {
+                TaskDialog.Show("ModelProof", L.T("Il riquadro di sezione si crea in una vista 3D: attiva la vista 3D del controllo (o un'altra vista 3D) e riprova."));
+                return;
+            }
+            double m = 1.0 / 0.3048;
+            BoundingBoxXYZ a = Union(doc, main, m), b = Union(doc, others, m);
+            if (a == null) return;
+            BoundingBoxXYZ box = a;
+            if (b != null)
+            {
+                var min = new XYZ(Math.Max(a.Min.X, b.Min.X), Math.Max(a.Min.Y, b.Min.Y), Math.Max(a.Min.Z, b.Min.Z));
+                var max = new XYZ(Math.Min(a.Max.X, b.Max.X), Math.Min(a.Max.Y, b.Max.Y), Math.Min(a.Max.Z, b.Max.Z));
+                if (min.X < max.X && min.Y < max.Y && min.Z < max.Z) box = new BoundingBoxXYZ { Min = min, Max = max };
+                else box = new BoundingBoxXYZ { Min = new XYZ(Math.Min(a.Min.X, b.Min.X), Math.Min(a.Min.Y, b.Min.Y), Math.Min(a.Min.Z, b.Min.Z)),
+                                                Max = new XYZ(Math.Max(a.Max.X, b.Max.X), Math.Max(a.Max.Y, b.Max.Y), Math.Max(a.Max.Z, b.Max.Z)) };
+            }
+            try
+            {
+                using (var t = new Transaction(doc, "ModelProof: " + L.T("riquadro di sezione")))
+                {
+                    t.Start();
+                    v3.SetSectionBox(new BoundingBoxXYZ { Min = box.Min, Max = box.Max });
+                    v3.IsSectionBoxActive = true;
+                    t.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Riquadro di sezione", ex.Message);
+                TaskDialog.Show("ModelProof", L.T("In questa vista 3D il riquadro di sezione non si può cambiare (es. bloccato dal modello di vista)."));
+                return;
+            }
+            try
+            {
+                UIView ui = uidoc.GetOpenUIViews().FirstOrDefault(u => u.ViewId == v3.Id);
+                if (ui != null) ui.ZoomAndCenterRectangle(box.Min, box.Max);
+            }
+            catch (Exception ex) { Log.Debug("Riquadro di sezione", ex.Message); }
+        }
+
+        private static BoundingBoxXYZ Union(Document doc, List<ElementId> ids, double margin)
+        {
+            BoundingBoxXYZ r = null;
+            foreach (ElementId id in ids)
+            {
+                BoundingBoxXYZ bb = null;
+                try { Element e = doc.GetElement(id); if (e != null) bb = e.get_BoundingBox(null); } catch { }
+                if (bb == null) continue;
+                XYZ lo = bb.Transform.OfPoint(bb.Min), hi = bb.Transform.OfPoint(bb.Max);
+                var min = new XYZ(Math.Min(lo.X, hi.X) - margin, Math.Min(lo.Y, hi.Y) - margin, Math.Min(lo.Z, hi.Z) - margin / 2);
+                var max = new XYZ(Math.Max(lo.X, hi.X) + margin, Math.Max(lo.Y, hi.Y) + margin, Math.Max(lo.Z, hi.Z) + margin / 2);
+                if (r == null) r = new BoundingBoxXYZ { Min = min, Max = max };
+                else r = new BoundingBoxXYZ { Min = new XYZ(Math.Min(r.Min.X, min.X), Math.Min(r.Min.Y, min.Y), Math.Min(r.Min.Z, min.Z)),
+                                              Max = new XYZ(Math.Max(r.Max.X, max.X), Math.Max(r.Max.Y, max.Y), Math.Max(r.Max.Z, max.Z)) };
+            }
+            return r;
         }
 
         public string GetName()

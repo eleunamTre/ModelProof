@@ -11,7 +11,7 @@ namespace ModelProof
     /// elenco degli elementi con una casella ciascuno. Si tolgono le spunte a quelli che vanno bene così (esclusioni
     /// salvate per il progetto e per il controllo, anche dopo la chiusura di Revit) e si copiano gli ID spuntati.
     /// Ordinamento cliccando le intestazioni (Maiusc+clic per più colonne); selezionando righe gli elementi si
-    /// selezionano in Revit, doppio clic li inquadra; selezionando in Revit si selezionano le righe.
+    /// selezionano in Revit, doppio clic crea un riquadro di sezione attorno al problema; selezionando in Revit si selezionano le righe.
     /// </summary>
     internal sealed class GeometryResultsForm : MpForm
     {
@@ -158,14 +158,8 @@ namespace ModelProof
             _selectTimer.Tick += (s, e) => { _selectTimer.Stop(); ShowInRevit(ShowMode.Select); };
             _paintTimer.Tick += (s, e) => { _paintTimer.Stop(); Repaint(false); };
             _list.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
-            _list.MouseDoubleClick += (s, e) =>
-            {
-                // doppio clic sulla colonna del problema: anche gli elementi citati (#ID), altrimenti solo la riga
-                ListViewHitTestInfo hit = _list.HitTest(e.Location);
-                if (hit.Item != null && hit.SubItem != null && hit.Item.SubItems.IndexOf(hit.SubItem) == 4 && Mentioned(new[] { hit.Item }).Count > 0)
-                    ShowWithMentioned(ShowMode.Zoom);
-                else ShowInRevit(ShowMode.Zoom);
-            };
+            // doppio clic: riquadro di sezione attorno al problema (con gli elementi citati) e zoom nella vista 3D
+            _list.MouseDoubleClick += (s, e) => SectionBox();
             _list.KeyDown += (s, e) =>
             {
                 if (e.Control && e.KeyCode == Keys.C) { CopyChecked(); e.Handled = true; }
@@ -187,6 +181,8 @@ namespace ModelProof
             }
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Copia ID spuntati"), null, (s, e) => CopyChecked());
+            menu.Items.Add(L.T("Riquadro di sezione attorno al problema"), null, (s, e) => SectionBox());
+            menu.Items.Add(L.T("Togli riquadro di sezione"), null, (s, e) => ShowElementHandler.Request(_docKey, new long[0], ShowMode.ClearBox));
             menu.Items.Add(L.T("Inquadra"), null, (s, e) => ShowInRevit(ShowMode.Zoom));
             // elementi citati nel problema («vicino a … #ID»): selezione e copia
             var mentionSep = new ToolStripSeparator();
@@ -388,6 +384,16 @@ namespace ModelProof
             ShowElementHandler.Request(_docKey, ids, mode);
         }
 
+        private void SectionBox()
+        {
+            var rows = _list.SelectedItems.Cast<ListViewItem>().ToList();
+            var ids = rows.Select(i => ((GeoItem)i.Tag).Id).Distinct().ToList();
+            if (ids.Count == 0 || _docKey.Length == 0) return;
+            List<long> others = Mentioned(rows);
+            _lastSent = new HashSet<long>(ids.Concat(others));
+            ShowElementHandler.Request(_docKey, ids, ShowMode.SectionBox, others);
+        }
+
         private void ShowMentionedOnly()
         {
             List<long> ids = Mentioned(_list.SelectedItems.Cast<ListViewItem>());
@@ -409,7 +415,7 @@ namespace ModelProof
             int total = _all.Count(g => !CoveredByType(g)), excluded = _all.Count(g => !CoveredByType(g) && _excluded.Contains(g.Id));
             _status.Text = total == 0
                 ? L.T("Nessun problema trovato.")
-                : L.F("{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic li inquadra.", total, excluded);
+                : L.F("{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic: riquadro di sezione attorno al problema.", total, excluded);
             if (_typeEx.Count > 0) _status.Text += " " + L.F("Tipi esclusi: {0}.", _typeEx.Count);
         }
     }
