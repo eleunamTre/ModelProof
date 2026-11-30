@@ -359,3 +359,6 @@ ModelProof – registro delle modifiche
    una casella ciascuno: si tolgono le spunte agli esclusi (anche dal clic destro) e «Copia ID spuntati» copia gli altri
    separati da virgola; clic su un piano filtra l'elenco; selezionando righe gli elementi si selezionano in Revit,
    doppio clic li inquadra.
+
+55. Messaggio «la parte {X} …: ammesso …»: se il segnaposto è scritto come espressione regolare («regex: …»), si
+   mostra il commento della sua riga in [SEGNAPOSTO] (es. «spessore in cm, es. 5, 30, 2,5») invece dell'espressione.

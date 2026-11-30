@@ -30,6 +30,7 @@ namespace ModelProof
         public string Key;
         public string Value;
         public int Line;
+        public string Comment = "";   // testo dopo «#» sulla stessa riga (es. la spiegazione di un segnaposto)
     }
 
     /// <summary>Riga di un elenco: celle separate da TAB (incollate da Excel) oppure da «;».</summary>
@@ -146,7 +147,8 @@ namespace ModelProof
                     Match m = KeyValue.Match(text);
                     if (m.Success)
                     {
-                        last = new ConfigEntry { Key = m.Groups[1].Value, Value = m.Groups[2].Value.Trim(), Line = n };
+                        last = new ConfigEntry { Key = m.Groups[1].Value, Value = m.Groups[2].Value.Trim(), Line = n,
+                                                 Comment = raw.Length > text.Length ? raw.Substring(text.Length).Trim().TrimStart('#').Trim() : "" };
                         cur.Entries.Add(last);
                         continue;
                     }

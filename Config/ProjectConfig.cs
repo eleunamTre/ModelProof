@@ -18,6 +18,7 @@ namespace ModelProof
     {
         public string Name;
         public string Description;
+        public string Comment = "";   // commento della riga in [SEGNAPOSTO], es. «spessore in cm, es. 5, 30, 2,5»
         public int Line;
         public string Pattern;   // null finché non è compilato
         public string Error;
@@ -238,7 +239,7 @@ namespace ModelProof
                     Add(IssueLevel.Errore, e.Line, "[SEGNAPOSTO]", L.F("segnaposto {0} definito due volte", e.Key));
                     continue;
                 }
-                Placeholders[e.Key] = new Placeholder { Name = e.Key, Description = e.Value, Line = e.Line };
+                Placeholders[e.Key] = new Placeholder { Name = e.Key, Description = e.Value, Line = e.Line, Comment = e.Comment ?? "" };
             }
             foreach (Placeholder p in Placeholders.Values)
             {
@@ -1084,7 +1085,10 @@ namespace ModelProof
                             if (at >= 0) part = rest.Substring(0, at);
                         }
                         Placeholder p;
-                        string what = Placeholders.TryGetValue(name, out p) ? p.Description : "";
+                        // cosa ammette: la descrizione, o il commento della riga se la descrizione è un'espressione regolare
+                        string what = "";
+                        if (Placeholders.TryGetValue(name, out p))
+                            what = p.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && p.Comment.Length > 0 ? p.Comment : p.Description;
                         return part.Length == 0
                             ? L.F("manca la parte {0} ({1})", "{" + name + "}", what)
                             : L.F("la parte {0} è «{1}»: ammesso {2}", "{" + name + "}", part, what);
