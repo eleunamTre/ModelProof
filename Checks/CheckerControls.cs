@@ -645,6 +645,7 @@ namespace ModelProof
                 bool bad = false;
 
                 // 1) parametri IFC del tipo (i circuiti non hanno un tipo)
+                bool paramSaysIt = false;   // un parametro IFC indica proprio il sistema della sigla
                 if (t.Type != null && expected.Length > 0)
                     foreach (string field in fields)
                     {
@@ -655,7 +656,7 @@ namespace ModelProof
                         string pre = dot >= 0 ? v.Substring(dot + 1) : v;
                         // una sola classe senza tipo predefinito (es. IfcDistributionSystem) non dice il sistema
                         if (dot < 0 && pre.StartsWith("Ifc", StringComparison.OrdinalIgnoreCase)) continue;
-                        if (string.Equals(pre, expected, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (string.Equals(pre, expected, StringComparison.OrdinalIgnoreCase)) { paramSaysIt = true; continue; }
                         bad = true;
                         rr.Issues.Add(TypeIssue(rule, error, t, field, value,
                             L.F("la sigla «{0}» corrisponde al sistema IFC {1}, il parametro indica «{2}»", code, expected, value)));
@@ -666,7 +667,18 @@ namespace ModelProof
                 string current = Classification(t.El);
                 if (allowed.Count > 0 && current.Length > 0)
                 {
-                    if (!allowed.Any(a => SameWord(a, current)))
+                    bool generic = current.IndexOf("Other", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (allowed.Any(a => SameWord(a, current))) { }
+                    else if (generic && paramSaysIt) { }   // classificazione generica, ma il sistema IFC lo dice il parametro
+                    else if (generic)
+                    {
+                        bad = true;
+                        string field = fields.Count > 1 ? fields[1] : fields[0];
+                        rr.Issues.Add(TypeIssue(rule, error, t, L.T("Classificazione"), current,
+                            L.F("classificazione generica «{0}»: all'export IFC il sistema non risulta {1}. Imposta la classificazione {2} oppure compila «{3}» = {1}",
+                                current, expected, string.Join(" / ", allowed), field)));
+                    }
+                    else
                     {
                         bad = true;
                         rr.Issues.Add(TypeIssue(rule, error, t, L.T("Classificazione"), current,

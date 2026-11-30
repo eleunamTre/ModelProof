@@ -323,6 +323,7 @@ namespace ModelProof
             d["URL"] = "URL";
             d["Volume"] = "Volume";
             d["Area"] = "Area";
+            d["classificazione generica «{0}»: all'export IFC il sistema non risulta {1}. Imposta la classificazione {2} oppure compila «{3}» = {1}"] = "generic classification «{0}»: in the IFC export the system will not be {1}. Set the classification {2} or fill «{3}» = {1}";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

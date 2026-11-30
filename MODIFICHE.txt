@@ -345,3 +345,7 @@ ModelProof – registro delle modifiche
    lingua del plugin (Testo/Text, Lunghezza/Length…) sia per il parametro sia per l'elenco, non più nella lingua di Revit.
    Precisazione: quando il plugin parla la lingua di Revit (es. «Automatica») i tipi di dato sono i nomi ufficiali di
    Revit (LabelUtils), sia per il parametro sia per il tipo dell'elenco (Testo nell'elenco → Text con Revit in inglese).
+
+53. Sistema IFC: con la classificazione generica di Revit (Other…) il tipo è OK se un parametro IFC del tipo indica già
+   il sistema della sigla (all'export il sistema esce giusto); se no l'avviso dice cosa fare («imposta la
+   classificazione … oppure compila Type IFC Predefined Type = …»).
