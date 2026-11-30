@@ -498,3 +498,10 @@ ModelProof – registro delle modifiche
 72. Raccordi muri, distanza dal muro vicino misurata sul suo ingombro (rettangolo asse ± metà spessore, teste comprese):
    prima era la distanza dall'asse meno metà spessore, che per due muri in fila testa contro testa dava «entra di
    mezzo spessore» (falso positivo con raccordo disattivato). Dentro l'ingombro conta il bordo più vicino (faccia o testa).
+
+73. Raccordi muri, meno falsi positivi:
+   - raccordo disattivato e estremità che in pianta sembra entrare nel muro vicino: si verifica sui solidi veri
+     (intersezione BooleanOperationsUtils); sotto 0,5 dm³ in comune non si segnala, sopra il messaggio dice il volume
+     sovrapposto («si sovrappone a … per … dm³»);
+   - un'estremità che tocca senza raccordo un muro che proprio lì ha il raccordo disattivato non si segnala (la scelta
+     è sull'altro muro, che ha la sua riga se serve).

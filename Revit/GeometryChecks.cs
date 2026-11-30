@@ -189,6 +189,8 @@ namespace ModelProof
         {
             var items = new List<GeoItem>();
             double gapMax = Math.Max(gapCm, 0) / 30.48, eps = 0.5 / 304.8, butt = 5 / 304.8;
+            double minOverlap = 0.5 / 28.3168;   // 0,5 dm³ in piedi cubi: sotto è solo arrotondamento
+            var solids = new Dictionary<long, Solid>();
             var walls = new List<Tuple<Wall, Curve, double, BoundingBoxXYZ>>();
             foreach (Wall w in Primary<Wall>(doc))
             {
@@ -239,9 +241,20 @@ namespace ModelProof
                         if (nearest == null || best > gapMax) continue;
                         // raccordo disattivato apposta e muro appoggiato di testa sulla faccia dell'altro: è giusto
                         if (!allowed && Math.Abs(best) <= butt) continue;
+                        // tocca senza raccordo un muro che lì ha il raccordo disattivato: la scelta è sull'altro muro
+                        if (allowed && best <= butt && DisallowedNear(nearest, p, t.Item3 + butt)) continue;
+                        double overlap = -1;
+                        if (!allowed && best < 0)
+                        {
+                            // la stima in pianta (asse dell'estremità) dice che entra: si verifica sui solidi veri
+                            overlap = OverlapVolume(w, nearest, solids);
+                            if (overlap >= 0 && overlap < minOverlap) continue;
+                        }
                         string where = end == 0 ? L.T("inizio") : L.T("fine");
                         string other = nearest.Name + " #" + nearest.Id.Value;
-                        if (!allowed && best < 0) problems.Add(L.F("{0}: raccordo disattivato, entra di {1} cm in {2}", where, Cm(-best), other));
+                        if (!allowed && best < 0 && overlap > 0)
+                            problems.Add(L.F("{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (entra di circa {3} cm)", where, other, (overlap * 28.3168).ToString("0.0"), Cm(-best)));
+                        else if (!allowed && best < 0) problems.Add(L.F("{0}: raccordo disattivato, entra di {1} cm in {2}", where, Cm(-best), other));
                         else if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, staccata di {1} cm da {2}", where, Cm(best), other));
                         else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
                         else problems.Add(L.F("{0}: staccata di {1} cm da {2}", where, Cm(best), other));
@@ -270,6 +283,58 @@ namespace ModelProof
                 if (best == null || r.Proximity < best.Proximity) best = r;
             }
             return best;
+        }
+
+        /// <summary>Il muro ha il raccordo disattivato a un'estremità vicina al punto (entro reach dall'ingombro della testa).</summary>
+        private static bool DisallowedNear(Wall o, XYZ p, double reach)
+        {
+            try
+            {
+                var lc = o.Location as LocationCurve;
+                if (lc == null) return false;
+                double half = o.Width / 2.0;
+                for (int k = 0; k < 2; k++)
+                {
+                    XYZ e = lc.Curve.GetEndPoint(k);
+                    if (new XYZ(p.X - e.X, p.Y - e.Y, 0).GetLength() <= half + reach + 1.0 / 30.48 && !WallUtils.IsWallJoinAllowedAtEnd(o, k)) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        /// <summary>Volume (piedi cubi) in comune tra i solidi di due elementi; -1 se non si riesce a calcolare.</summary>
+        private static double OverlapVolume(Element a, Element b, Dictionary<long, Solid> cache)
+        {
+            try
+            {
+                Solid sa = SolidOf(a, cache), sb = SolidOf(b, cache);
+                if (sa == null || sb == null) return -1;
+                Solid x = BooleanOperationsUtils.ExecuteBooleanOperation(sa, sb, BooleanOperationsType.Intersect);
+                return x == null ? 0 : Math.Max(0, x.Volume);
+            }
+            catch { return -1; }
+        }
+
+        private static Solid SolidOf(Element e, Dictionary<long, Solid> cache)
+        {
+            Solid s;
+            if (cache.TryGetValue(e.Id.Value, out s)) return s;
+            s = null;
+            try
+            {
+                GeometryElement ge = e.get_Geometry(new Options { DetailLevel = ViewDetailLevel.Fine });
+                if (ge != null)
+                    foreach (GeometryObject go in ge)
+                    {
+                        var so = go as Solid;
+                        if (so == null || so.Volume <= 1e-9) continue;
+                        s = s == null ? so : BooleanOperationsUtils.ExecuteBooleanOperation(s, so, BooleanOperationsType.Union);
+                    }
+            }
+            catch { s = null; }
+            cache[e.Id.Value] = s;
+            return s;
         }
 
         /// <summary>
