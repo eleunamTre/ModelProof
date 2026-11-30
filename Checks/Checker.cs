@@ -210,6 +210,8 @@ namespace ModelProof
                     ElementId tid = e.GetTypeId();
                     if (tid == null || tid == ElementId.InvalidElementId) continue;
                     if (e is ImportInstance) continue;                             // DWG/DXF importati o collegati: non sono elementi del modello
+                    var dsh = e as DirectShape;
+                    if (dsh != null && dsh.ApplicationId == "ModelProof") continue;  // forme temporanee del plugin (sovrapposizioni)
                     var fi = e as FamilyInstance;
                     if (e.DesignOption != null && !e.DesignOption.IsPrimary) continue; // opzioni di progetto secondarie
                     var type = _doc.GetElement(tid) as ElementType;

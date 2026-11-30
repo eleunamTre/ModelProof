@@ -510,3 +510,8 @@ ModelProof – registro delle modifiche
    quindi all'angolo tra due rivestimenti appoggiati a un muro si vedeva solo il problema col muro e non quello tra i
    rivestimenti. Ora il più vicino si valuta come prima, gli altri muri entro 5 mm (che toccano o si sovrappongono)
    vengono segnalati anche loro, nella stessa riga.
+
+75. Dove si sovrappongono: con il riquadro di sezione (doppio clic) il plugin calcola la parte in comune tra il muro della
+   riga e quelli citati (intersezione dei solidi), la mostra come forma gialla temporanea (DirectShape modello generico
+   «ModelProof – sovrapposizione»), rende trasparenti i due muri e stringe il riquadro attorno a quella parte. Le forme
+   si cancellano con «Togli riquadro di sezione» (o Ctrl+Z) e la verifica del modello le ignora.

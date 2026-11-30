@@ -324,6 +324,20 @@ namespace ModelProof
             catch { return -1; }
         }
 
+        /// <summary>Solido in comune tra due elementi (null se non si toccano o non si riesce a calcolare).</summary>
+        internal static Solid Intersection(Element a, Element b)
+        {
+            try
+            {
+                var cache = new Dictionary<long, Solid>();
+                Solid sa = SolidOf(a, cache), sb = SolidOf(b, cache);
+                if (sa == null || sb == null) return null;
+                Solid x = BooleanOperationsUtils.ExecuteBooleanOperation(sa, sb, BooleanOperationsType.Intersect);
+                return x != null && x.Volume > 1e-6 ? x : null;
+            }
+            catch { return null; }
+        }
+
         private static Solid SolidOf(Element e, Dictionary<long, Solid> cache)
         {
             Solid s;

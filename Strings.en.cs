@@ -531,6 +531,7 @@ namespace ModelProof
             d["Il riquadro di sezione si crea in una vista 3D: attiva la vista 3D del controllo (o un'altra vista 3D) e riprova."] = "The section box is created in a 3D view: activate the check's 3D view (or another 3D view) and try again.";
             d["In questa vista 3D il riquadro di sezione non si può cambiare (es. bloccato dal modello di vista)."] = "The section box cannot be changed in this 3D view (e.g. locked by the view template).";
             d["{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (entra di circa {3} cm)"] = "{0}: join disallowed, overlaps {1} by {2} dm³ (goes about {3} cm into it)";
+            d["sovrapposizione"] = "overlap";
         }
     }
 }

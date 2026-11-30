@@ -84,12 +84,14 @@ namespace ModelProof
                 {
                     var v3 = view as View3D;
                     bool box = v3 != null && v3.IsSectionBoxActive, iso = view != null && view.IsTemporaryHideIsolateActive();
-                    if (box || iso)
+                    List<ElementId> shapes = OverlapShapes(doc);
+                    if (box || iso || shapes.Count > 0)
                         using (var t = new Transaction(doc, "ModelProof: " + L.T("togli riquadro di sezione")))
                         {
                             t.Start();
                             if (box) v3.IsSectionBoxActive = false;
                             if (iso) view.DisableTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate);
+                            if (shapes.Count > 0) doc.Delete(shapes);
                             t.Commit();
                         }
                     return;
@@ -156,7 +158,21 @@ namespace ModelProof
             BoundingBoxXYZ a = Union(doc, main, m), b = Union(doc, others, m);
             if (a == null) return;
             BoundingBoxXYZ box = a;
-            if (spot != null && spot.Length == 3)
+            // parte in comune tra gli elementi della riga e quelli citati (es. testa di un muro dentro l'altro)
+            var common = new List<Solid>();
+            foreach (ElementId x in main)
+                foreach (ElementId y in others)
+                {
+                    Solid s = GeometryChecks.Intersection(doc.GetElement(x), doc.GetElement(y));
+                    if (s != null) common.Add(s);
+                }
+            BoundingBoxXYZ cb = SolidsBox(common);
+            if (cb != null)
+            {
+                double h = 0.6 / 0.3048, z = 0.3 / 0.3048;
+                box = new BoundingBoxXYZ { Min = new XYZ(cb.Min.X - h, cb.Min.Y - h, cb.Min.Z - z), Max = new XYZ(cb.Max.X + h, cb.Max.Y + h, cb.Max.Z + z) };
+            }
+            else if (spot != null && spot.Length == 3)
             {
                 // punto preciso del problema: 1 m attorno in pianta, in altezza quanto l'elemento
                 double h = 0.8 / 0.3048;
@@ -177,12 +193,37 @@ namespace ModelProof
                     t.Start();
                     v3.SetSectionBox(new BoundingBoxXYZ { Min = box.Min, Max = box.Max });
                     v3.IsSectionBoxActive = true;
+                    // parte in comune: forma gialla temporanea (DirectShape «ModelProof – sovrapposizione», si cancella con
+                    // «Togli riquadro di sezione» o Ctrl+Z), muri trasparenti per vederla dentro
+                    List<ElementId> old = OverlapShapes(doc);
+                    if (old.Count > 0) doc.Delete(old);
+                    var shapes = new List<ElementId>();
+                    foreach (Solid s in common)
+                        try
+                        {
+                            DirectShape ds = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
+                            ds.ApplicationId = ShapeApp;
+                            ds.ApplicationDataId = "overlap";
+                            ds.SetShape(new List<GeometryObject> { s });
+                            try { ds.SetName("ModelProof – " + L.T("sovrapposizione")); } catch { }
+                            shapes.Add(ds.Id);
+                        }
+                        catch (Exception ex) { Log.Debug("Sovrapposizione", ex.Message); }
+                    if (shapes.Count > 0)
+                    {
+                        var yellow = new OverrideGraphicSettings();
+                        ElementId solid = ColorByLevelCommand.SolidFill(doc);
+                        ColorByLevelCommand.Paint(yellow, solid, new Color(255, 200, 0));
+                        foreach (ElementId id in shapes) try { v3.SetElementOverrides(id, yellow); } catch { }
+                        foreach (ElementId id in main.Concat(others))
+                            try { OverrideGraphicSettings o = v3.GetElementOverrides(id); o.SetSurfaceTransparency(75); v3.SetElementOverrides(id, o); } catch { }
+                    }
                     // con elementi citati (es. due muri da raccordare): solo loro, isolati temporaneamente
                     if (others.Count > 0)
                         try
                         {
                             if (v3.IsTemporaryHideIsolateActive()) v3.DisableTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate);
-                            v3.IsolateElementsTemporary(main.Concat(others).ToList());
+                            v3.IsolateElementsTemporary(main.Concat(others).Concat(shapes).ToList());
                         }
                         catch (Exception ex) { Log.Debug("Riquadro di sezione", ex.Message); }
                     t.Commit();
@@ -200,6 +241,33 @@ namespace ModelProof
                 if (ui != null) ui.ZoomAndCenterRectangle(box.Min, box.Max);
             }
             catch (Exception ex) { Log.Debug("Riquadro di sezione", ex.Message); }
+        }
+
+        private const string ShapeApp = "ModelProof";
+
+        /// <summary>Forme gialle delle sovrapposizioni create dal plugin.</summary>
+        private static List<ElementId> OverlapShapes(Document doc)
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(DirectShape)).Cast<DirectShape>()
+                .Where(d => d.ApplicationId == ShapeApp && d.ApplicationDataId == "overlap").Select(d => d.Id).ToList();
+        }
+
+        private static BoundingBoxXYZ SolidsBox(List<Solid> solids)
+        {
+            BoundingBoxXYZ r = null;
+            foreach (Solid s in solids)
+            {
+                BoundingBoxXYZ bb = s.GetBoundingBox();
+                if (bb == null) continue;
+                foreach (XYZ c in new[] { bb.Min, bb.Max, new XYZ(bb.Min.X, bb.Max.Y, bb.Min.Z), new XYZ(bb.Max.X, bb.Min.Y, bb.Max.Z) })
+                {
+                    XYZ q = bb.Transform.OfPoint(c);
+                    if (r == null) r = new BoundingBoxXYZ { Min = q, Max = q };
+                    else r = new BoundingBoxXYZ { Min = new XYZ(Math.Min(r.Min.X, q.X), Math.Min(r.Min.Y, q.Y), Math.Min(r.Min.Z, q.Z)),
+                                                  Max = new XYZ(Math.Max(r.Max.X, q.X), Math.Max(r.Max.Y, q.Y), Math.Max(r.Max.Z, q.Z)) };
+                }
+            }
+            return r;
         }
 
         private static BoundingBoxXYZ Union(Document doc, List<ElementId> ids, double margin)
