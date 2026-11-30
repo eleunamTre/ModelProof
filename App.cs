@@ -53,11 +53,19 @@ namespace ModelProof
                 "Crea nel modello gli abachi di controllo descritti nel file delle regole (sezioni [ABACO nome]), per verificare a mano parametri, IFC, materiali e locali. Disponibile solo se il file delle regole contiene abachi. Si sceglie se aggiornare quelli esistenti o creare solo i mancanti; si annulla con Ctrl+Z.",
                 typeof(ScheduleAvailability)));
 
-            pTools.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
+            RibbonPanel pGeo = app.CreateRibbonPanel(tabName, L.T("Geometria"));
+            pGeo.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
                 "Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z.",
                 typeof(ProjectAvailability)));
-            pTools.AddItem(Push("LevelResults", "Ultima analisi\nlivelli", asm, typeof(LastLevelAnalysisCommand), "levelresults",
+            pGeo.AddItem(Push("LevelResults", "Ultima analisi\nlivelli", asm, typeof(LastLevelAnalysisCommand), "levelresults",
                 "Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla.",
+                typeof(ProjectAvailability)));
+            pGeo.AddSeparator();
+            pGeo.AddItem(Push("WallContact", "Contatto\nmuri", asm, typeof(WallContactCommand), "wallcontact",
+                "Elenca i muri la cui base non appoggia sul solaio sotto o la cui sommità non arriva al solaio, al controsoffitto o al tetto sopra (distacco oltre 1 cm, raggi verticali nella vista {3D}). Le compenetrazioni non contano. Esclusioni salvate per il progetto.",
+                typeof(ProjectAvailability)));
+            pGeo.AddItem(Push("Perimeter", "Perimetro\nsolai", asm, typeof(PerimeterCommand), "perimeter",
+                "Elenca i solai e i controsoffitti il cui bordo non corre lungo i muri per più di 20 cm (ogni punto del bordo deve stare dentro lo spessore di un muro, con 2 cm di tolleranza). Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
 
             RibbonPanel pConfig = app.CreateRibbonPanel(tabName, L.T("Configurazione"));

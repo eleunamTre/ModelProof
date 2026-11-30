@@ -429,3 +429,12 @@ ModelProof – registro delle modifiche
    - «perimetro su muri»: il bordo (schizzo) di solai e controsoffitti («oggetti») si misura ogni 25 cm; un punto è su
      un muro se sta dentro il suo spessore più «tolleranza_mm», tra i muri presenti alla quota dell'elemento; si
      segnala se la parte libera supera «scarto_m» (di base 0,20 m), con metri e percentuale.
+
+64. I controlli geometrici escono dal report: tolte le regole «contatto muri» e «perimetro su muri». Nuovo pannello
+   «Geometria» nella barra, con «Colora per livello» e «Ultima analisi livelli» (spostati da Strumenti), «Contatto muri»
+   (distacco oltre 1 cm) e «Perimetro solai» (solai e controsoffitti, bordo libero oltre 20 cm, tolleranza 2 cm).
+   Ognuno apre una sua finestra (una per controllo): elenco con caselle, esclusioni salvate per progetto e per
+   controllo, «Nascondi esclusi», ordinamento su più colonne, copia degli ID spuntati, selezione in Revit (e da Revit),
+   doppio clic per inquadrare; rilanciando il comando si sceglie se rifare l'analisi o riaprire l'ultima. Gli elementi
+   segnalati diventano rossi nella vista 3D «ModelProof – Geometria» (il resto grigio, gli esclusi grigi), che diventa
+   la vista attiva.

@@ -276,7 +276,7 @@ namespace ModelProof
             return band;
         }
 
-        private static void Paint(OverrideGraphicSettings ogs, ElementId solid, RColor c)
+        internal static void Paint(OverrideGraphicSettings ogs, ElementId solid, RColor c)
         {
             if (solid != null && solid != ElementId.InvalidElementId)
             {
@@ -288,7 +288,7 @@ namespace ModelProof
             ogs.SetProjectionLineColor(new RColor((byte)(c.Red * 0.6), (byte)(c.Green * 0.6), (byte)(c.Blue * 0.6)));
         }
 
-        private static ElementId SolidFill(Document doc)
+        internal static ElementId SolidFill(Document doc)
         {
             FillPatternElement fp = new FilteredElementCollector(doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
                 .FirstOrDefault(f => { try { return f.GetFillPattern().IsSolidFill; } catch { return false; } });
@@ -301,8 +301,14 @@ namespace ModelProof
         /// </summary>
         private static View3D PrepareView(Document doc, UIDocument uidoc)
         {
+            return PrepareView(doc, ViewName);
+        }
+
+        /// <summary>Vista 3D dedicata con quel nome: ripulita dalle sostituzioni grafiche se c'è, se no creata.</summary>
+        internal static View3D PrepareView(Document doc, string viewName)
+        {
             View3D view = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>()
-                .FirstOrDefault(v => !v.IsTemplate && v.Name == ViewName);
+                .FirstOrDefault(v => !v.IsTemplate && v.Name == viewName);
             if (view != null)
             {
                 var none = new OverrideGraphicSettings();
@@ -314,7 +320,7 @@ namespace ModelProof
                 ViewFamilyType vft = new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
                     .First(x => x.ViewFamily == ViewFamily.ThreeDimensional);
                 view = View3D.CreateIsometric(doc, vft.Id);
-                try { view.Name = ViewName; } catch { }
+                try { view.Name = viewName; } catch { }
             }
             try { view.ViewTemplateId = ElementId.InvalidElementId; } catch { }
             try { view.DisplayStyle = DisplayStyle.ShadingWithEdges; } catch { }

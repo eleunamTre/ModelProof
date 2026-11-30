@@ -25,6 +25,7 @@ namespace ModelProof
                 string key = Checker.DocumentKey(doc);
                 ResultsForm.SyncFromRevit(key, ids);
                 LevelLegendForm.SyncFromRevit(key, ids);
+                GeometryResultsForm.SyncFromRevit(key, ids);
             }
             catch (Exception ex) { Log.Error("Selezione", ex); }
         }

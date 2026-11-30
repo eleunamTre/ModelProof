@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+
+namespace ModelProof
+{
+    /// <summary>Elemento trovato da un controllo geometrico: ID, categoria, famiglia/tipo, livello, problema e misura.</summary>
+    internal sealed class GeoItem
+    {
+        public long Id;
+        public string Category = "", FamilyType = "", Level = "", Problem = "";
+        public double Measure;   // per ordinare (cm o m a seconda del controllo)
+        public bool Ok;           // nessun problema (si mostra solo se richiesto)
+    }
+
+    /// <summary>
+    /// Controlli geometrici del pannello «Geometria» (fuori dal report della verifica): muri a contatto con solai e
+    /// soffitti, perimetro di solai e controsoffitti lungo i muri. Solo lettura.
+    /// </summary>
+    internal static class GeometryChecks
+    {
+        // ------------------------------------------------------------------ muri a contatto
+
+        /// <summary>
+        /// Per ogni muro di base (non facciate continue, almeno 60 cm di altezza) si lanciano raggi verticali da 3 punti
+        /// dell'asse (20, 50, 80% della lunghezza): verso il basso da 50 cm sopra la base, verso l'alto da 50 cm sotto la
+        /// sommità, contro solai, tetti, controsoffitti e fondazioni (in una vista 3D non prospettica, {3D} se c'è). Si
+        /// segnala il distacco più grande oltre la tolleranza; le compenetrazioni (base al grezzo dentro il pavimento,
+        /// muro oltre il controsoffitto) non contano. Muri senza niente sotto o sopra: non controllati da quel lato.
+        /// </summary>
+        public static List<GeoItem> WallContact(Document doc, double tolMm, out string note)
+        {
+            note = null;
+            var items = new List<GeoItem>();
+            double tol = Math.Max(tolMm, 1) / 304.8;
+            View3D view = RayView(doc);
+            if (view == null) { note = L.T("serve una vista 3D non prospettica (es. {3D}) per lanciare i raggi"); return items; }
+            var cats = new List<BuiltInCategory> { BuiltInCategory.OST_Floors, BuiltInCategory.OST_Roofs, BuiltInCategory.OST_Ceilings, BuiltInCategory.OST_StructuralFoundation };
+            var ri = new ReferenceIntersector(new ElementMulticategoryFilter(cats), FindReferenceTarget.Face, view) { FindReferencesInRevitLinks = false };
+
+            foreach (Wall w in Primary<Wall>(doc))
+            {
+                try
+                {
+                    if (w.WallType == null || w.WallType.Kind != WallKind.Basic) continue;
+                    var lc = w.Location as LocationCurve;
+                    BoundingBoxXYZ bb = w.get_BoundingBox(null);
+                    if (lc == null || lc.Curve == null || bb == null) continue;
+                    double baseZ = bb.Min.Z, topZ = bb.Max.Z;
+                    if (topZ - baseZ < 0.6 / 0.3048) continue;
+                    double shift = CenterShift(w);
+                    double gapBelow = 0, gapAbove = 0;
+                    bool anyBelow = false, anyAbove = false;
+                    foreach (double u in new[] { 0.2, 0.5, 0.8 })
+                    {
+                        XYZ p = lc.Curve.Evaluate(u, true);
+                        var c = new XYZ(p.X + w.Orientation.X * shift, p.Y + w.Orientation.Y * shift, 0);
+                        ReferenceWithContext down = ri.FindNearest(new XYZ(c.X, c.Y, baseZ + 0.5 / 0.3048), new XYZ(0, 0, -1));
+                        if (down != null && down.Proximity < 3.0 / 0.3048)
+                        {
+                            anyBelow = true;
+                            double z = down.GetReference().GlobalPoint.Z;
+                            if (baseZ - z > gapBelow) gapBelow = baseZ - z;
+                        }
+                        ReferenceWithContext up = ri.FindNearest(new XYZ(c.X, c.Y, topZ - 0.5 / 0.3048), XYZ.BasisZ);
+                        if (up != null && up.Proximity < 3.0 / 0.3048)
+                        {
+                            anyAbove = true;
+                            double z = up.GetReference().GlobalPoint.Z;
+                            if (z - topZ > gapAbove) gapAbove = z - topZ;
+                        }
+                    }
+                    var problems = new List<string>();
+                    if (anyBelow && gapBelow > tol) problems.Add(L.F("base staccata dal solaio sotto di {0} cm", Cm(gapBelow)));
+                    if (anyAbove && gapAbove > tol) problems.Add(L.F("sommità staccata da ciò che sta sopra di {0} cm", Cm(gapAbove)));
+                    if (problems.Count == 0) continue;
+                    items.Add(Item(doc, w, string.Join("; ", problems), Math.Max(gapBelow, gapAbove) * 30.48));
+                }
+                catch (Exception ex) { Log.Error("Contatto muri", ex); }
+            }
+            return items;
+        }
+
+        // ------------------------------------------------------------------ perimetro di solai e controsoffitti
+
+        /// <summary>
+        /// Il bordo (schizzo) di solai e controsoffitti si misura ogni 25 cm: un punto è su un muro se sta dentro il suo
+        /// spessore più la tolleranza, tra i muri presenti alla quota dell'elemento (faccia superiore per i solai,
+        /// inferiore per i controsoffitti). Si segnala quando la parte libera supera lo scarto ammesso.
+        /// </summary>
+        public static List<GeoItem> PerimeterOnWalls(Document doc, double tolMm, double allowedM, bool floors, bool ceilings)
+        {
+            var items = new List<GeoItem>();
+            double tol = Math.Max(tolMm, 1) / 304.8, allowed = Math.Max(allowedM, 0) / 0.3048;
+            var walls = new List<Tuple<Curve, double, BoundingBoxXYZ>>();   // asse del muro, mezzo spessore, ingombro
+            foreach (Wall w in Primary<Wall>(doc))
+            {
+                try
+                {
+                    var lc = w.Location as LocationCurve;
+                    BoundingBoxXYZ bb = w.get_BoundingBox(null);
+                    if (lc == null || lc.Curve == null || bb == null) continue;
+                    double shift = CenterShift(w);
+                    Curve axis = lc.Curve.CreateTransformed(Transform.CreateTranslation(new XYZ(w.Orientation.X * shift, w.Orientation.Y * shift, 0)));
+                    double half = w.WallType != null && w.WallType.Kind == WallKind.Basic ? w.Width / 2.0 : 0.1 / 0.3048;
+                    walls.Add(Tuple.Create(axis, half, bb));
+                }
+                catch { }
+            }
+            var targets = new List<Element>();
+            if (floors) targets.AddRange(Primary<Floor>(doc));
+            if (ceilings) targets.AddRange(Primary<Ceiling>(doc));
+            foreach (Element e in targets)
+            {
+                try
+                {
+                    bool isFloor = e is Floor;
+                    ElementId sketchId = isFloor ? ((Floor)e).SketchId : ((Ceiling)e).SketchId;
+                    var sketch = sketchId != null && sketchId != ElementId.InvalidElementId ? doc.GetElement(sketchId) as Sketch : null;
+                    BoundingBoxXYZ eb = e.get_BoundingBox(null);
+                    if (sketch == null || eb == null) continue;
+                    double z = isFloor ? eb.Max.Z : eb.Min.Z;
+                    double m = 1.0;
+                    var near = walls.Where(t => t.Item3.Min.Z <= z + 0.3 / 0.3048 && t.Item3.Max.Z >= z - 0.3 / 0.3048
+                                                && t.Item3.Max.X >= eb.Min.X - m && t.Item3.Min.X <= eb.Max.X + m
+                                                && t.Item3.Max.Y >= eb.Min.Y - m && t.Item3.Min.Y <= eb.Max.Y + m).ToList();
+                    double total = 0, free = 0;
+                    foreach (CurveArray loop in sketch.Profile)
+                        foreach (Curve edge in loop)
+                        {
+                            double len = edge.Length;
+                            int n = Math.Max(1, (int)Math.Ceiling(len / (0.25 / 0.3048)));
+                            for (int k = 0; k < n; k++)
+                            {
+                                XYZ p = edge.Evaluate((k + 0.5) / n, true);
+                                total += len / n;
+                                if (!near.Any(t => OnWall(t.Item1, t.Item2 + tol, p))) free += len / n;
+                            }
+                        }
+                    if (free <= allowed) continue;
+                    items.Add(Item(doc, e, L.F("{0} m del perimetro su {1} m non stanno su un muro ({2}%)",
+                        M(free), M(total), Math.Round(100 * free / Math.Max(total, 1e-9))), free * 0.3048));
+                }
+                catch (Exception ex) { Log.Error("Perimetro su muri", ex); }
+            }
+            return items;
+        }
+
+        // ------------------------------------------------------------------ utilità
+
+        /// <summary>Elementi del tipo indicato, senza quelli delle opzioni di progetto secondarie.</summary>
+        private static IEnumerable<T> Primary<T>(Document doc) where T : Element
+        {
+            foreach (T e in new FilteredElementCollector(doc).OfClass(typeof(T)).WhereElementIsNotElementType().Cast<T>())
+            {
+                bool secondary = false;
+                try { secondary = e.DesignOption != null && !e.DesignOption.IsPrimary; } catch { }
+                if (!secondary) yield return e;
+            }
+        }
+
+        private static GeoItem Item(Document doc, Element e, string problem, double measure)
+        {
+            var g = new GeoItem { Id = e.Id.Value, Problem = problem, Measure = measure };
+            try { g.Category = e.Category != null ? e.Category.Name : ""; } catch { }
+            try
+            {
+                var et = doc.GetElement(e.GetTypeId()) as ElementType;
+                g.FamilyType = et == null ? e.Name ?? "" : (string.IsNullOrEmpty(et.FamilyName) ? et.Name : et.FamilyName + " : " + et.Name);
+            }
+            catch { }
+            try { Level lv = RevitUtil.LevelOf(e); g.Level = lv != null ? lv.Name : ""; } catch { }
+            return g;
+        }
+
+        private static bool OnWall(Curve axis, double half, XYZ p)
+        {
+            try
+            {
+                var q = new XYZ(p.X, p.Y, axis.GetEndPoint(0).Z);
+                IntersectionResult r = axis.Project(q);
+                if (r == null) return false;
+                XYZ a = r.XYZPoint;
+                return new XYZ(q.X - a.X, q.Y - a.Y, 0).GetLength() <= half;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Spostamento dalla linea di ubicazione all'asse del muro, lungo Orientation (verso l'esterno).</summary>
+        private static double CenterShift(Wall w)
+        {
+            try
+            {
+                if (w.WallType == null || w.WallType.Kind != WallKind.Basic) return 0;
+                double half = w.Width / 2.0;
+                Parameter p = w.get_Parameter(BuiltInParameter.WALL_KEY_REF_PARAM);
+                int key = p != null ? p.AsInteger() : 0;
+                // 0 asse, 1 asse del nucleo, 2 faccia esterna di finitura, 3 faccia interna, 4/5 facce del nucleo
+                switch (key)
+                {
+                    case 2: case 4: return -half;
+                    case 3: case 5: return half;
+                    default: return 0;
+                }
+            }
+            catch { return 0; }
+        }
+
+        private static View3D RayView(Document doc)
+        {
+            var views = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>()
+                .Where(v => !v.IsTemplate && !v.IsPerspective).ToList();
+            return views.FirstOrDefault(v => v.Name == "{3D}" && !v.IsSectionBoxActive)
+                ?? views.FirstOrDefault(v => !v.IsSectionBoxActive)
+                ?? views.FirstOrDefault();
+        }
+
+        private static string Cm(double feet) { return Math.Round(feet * 30.48, 1).ToString(System.Globalization.CultureInfo.CurrentCulture); }
+        private static string M(double feet) { return Math.Round(feet * 0.3048, 2).ToString(System.Globalization.CultureInfo.CurrentCulture); }
+    }
+
+    // ====================================================================== comandi del pannello «Geometria»
+
+    /// <summary>Muri a contatto con solai e soffitti: elenco dei muri staccati sopra o sotto.</summary>
+    [Transaction(TransactionMode.Manual)]
+    public class WallContactCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindWallContact, L.T("Muri a contatto con solai e soffitti"),
+                doc =>
+                {
+                    string note;
+                    List<GeoItem> items = GeometryChecks.WallContact(doc, 10, out note);
+                    return Tuple.Create(items, note);
+                });
+        }
+    }
+
+    /// <summary>Perimetro di solai e controsoffitti lungo i muri: elenco di quelli con bordi liberi.</summary>
+    [Transaction(TransactionMode.Manual)]
+    public class PerimeterCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindPerimeter, L.T("Perimetro di solai e controsoffitti"),
+                doc => Tuple.Create(GeometryChecks.PerimeterOnWalls(doc, 20, 0.20, true, true), (string)null));
+        }
+    }
+
+    internal static class GeometryCommand
+    {
+        public const string ViewName = "ModelProof – Geometria";
+
+        /// <summary>
+        /// Vista 3D «ModelProof – Geometria»: elementi segnalati in rosso, esclusi e tutto il resto grigio chiaro
+        /// trasparente; poi diventa la vista attiva. Le altre viste non cambiano; si annulla con Ctrl+Z.
+        /// </summary>
+        private static void Highlight(UIDocument uidoc, List<GeoItem> items, HashSet<long> excluded, string title)
+        {
+            Document doc = uidoc.Document;
+            View3D view;
+            using (var t = new Transaction(doc, "ModelProof – " + title))
+            {
+                t.Start();
+                view = ColorByLevelCommand.PrepareView(doc, ViewName);
+                ElementId solid = ColorByLevelCommand.SolidFill(doc);
+                var red = new OverrideGraphicSettings();
+                ColorByLevelCommand.Paint(red, solid, new Color(230, 40, 40));
+                var grey = new OverrideGraphicSettings();
+                ColorByLevelCommand.Paint(grey, solid, new Color(215, 215, 215));
+                grey.SetSurfaceTransparency(70);
+                var flagged = new HashSet<long>(items.Select(i => i.Id).Where(id => !excluded.Contains(id)));
+                foreach (Element e in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType())
+                {
+                    try
+                    {
+                        if (e.Category == null || e.Category.CategoryType != CategoryType.Model || e.ViewSpecific) continue;
+                        view.SetElementOverrides(e.Id, flagged.Contains(e.Id.Value) ? red : grey);
+                    }
+                    catch { }
+                }
+                t.Commit();
+            }
+            try { uidoc.ActiveView = view; } catch { try { uidoc.RequestViewChange(view); } catch { } }
+        }
+
+        /// <summary>
+        /// Se l'analisi è già stata fatta nel progetto si può riaprire (con le esclusioni) o rifare; poi si mostra la
+        /// finestra dei risultati, che resta aperta accanto a Revit.
+        /// </summary>
+        public static Result Run(ExternalCommandData data, ref string message, string kind, string title, Func<Document, Tuple<List<GeoItem>, string>> analyse)
+        {
+            try
+            {
+                ShowElementHandler.Init();
+                IntPtr owner = IntPtr.Zero;
+                try { owner = data.Application.MainWindowHandle; } catch { }
+                Document doc = data.Application.ActiveUIDocument.Document;
+                string key = Checker.DocumentKey(doc);
+                if (GeometryResultsForm.HasLast(kind, key))
+                {
+                    var td = new TaskDialog("ModelProof") { MainInstruction = title, CommonButtons = TaskDialogCommonButtons.Cancel };
+                    td.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, L.T("Rifai l'analisi"), L.T("Ricontrolla il modello com'è adesso; le esclusioni salvate restano."));
+                    td.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, L.T("Riapri l'ultima analisi"), L.T("Mostra i risultati dell'ultima volta, senza ricalcolare."));
+                    TaskDialogResult r = td.Show();
+                    if (r == TaskDialogResult.CommandLink2) { GeometryResultsForm.ShowLast(kind, key, owner); return Result.Succeeded; }
+                    if (r != TaskDialogResult.CommandLink1) return Result.Cancelled;
+                }
+                System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
+                Tuple<List<GeoItem>, string> res;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                try { res = analyse(doc); }
+                finally { System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.Default; }
+                Log.Write(title, string.Format("{0} elementi segnalati in {1} ms{2}", res.Item1.Count, sw.ElapsedMilliseconds, res.Item2 != null ? " (" + res.Item2 + ")" : ""));
+                if (res.Item2 != null) TaskDialog.Show("ModelProof", res.Item2);
+                try { Highlight(data.Application.ActiveUIDocument, res.Item1, LevelExclusions.Load(key, kind), title); }
+                catch (Exception ex) { Log.Error(title, ex); }
+                GeometryResultsForm.ShowResults(kind, title, res.Item1, key, owner);
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(title, ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+    }
+}

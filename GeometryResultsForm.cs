@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace ModelProof
+{
+    /// <summary>
+    /// Risultati di un controllo geometrico del pannello «Geometria» (una finestra per controllo, accanto a Revit):
+    /// elenco degli elementi con una casella ciascuno. Si tolgono le spunte a quelli che vanno bene così (esclusioni
+    /// salvate per il progetto e per il controllo, anche dopo la chiusura di Revit) e si copiano gli ID spuntati.
+    /// Ordinamento cliccando le intestazioni (Maiusc+clic per più colonne); selezionando righe gli elementi si
+    /// selezionano in Revit, doppio clic li inquadra; selezionando in Revit si selezionano le righe.
+    /// </summary>
+    internal sealed class GeometryResultsForm : MpForm
+    {
+        public const string KindWallContact = "contatto_muri";
+        public const string KindPerimeter = "perimetri";
+
+        private sealed class Saved
+        {
+            public string Title;
+            public List<GeoItem> Items;
+        }
+
+        private static readonly Dictionary<string, Saved> Last = new Dictionary<string, Saved>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, GeometryResultsForm> Open = new Dictionary<string, GeometryResultsForm>();
+
+        private readonly string _kind;
+        private string _docKey = "";
+        private List<GeoItem> _all = new List<GeoItem>();
+        private HashSet<long> _excluded = new HashSet<long>();
+        private readonly ListView _list;
+        private readonly Label _status;
+        private readonly CheckBox _hideExcluded;
+        private readonly Timer _selectTimer = new Timer { Interval = 300 };
+        private readonly string[] _headers;
+        private readonly List<KeyValuePair<int, bool>> _sort = new List<KeyValuePair<int, bool>>();
+        private HashSet<long> _lastSent = new HashSet<long>();
+        private bool _filling;
+
+        private static string LastKey(string kind, string doc) { return kind + "|" + (doc ?? ""); }
+
+        public static bool HasLast(string kind, string documentKey) { return Last.ContainsKey(LastKey(kind, documentKey)); }
+
+        public static void ShowResults(string kind, string title, List<GeoItem> items, string documentKey, IntPtr owner)
+        {
+            var s = new Saved { Title = title, Items = items };
+            Last[LastKey(kind, documentKey)] = s;
+            OpenForm(kind, s, documentKey, owner);
+        }
+
+        public static void ShowLast(string kind, string documentKey, IntPtr owner)
+        {
+            Saved s;
+            if (Last.TryGetValue(LastKey(kind, documentKey), out s)) OpenForm(kind, s, documentKey, owner);
+        }
+
+        private static void OpenForm(string kind, Saved s, string documentKey, IntPtr owner)
+        {
+            GeometryResultsForm f;
+            if (!Open.TryGetValue(kind, out f) || f.IsDisposed)
+            {
+                f = new GeometryResultsForm(kind);
+                Open[kind] = f;
+                if (owner != IntPtr.Zero) f.Show(new OwnerWindow(owner)); else f.Show();
+            }
+            f.Fill(s, documentKey);
+            if (!f.Visible) f.Show();
+            f.Activate();
+        }
+
+        /// <summary>Selezione cambiata in Revit: si selezionano le righe degli stessi elementi nelle finestre aperte.</summary>
+        public static void SyncFromRevit(string documentKey, ICollection<long> ids)
+        {
+            foreach (GeometryResultsForm f in Open.Values.ToList())
+            {
+                if (f == null || f.IsDisposed || !f.Visible || ids == null || ids.Count == 0) continue;
+                if (!string.Equals(f._docKey, documentKey, StringComparison.OrdinalIgnoreCase) || f._lastSent.SetEquals(ids)) continue;
+                var set = new HashSet<long>(ids);
+                var hits = f._list.Items.Cast<ListViewItem>().Where(it => set.Contains(((GeoItem)it.Tag).Id)).ToList();
+                if (hits.Count == 0) continue;
+                f._filling = true;
+                try
+                {
+                    f._list.SelectedItems.Clear();
+                    foreach (ListViewItem it in hits) it.Selected = true;
+                    hits[0].Focused = true;
+                    hits[0].EnsureVisible();
+                }
+                finally { f._filling = false; }
+            }
+        }
+
+        private GeometryResultsForm(string kind)
+        {
+            _kind = kind;
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(980, 560);
+            MinimumSize = new Size(600, 360);
+            ShowInTaskbar = false;
+            Padding = new Padding(10);
+
+            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, CheckBoxes = true, HideSelection = false };
+            _list.Columns.Add("ID", 100, HorizontalAlignment.Right);
+            _list.Columns.Add(L.T("Categoria"), 140);
+            _list.Columns.Add(L.T("Famiglia / tipo"), 260);
+            _list.Columns.Add(L.T("Livello"), 140);
+            _list.Columns.Add(L.T("Problema"), 380);
+            _headers = _list.Columns.Cast<ColumnHeader>().Select(h => h.Text).ToArray();
+            _list.ColumnClick += (s, e) =>
+            {
+                bool add = (Control.ModifierKeys & (Keys.Shift | Keys.Control)) != 0;
+                int at = _sort.FindIndex(k => k.Key == e.Column);
+                if (add)
+                {
+                    if (at >= 0) _sort[at] = new KeyValuePair<int, bool>(e.Column, !_sort[at].Value);
+                    else _sort.Add(new KeyValuePair<int, bool>(e.Column, true));
+                }
+                else
+                {
+                    bool asc = !(_sort.Count == 1 && at == 0 && _sort[0].Value);
+                    _sort.Clear();
+                    _sort.Add(new KeyValuePair<int, bool>(e.Column, asc));
+                }
+                for (int c = 0; c < _list.Columns.Count; c++)
+                {
+                    int k = _sort.FindIndex(x => x.Key == c);
+                    _list.Columns[c].Text = _headers[c] + (k < 0 ? "" : (_sort[k].Value ? " ▲" : " ▼") + (_sort.Count > 1 ? (k + 1).ToString() : ""));
+                }
+                FillList();
+            };
+            _list.ItemChecked += (s, e) =>
+            {
+                if (_filling) return;
+                long id = ((GeoItem)e.Item.Tag).Id;
+                if (e.Item.Checked) _excluded.Remove(id); else _excluded.Add(id);
+                e.Item.ForeColor = e.Item.Checked ? SystemColors.WindowText : UiTheme.Muted;
+                LevelExclusions.Save(_docKey, _excluded, _kind);
+                UpdateStatus();
+            };
+            _selectTimer.Tick += (s, e) => { _selectTimer.Stop(); ShowInRevit(ShowMode.Select); };
+            _list.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
+            _list.DoubleClick += (s, e) => ShowInRevit(ShowMode.Zoom);
+            _list.KeyDown += (s, e) =>
+            {
+                if (e.Control && e.KeyCode == Keys.C) { CopyChecked(); e.Handled = true; }
+                else if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem it in _list.Items) it.Selected = true; e.Handled = true; }
+            };
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(L.T("Escludi le righe selezionate"), null, (s, e) => SetChecked(_list.SelectedItems.Cast<ListViewItem>(), false));
+            menu.Items.Add(L.T("Includi le righe selezionate"), null, (s, e) => SetChecked(_list.SelectedItems.Cast<ListViewItem>(), true));
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(L.T("Copia ID spuntati"), null, (s, e) => CopyChecked());
+            menu.Items.Add(L.T("Inquadra"), null, (s, e) => ShowInRevit(ShowMode.Zoom));
+            _list.ContextMenuStrip = menu;
+
+            var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 6) };
+            _hideExcluded = new CheckBox { Text = L.T("Nascondi esclusi"), AutoSize = true, Margin = new Padding(0, 4, 16, 0) };
+            _hideExcluded.CheckedChanged += (s, e) => FillList();
+            _status = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 6, 0, 0) };
+            top.Controls.Add(_hideExcluded);
+            top.Controls.Add(_status);
+
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 8, 0, 0) };
+            var close = new Button { Text = L.T("Chiudi"), AutoSize = true };
+            close.Click += (s, e) => Hide();
+            var copy = new Button { Text = L.T("Copia ID spuntati"), AutoSize = true };
+            copy.Click += (s, e) => CopyChecked();
+            var none = new Button { Text = L.T("Togli tutte le spunte"), AutoSize = true };
+            none.Click += (s, e) => SetChecked(_list.Items.Cast<ListViewItem>(), false);
+            var all = new Button { Text = L.T("Spunta tutti"), AutoSize = true };
+            all.Click += (s, e) => SetChecked(_list.Items.Cast<ListViewItem>(), true);
+            var forget = new Button { Text = L.T("Azzera esclusioni salvate"), AutoSize = true };
+            forget.Click += (s, e) =>
+            {
+                if (MessageBox.Show(this, L.F("Togliere tutte le {0} esclusioni salvate per questo progetto?", _excluded.Count), Text,
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                _excluded.Clear();
+                LevelExclusions.Save(_docKey, _excluded, _kind);
+                FillList();
+            };
+            buttons.Controls.Add(close);
+            buttons.Controls.Add(copy);
+            buttons.Controls.Add(none);
+            buttons.Controls.Add(all);
+            buttons.Controls.Add(forget);
+
+            Controls.Add(_list);
+            Controls.Add(top);
+            Controls.Add(buttons);
+            CancelButton = close;
+            UiTheme.Apply(this);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
+            base.OnFormClosing(e);
+        }
+
+        private void Fill(Saved s, string documentKey)
+        {
+            Text = "ModelProof – " + s.Title;
+            _docKey = documentKey ?? "";
+            _all = s.Items;
+            _excluded = LevelExclusions.Load(_docKey, _kind);
+            FillList();
+        }
+
+        private void FillList()
+        {
+            IEnumerable<GeoItem> list = _all;
+            if (_hideExcluded.Checked) list = list.Where(g => !_excluded.Contains(g.Id));
+            IOrderedEnumerable<GeoItem> ordered = null;
+            foreach (var k in _sort)
+            {
+                int col = k.Key;
+                if (col == 0 || col == 4)
+                {
+                    Func<GeoItem, double> key = g => col == 0 ? g.Id : g.Measure;
+                    ordered = ordered == null ? (k.Value ? list.OrderBy(key) : list.OrderByDescending(key)) : (k.Value ? ordered.ThenBy(key) : ordered.ThenByDescending(key));
+                }
+                else
+                {
+                    Func<GeoItem, string> key = g => col == 1 ? g.Category : col == 2 ? g.FamilyType : g.Level;
+                    StringComparer cmp = StringComparer.CurrentCultureIgnoreCase;
+                    ordered = ordered == null ? (k.Value ? list.OrderBy(key, cmp) : list.OrderByDescending(key, cmp)) : (k.Value ? ordered.ThenBy(key, cmp) : ordered.ThenByDescending(key, cmp));
+                }
+            }
+            if (ordered != null) list = ordered;
+
+            _filling = true;
+            _list.BeginUpdate();
+            _list.Items.Clear();
+            foreach (GeoItem g in list)
+            {
+                bool on = !_excluded.Contains(g.Id);
+                var it = new ListViewItem(g.Id.ToString()) { Tag = g, Checked = on, ForeColor = on ? SystemColors.WindowText : UiTheme.Muted };
+                it.SubItems.Add(g.Category);
+                it.SubItems.Add(g.FamilyType);
+                it.SubItems.Add(g.Level);
+                it.SubItems.Add(g.Problem);
+                _list.Items.Add(it);
+            }
+            _list.EndUpdate();
+            _filling = false;
+            UpdateStatus();
+        }
+
+        private void SetChecked(IEnumerable<ListViewItem> rows, bool check)
+        {
+            _filling = true;
+            try
+            {
+                foreach (ListViewItem it in rows.ToList())
+                {
+                    it.Checked = check;
+                    it.ForeColor = check ? SystemColors.WindowText : UiTheme.Muted;
+                    long id = ((GeoItem)it.Tag).Id;
+                    if (check) _excluded.Remove(id); else _excluded.Add(id);
+                }
+            }
+            finally { _filling = false; }
+            LevelExclusions.Save(_docKey, _excluded, _kind);
+            UpdateStatus();
+        }
+
+        private void CopyChecked()
+        {
+            var ids = _list.Items.Cast<ListViewItem>().Where(i => i.Checked).Select(i => ((GeoItem)i.Tag).Id).Distinct().ToList();
+            if (ids.Count == 0) return;
+            try { Clipboard.SetText(string.Join(", ", ids)); } catch (Exception ex) { Log.Error("Copia", ex); }
+            _status.Text = L.F("Copiati {0} ID (separati da virgola, per «Seleziona per ID»).", ids.Count);
+        }
+
+        private void ShowInRevit(ShowMode mode)
+        {
+            var ids = _list.SelectedItems.Cast<ListViewItem>().Select(i => ((GeoItem)i.Tag).Id).ToList();
+            if (ids.Count == 0 || _docKey.Length == 0) return;
+            _lastSent = new HashSet<long>(ids);
+            ShowElementHandler.Request(_docKey, ids, mode);
+        }
+
+        private void UpdateStatus()
+        {
+            int total = _all.Count, excluded = _all.Count(g => _excluded.Contains(g.Id));
+            _status.Text = total == 0
+                ? L.T("Nessun problema trovato.")
+                : L.F("{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic li inquadra.", total, excluded);
+        }
+    }
+}

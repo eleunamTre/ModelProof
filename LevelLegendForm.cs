@@ -350,22 +350,23 @@ namespace ModelProof
     /// </summary>
     internal static class LevelExclusions
     {
-        private static string PathFor(string documentKey)
+        private static string PathFor(string documentKey, string kind)
         {
             string key = documentKey ?? "";
             string name = System.IO.Path.GetFileNameWithoutExtension(key);
             foreach (char c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
             uint h = 2166136261;
             foreach (char c in key.ToLowerInvariant()) { h ^= c; h *= 16777619; }
-            return System.IO.Path.Combine(Log.Folder, "livelli", name + "_" + h.ToString("x8") + ".txt");
+            return System.IO.Path.Combine(Log.Folder, kind, name + "_" + h.ToString("x8") + ".txt");
         }
 
-        public static HashSet<long> Load(string documentKey)
+        /// <summary>Esclusioni salvate di un'analisi («kind»: livelli, contatto muri, perimetri…) per il progetto.</summary>
+        public static HashSet<long> Load(string documentKey, string kind = "livelli")
         {
             var set = new HashSet<long>();
             try
             {
-                string p = PathFor(documentKey);
+                string p = PathFor(documentKey, kind);
                 if (!System.IO.File.Exists(p)) return set;
                 foreach (string line in System.IO.File.ReadAllLines(p))
                 {
@@ -377,11 +378,11 @@ namespace ModelProof
             return set;
         }
 
-        public static void Save(string documentKey, IEnumerable<long> ids)
+        public static void Save(string documentKey, IEnumerable<long> ids, string kind = "livelli")
         {
             try
             {
-                string p = PathFor(documentKey);
+                string p = PathFor(documentKey, kind);
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(p));
                 System.IO.File.WriteAllLines(p, ids.OrderBy(x => x).Select(x => x.ToString()));
             }
