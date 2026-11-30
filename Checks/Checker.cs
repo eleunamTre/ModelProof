@@ -58,6 +58,46 @@ namespace ModelProof
             _cfg = cfg;
         }
 
+        /// <summary>
+        /// Ruoli scelti a mano per i file il cui nome non è coerente (nome del file → URS, ARC o IMP): valgono al posto del
+        /// codice nel nome per tutte le regole; la regola sul nome del file segnala comunque l'incoerenza.
+        /// </summary>
+        public Dictionary<string, string> RoleChoices;
+
+        private ModelInfo Chosen(ModelInfo info)
+        {
+            string r;
+            if (RoleChoices != null && RoleChoices.TryGetValue(info.FileName, out r) && !string.IsNullOrEmpty(r))
+            {
+                info.Role = r;
+                info.Chosen = true;
+                if (r != info.CodeRole)
+                {
+                    string expected = _cfg.File.Find("MODELLI") != null ? _cfg.File.Find("MODELLI").Get(r + ".descrizione") : "";
+                    info.DescriptionOk = expected.Length == 0 || string.Equals(expected, info.Description, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            return info;
+        }
+
+        /// <summary>
+        /// File (il modello aperto e i collegamenti caricati) il cui nome non dice con certezza che modello è: codice e
+        /// descrizione indicano ruoli diversi, oppure il codice non è riconosciuto ma la descrizione sì.
+        /// </summary>
+        public static List<ModelInfo> Ambiguous(Document doc, ProjectConfig cfg)
+        {
+            var list = new List<ModelInfo>();
+            var names = new List<string> { RevitUtil.FileName(doc) };
+            foreach (RevitLinkInstance li in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
+                try { Document ld = li.GetLinkDocument(); if (ld != null) names.Add(RevitUtil.FileName(ld)); } catch { }
+            foreach (string n in names.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                ModelInfo i = Identify(n, cfg);
+                if (i.DescriptionRole != null && i.DescriptionRole != i.CodeRole) list.Add(i);
+            }
+            return list;
+        }
+
         // ================================================================== riconoscimento del modello
 
         /// <summary>Ruolo (URS, ARC, IMP), codice edificio e descrizione letti dai campi del nome del file.</summary>
@@ -84,6 +124,7 @@ namespace ModelProof
                 string expected = s.Get(info.Role + ".descrizione");
                 info.DescriptionOk = expected.Length == 0 || string.Equals(expected, info.Description, StringComparison.OrdinalIgnoreCase);
             }
+            info.CodeRole = info.Role;
             // ruolo secondo la descrizione: il nome (con «_» letti come spazi) finisce con la descrizione di un ruolo
             string spaced = " " + string.Join(" ", fileName.Replace('_', ' ').Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (string role in ProjectConfig.Roles)
@@ -100,10 +141,12 @@ namespace ModelProof
         {
             var total = Stopwatch.StartNew();
             var run = new CheckRun { ConfigPath = _cfg.File.Path, DocumentKey = DocumentKey(_doc), PartialThreshold = _cfg.PartialThreshold };
-            _info = Identify(RevitUtil.FileName(_doc), _cfg);
+            _info = Chosen(Identify(RevitUtil.FileName(_doc), _cfg));
             run.Model = _info;
             if (_info.Role == null)
                 run.Notes.Add(L.F("Ruolo del modello non riconosciuto dal nome del file «{0}»: le regole per URS, ARC e IMP non si applicano.", _info.FileName));
+            else if (_info.Chosen && _info.Role != _info.CodeRole)
+                run.Notes.Add(L.F("Verificato come {0} per tua scelta: il codice nel nome indica {1}.", _info.Role, _info.CodeRole ?? "?"));
             else if (!_info.DescriptionOk)
                 run.Notes.Add(L.F("Il nome del file indica il modello {0} ma la descrizione finale è «{1}».", _info.Role, _info.Description));
 
@@ -210,10 +253,12 @@ namespace ModelProof
                     }
                     string name = RevitUtil.FileName(ld);
                     if (!seen.Add(name)) continue;
-                    var lm = new LinkedModel { Instance = li, Doc = ld, Info = Identify(name, _cfg) };
+                    var lm = new LinkedModel { Instance = li, Doc = ld, Info = Chosen(Identify(name, _cfg)) };
                     _links.Add(lm);
                     string roles = lm.Info.Role ?? L.T("ruolo non riconosciuto");
-                    if (lm.Info.DescriptionRole != null && lm.Info.DescriptionRole != lm.Info.Role)
+                    if (lm.Info.Chosen && lm.Info.Role != lm.Info.CodeRole)
+                        roles += L.F(", scelto da te; dal codice: {0}", lm.Info.CodeRole ?? "?");
+                    else if (lm.Info.DescriptionRole != null && lm.Info.DescriptionRole != lm.Info.Role)
                         roles += L.F("; dalla descrizione: {0}", lm.Info.DescriptionRole);
                     described.Add(name + " (" + roles + ")");
                 }
@@ -739,23 +784,24 @@ namespace ModelProof
                 int before = rr.Issues.Count;
                 string who = m == _info ? L.T("questo modello") : L.T("collegamento");
                 rr.Issues.Add(OkRow(rule, m.FileName, m.RoleText, who, m.RoleCode + " / " + m.Description,
-                    L.F("dal codice: {0}; dalla descrizione: {1}", m.RoleText, m.DescriptionRole ?? "?")));
-                if (m.Role == null)
+                    L.F("dal codice: {0}; dalla descrizione: {1}", m.CodeRole ?? "?", m.DescriptionRole ?? "?")
+                    + (m.Chosen && m.Role != m.CodeRole ? "; " + L.F("verificato come {0} (scelto da te)", m.Role) : "")));
+                if (m.CodeRole == null)
                 {
                     string guess = m.DescriptionRole != null ? L.F(" (dalla descrizione sembra {0})", m.DescriptionRole) : "";
                     rr.Issues.Add(ControlIssue(rule, error, who, m.FileName, L.F("codice del modello «{0}» non riconosciuto{1}", m.RoleCode, guess)));
                 }
-                else if (m.DescriptionRole != null && m.DescriptionRole != m.Role)
+                else if (m.DescriptionRole != null && m.DescriptionRole != m.CodeRole)
                     rr.Issues.Add(ControlIssue(rule, error, who, m.FileName,
-                        L.F("nome sbagliato: il codice «{0}» indica {1}, ma la descrizione indica {2}", m.RoleCode, m.Role, m.DescriptionRole)));
+                        L.F("nome sbagliato: il codice «{0}» indica {1}, ma la descrizione indica {2}", m.RoleCode, m.CodeRole, m.DescriptionRole)));
                 else if (m.DescriptionRole == null)
                     rr.Issues.Add(ControlIssue(rule, false, who, m.FileName,
-                        L.F("descrizione «{0}» diversa da quella attesa per {1}", m.Description, m.Role)));
+                        L.F("descrizione «{0}» diversa da quella attesa per {1}", m.Description, m.CodeRole)));
                 else if (!m.DescriptionOk)
                     rr.Issues.Add(ControlIssue(rule, false, who, m.FileName, L.T("nella descrizione c'è «_» al posto dello spazio")));
                 for (int k = before; k < rr.Issues.Count; k++) { rr.Issues[k].File = m.FileName; rr.Issues[k].Role = m.RoleText; }
             }
-            foreach (var g in all.Where(m => m.Role != null).GroupBy(m => m.Role).Where(g => g.Count() > 1))
+            foreach (var g in all.Where(m => m.CodeRole != null).GroupBy(m => m.CodeRole).Where(g => g.Count() > 1))
                 rr.Issues.Add(ControlIssue(rule, error, L.T("nome file"), string.Join("; ", g.Select(m => m.FileName)),
                     L.F("{0} modelli riconosciuti come {1}: almeno un nome è sbagliato", g.Count(), g.Key)));
         }

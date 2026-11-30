@@ -332,3 +332,9 @@ ModelProof – registro delle modifiche
    destro su una colonna offre «Copia "colonna" in colonna (uno per riga)» e «… in riga (separati da virgola)», senza
    doppioni; Ctrl+C copia in colonna, Ctrl+Maiusc+C in riga. In «Interroga collegamento»: «Copia ID in colonna» accanto
    a «Copia ID» (in riga) e «Copia valori in riga» per i parametri.
+
+51. Nomi di file non coerenti: prima della verifica, se per il modello aperto o un collegamento caricato il codice nel
+   nome e la descrizione finale indicano ruoli diversi, una finestra chiede come trattarli (URS, ARC o IMP; proposta: la
+   scelta precedente per lo stesso file, se no la descrizione). Il ruolo scelto vale per tutte le regole (a quali
+   modelli si applicano, discipline, riferimento URS…); la regola «nome file» segnala comunque l'incoerenza del nome
+   (usa il ruolo del codice) e le note dei risultati dicono che il ruolo è stato scelto. Annulla = nessuna verifica.

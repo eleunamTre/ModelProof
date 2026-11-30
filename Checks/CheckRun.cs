@@ -62,6 +62,8 @@ namespace ModelProof
         public bool DescriptionOk = true;
         public string DescriptionRole; // ruolo indicato dalla descrizione in fondo al nome (con «_» o spazi), null se nessuno
         public string RoleCode = "";   // campo del ruolo così com'è nel nome
+        public string CodeRole;        // ruolo letto dal codice nel nome (Role può essere stato scelto a mano)
+        public bool Chosen;            // ruolo scelto dall'utente perché codice e descrizione non concordavano
 
         public string RoleText { get { return Role ?? "?"; } }
     }

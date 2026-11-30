@@ -295,6 +295,15 @@ namespace ModelProof
             d["Copia «{0}» in riga (separati da virgola)"] = "Copy «{0}» as a row (comma-separated)";
             d["Copia valori in riga (separati da virgola)"] = "Copy values as a row (comma-separated)";
             d["Copia ID in colonna (uno per riga)"] = "Copy IDs as a column (one per line)";
+            d[", scelto da te; dal codice: {0}"] = ", chosen by you; from the code: {0}";
+            d["Annulla"] = "Cancel";
+            d["Dal nome"] = "From the name";
+            d["ModelProof – Che modello è?"] = "ModelProof – Which model is it?";
+            d["Per questi file il codice nel nome e la descrizione finale indicano modelli diversi. Scegli come verificarli: le regole si applicano secondo la tua scelta, e la regola sul nome del file segnala comunque l'incoerenza."] = "For these files the code in the name and the final description point to different models. Choose how to check them: the rules apply according to your choice, and the file name rule still reports the inconsistency.";
+            d["Verifica come"] = "Check as";
+            d["Verificato come {0} per tua scelta: il codice nel nome indica {1}."] = "Checked as {0} by your choice: the code in the name says {1}.";
+            d["codice «{0}» = {1}; descrizione = {2}"] = "code «{0}» = {1}; description = {2}";
+            d["verificato come {0} (scelto da te)"] = "checked as {0} (chosen by you)";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

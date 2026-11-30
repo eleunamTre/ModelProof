@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Autodesk.Revit.Attributes;
@@ -80,9 +81,19 @@ namespace ModelProof
                     return Result.Succeeded;
                 }
 
+                // nomi di file non coerenti (codice e descrizione dicono modelli diversi): si chiede che modello sono
+                Dictionary<string, string> choices = null;
+                List<ModelInfo> ambiguous = Checker.Ambiguous(doc, cfg);
+                if (ambiguous.Count > 0)
+                    using (var f = new RoleChoiceForm(ambiguous))
+                    {
+                        if (f.ShowDialog(new OwnerWindow(owner)) != System.Windows.Forms.DialogResult.OK) return Result.Cancelled;
+                        choices = f.Choices;
+                    }
+
                 CheckRun run;
                 System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
-                try { run = new Checker(doc, cfg).Run(); }
+                try { run = new Checker(doc, cfg) { RoleChoices = choices }.Run(); }
                 finally { System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.Default; }
                 ResultsForm.ShowRun(run, owner);
                 return Result.Succeeded;
