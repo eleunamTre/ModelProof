@@ -321,7 +321,7 @@ namespace ModelProof
                     ForgeTypeId actual = d != null ? d.GetDataType() : null;
                     if (actual != null && !actual.Equals(expected))
                         rr.Issues.Add(locate(ControlIssue(rule, false, L.T("Parametro"), name,
-                            L.F("tipo di dato «{0}», nell'elenco «{1}»", SpecLabel(actual), row.Cell(cType - 1).Trim()))));
+                            L.F("tipo di dato «{0}», nell'elenco «{1}»", SpecLabel(actual), SpecLabel(expected)))));
                 }
                 catch { }
             }
@@ -344,8 +344,18 @@ namespace ModelProof
             }
         }
 
+        /// <summary>Nome del tipo di dato nella lingua del plugin (come nell'elenco: Testo, Lunghezza…); se no quello di Revit.</summary>
         private static string SpecLabel(ForgeTypeId id)
         {
+            var known = new[]
+            {
+                Tuple.Create(SpecTypeId.String.Text, "Testo"), Tuple.Create(SpecTypeId.Length, "Lunghezza"),
+                Tuple.Create(SpecTypeId.Volume, "Volume"), Tuple.Create(SpecTypeId.Area, "Area"),
+                Tuple.Create(SpecTypeId.Boolean.YesNo, "Sì/No"), Tuple.Create(SpecTypeId.Int.Integer, "Intero"),
+                Tuple.Create(SpecTypeId.Number, "Numero"), Tuple.Create(SpecTypeId.Reference.Material, "Materiale"),
+                Tuple.Create(SpecTypeId.String.Url, "Url")
+            };
+            foreach (var k in known) if (k.Item1.Equals(id)) return L.T(k.Item2);
             try { return LabelUtils.GetLabelForSpec(id); } catch { return id.TypeId; }
         }
 

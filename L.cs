@@ -10,13 +10,22 @@ namespace ModelProof
     /// </summary>
     internal static partial class L
     {
-        /// <summary>true = inglese. Impostato all'avvio dalla lingua di Revit.</summary>
+        /// <summary>true = inglese. Dall'impostazione «Lingua» (auto = come Revit).</summary>
         public static bool English;
+
+        private static bool _revitEnglish;
 
         public static void Init(Autodesk.Revit.ApplicationServices.LanguageType lang)
         {
-            English = lang != Autodesk.Revit.ApplicationServices.LanguageType.Italian;
+            _revitEnglish = lang != Autodesk.Revit.ApplicationServices.LanguageType.Italian;
             var warm = En; // costruito subito: poi viene solo letto
+            Apply(Settings.Current.Language);
+        }
+
+        /// <summary>Applica l'impostazione della lingua: auto (come Revit), it, en.</summary>
+        public static void Apply(string language)
+        {
+            English = language == "en" || (language != "it" && _revitEnglish);
         }
 
         public static string T(string it)

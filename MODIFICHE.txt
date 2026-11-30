@@ -338,3 +338,8 @@ ModelProof – registro delle modifiche
    scelta precedente per lo stesso file, se no la descrizione). Il ruolo scelto vale per tutte le regole (a quali
    modelli si applicano, discipline, riferimento URS…); la regola «nome file» segnala comunque l'incoerenza del nome
    (usa il ruolo del codice) e le note dei risultati dicono che il ruolo è stato scelto. Annulla = nessuna verifica.
+
+52. Impostazioni (nuovo pulsante nel pannello Impostazioni): lingua di finestre, messaggi delle verifiche e report
+   Excel/CSV (automatica = come Revit, italiano, inglese; salvata in settings.json) e dettaglio del registro. I
+   pulsanti della barra cambiano al prossimo avvio di Revit. I tipi di dato dei parametri condivisi si scrivono nella
+   lingua del plugin (Testo/Text, Lunghezza/Length…) sia per il parametro sia per l'elenco, non più nella lingua di Revit.

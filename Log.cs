@@ -75,6 +75,8 @@ namespace ModelProof
         [DataMember] public LogLevel LogLevel = LogLevel.Info;
         /// <summary>Ultimo file di configurazione usato.</summary>
         [DataMember] public string ConfigPath;
+        /// <summary>Lingua di finestre, messaggi e report: auto (come Revit), it, en.</summary>
+        [DataMember] public string Language = "auto";
 
         private static Settings _current;
 
@@ -101,6 +103,7 @@ namespace ModelProof
         private Settings Normalized()
         {
             if (LogLevel < LogLevel.Spento || LogLevel > LogLevel.Debug) LogLevel = LogLevel.Info;
+            if (Language != "it" && Language != "en") Language = "auto";
             return this;
         }
 

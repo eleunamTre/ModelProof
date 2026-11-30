@@ -56,6 +56,9 @@ namespace ModelProof
                 typeof(AlwaysAvailable)));
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
+            pSettings.AddItem(Push("Settings", "Impostazioni", asm, typeof(SettingsCommand), "settings",
+                "Impostazioni del plugin su questo computer: lingua di finestre, messaggi e report (automatica come Revit, italiano o inglese) e dettaglio del registro.",
+                typeof(AlwaysAvailable)));
             pSettings.AddItem(Push("Log", "Registro", asm, typeof(OpenLogCommand), "log",
                 "Apre la cartella del registro di diagnostica (ModelProof.log), da allegare quando si segnala un problema.",
                 typeof(AlwaysAvailable)));

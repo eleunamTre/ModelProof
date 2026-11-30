@@ -51,6 +51,28 @@ namespace ModelProof
         }
     }
 
+    /// <summary>Apre le impostazioni del plugin su questo computer (lingua, registro).</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public class SettingsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            try
+            {
+                IntPtr owner = IntPtr.Zero;
+                try { owner = commandData.Application.MainWindowHandle; } catch { }
+                using (var f = new SettingsForm()) f.ShowDialog(new OwnerWindow(owner));
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Impostazioni", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+    }
+
     /// <summary>Verifica il modello aperto con le regole del file di configurazione e mostra i risultati.</summary>
     [Transaction(TransactionMode.ReadOnly)]
     public class CheckModelCommand : IExternalCommand
