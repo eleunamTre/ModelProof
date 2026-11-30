@@ -505,3 +505,8 @@ ModelProof – registro delle modifiche
      sovrapposto («si sovrappone a … per … dm³»);
    - un'estremità che tocca senza raccordo un muro che proprio lì ha il raccordo disattivato non si segnala (la scelta
      è sull'altro muro, che ha la sua riga se serve).
+
+74. Raccordi muri, tutti i muri a contatto con un'estremità: prima si guardava solo il muro più vicino (il più «dentro»),
+   quindi all'angolo tra due rivestimenti appoggiati a un muro si vedeva solo il problema col muro e non quello tra i
+   rivestimenti. Ora il più vicino si valuta come prima, gli altri muri entro 5 mm (che toccano o si sovrappongono)
+   vengono segnalati anche loro, nella stessa riga.

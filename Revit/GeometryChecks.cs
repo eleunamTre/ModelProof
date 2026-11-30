@@ -226,9 +226,9 @@ namespace ModelProof
                         if (joined.Count > 0 && allowed) continue;
 
                         XYZ p = t.Item2.GetEndPoint(end);
-                        // il muro vicino più prossimo, alla stessa quota, che non sia già raccordato
-                        Wall nearest = null;
-                        double best = double.MaxValue;
+                        // muri vicini alla stessa quota, non già raccordati, dal più vicino: il più vicino si valuta sempre,
+                        // gli altri solo se toccano o si sovrappongono (es. angolo tra due rivestimenti accanto a un muro)
+                        var near = new List<Tuple<Wall, double>>();
                         foreach (var o in walls)
                         {
                             if (o.Item1.Id == w.Id || joined.Contains(o.Item1.Id.Value)) continue;
@@ -236,30 +236,38 @@ namespace ModelProof
                             if (p.X < o.Item4.Min.X - gapMax - t.Item3 - 1 || p.X > o.Item4.Max.X + gapMax + t.Item3 + 1
                                 || p.Y < o.Item4.Min.Y - gapMax - t.Item3 - 1 || p.Y > o.Item4.Max.Y + gapMax + t.Item3 + 1) continue;
                             double d = FootprintDistance(o.Item2, o.Item3, p);   // dall'estremità (sull'asse) all'ingombro del muro vicino
-                            if (d < best) { best = d; nearest = o.Item1; }
+                            if (d <= gapMax) near.Add(Tuple.Create(o.Item1, d));
                         }
-                        if (nearest == null || best > gapMax) continue;
-                        // raccordo disattivato apposta e muro appoggiato di testa sulla faccia dell'altro: è giusto
-                        if (!allowed && Math.Abs(best) <= butt) continue;
-                        // tocca senza raccordo un muro che lì ha il raccordo disattivato: la scelta è sull'altro muro
-                        if (allowed && best <= butt && DisallowedNear(nearest, p, t.Item3 + butt)) continue;
-                        double overlap = -1;
-                        if (!allowed && best < 0)
-                        {
-                            // la stima in pianta (asse dell'estremità) dice che entra: si verifica sui solidi veri
-                            overlap = OverlapVolume(w, nearest, solids);
-                            if (overlap >= 0 && overlap < minOverlap) continue;
-                        }
+                        bool any = false;
                         string where = end == 0 ? L.T("inizio") : L.T("fine");
-                        string other = nearest.Name + " #" + nearest.Id.Value;
-                        if (!allowed && best < 0 && overlap > 0)
-                            problems.Add(L.F("{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (entra di circa {3} cm)", where, other, (overlap * 28.3168).ToString("0.0"), Cm(-best)));
-                        else if (!allowed && best < 0) problems.Add(L.F("{0}: raccordo disattivato, entra di {1} cm in {2}", where, Cm(-best), other));
-                        else if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, staccata di {1} cm da {2}", where, Cm(best), other));
-                        else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
-                        else problems.Add(L.F("{0}: staccata di {1} cm da {2}", where, Cm(best), other));
-                        worst = Math.Min(worst, Math.Max(best, 0));
-                        spots.Add(new XYZ(p.X, p.Y, (t.Item4.Min.Z + t.Item4.Max.Z) / 2));
+                        near = near.OrderBy(x => x.Item2).ToList();
+                        for (int i = 0; i < near.Count; i++)
+                        {
+                            Wall nearest = near[i].Item1;
+                            double best = near[i].Item2;
+                            if (i > 0 && best > butt) continue;   // muri più lontani: solo contatti e sovrapposizioni
+                            // raccordo disattivato apposta e muro appoggiato di testa sulla faccia dell'altro: è giusto
+                            if (!allowed && Math.Abs(best) <= butt) continue;
+                            // tocca senza raccordo un muro che lì ha il raccordo disattivato: la scelta è sull'altro muro
+                            if (allowed && best <= butt && DisallowedNear(nearest, p, t.Item3 + butt)) continue;
+                            double overlap = -1;
+                            if (!allowed && best < 0)
+                            {
+                                // la stima in pianta (asse dell'estremità) dice che entra: si verifica sui solidi veri
+                                overlap = OverlapVolume(w, nearest, solids);
+                                if (overlap >= 0 && overlap < minOverlap) continue;
+                            }
+                            string other = nearest.Name + " #" + nearest.Id.Value;
+                            if (!allowed && best < 0 && overlap > 0)
+                                problems.Add(L.F("{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (entra di circa {3} cm)", where, other, (overlap * 28.3168).ToString("0.0"), Cm(-best)));
+                            else if (!allowed && best < 0) problems.Add(L.F("{0}: raccordo disattivato, entra di {1} cm in {2}", where, Cm(-best), other));
+                            else if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, staccata di {1} cm da {2}", where, Cm(best), other));
+                            else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
+                            else problems.Add(L.F("{0}: staccata di {1} cm da {2}", where, Cm(best), other));
+                            worst = Math.Min(worst, Math.Max(best, 0));
+                            any = true;
+                        }
+                        if (any) spots.Add(new XYZ(p.X, p.Y, (t.Item4.Min.Z + t.Item4.Max.Z) / 2));
                     }
                     if (problems.Count > 0)
                     {
