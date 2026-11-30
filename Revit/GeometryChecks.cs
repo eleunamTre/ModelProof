@@ -27,7 +27,7 @@ namespace ModelProof
         /// <summary>
         /// Per ogni muro di base (non facciate continue, almeno 60 cm di altezza) si lanciano raggi verticali da 3 punti
         /// dell'asse (20, 50, 80% della lunghezza): verso il basso da 50 cm sopra la base, verso l'alto da 50 cm sotto la
-        /// sommità, contro solai, tetti, controsoffitti e fondazioni (in una vista 3D non prospettica, {3D} se c'è). Si
+        /// sommità, contro solai, tetti, controsoffitti, fondazioni, altri muri e travi (in una vista 3D non prospettica, {3D} se c'è). Si
         /// segnala il distacco più grande oltre la tolleranza; le compenetrazioni (base al grezzo dentro il pavimento,
         /// muro oltre il controsoffitto) non contano. Muri senza niente sotto o sopra: non controllati da quel lato.
         /// </summary>
@@ -38,7 +38,9 @@ namespace ModelProof
             double tol = Math.Max(tolMm, 1) / 304.8;
             View3D view = RayView(doc);
             if (view == null) { note = L.T("serve una vista 3D non prospettica (es. {3D}) per lanciare i raggi"); return items; }
-            var cats = new List<BuiltInCategory> { BuiltInCategory.OST_Floors, BuiltInCategory.OST_Roofs, BuiltInCategory.OST_Ceilings, BuiltInCategory.OST_StructuralFoundation };
+            // appoggi: solai, tetti, controsoffitti, fondazioni, ma anche altri muri (muro sopra muro, parapetti) e travi
+            var cats = new List<BuiltInCategory> { BuiltInCategory.OST_Floors, BuiltInCategory.OST_Roofs, BuiltInCategory.OST_Ceilings,
+                BuiltInCategory.OST_StructuralFoundation, BuiltInCategory.OST_Walls, BuiltInCategory.OST_StructuralFraming };
             var ri = new ReferenceIntersector(new ElementMulticategoryFilter(cats), FindReferenceTarget.Face, view) { FindReferencesInRevitLinks = false };
 
             foreach (Wall w in Primary<Wall>(doc))
@@ -58,14 +60,14 @@ namespace ModelProof
                     {
                         XYZ p = lc.Curve.Evaluate(u, true);
                         var c = new XYZ(p.X + w.Orientation.X * shift, p.Y + w.Orientation.Y * shift, 0);
-                        ReferenceWithContext down = ri.FindNearest(new XYZ(c.X, c.Y, baseZ + 0.5 / 0.3048), new XYZ(0, 0, -1));
+                        ReferenceWithContext down = NearestOther(ri, new XYZ(c.X, c.Y, baseZ + 0.5 / 0.3048), new XYZ(0, 0, -1), w.Id);
                         if (down != null && down.Proximity < 3.0 / 0.3048)
                         {
                             anyBelow = true;
                             double z = down.GetReference().GlobalPoint.Z;
                             if (baseZ - z > gapBelow) gapBelow = baseZ - z;
                         }
-                        ReferenceWithContext up = ri.FindNearest(new XYZ(c.X, c.Y, topZ - 0.5 / 0.3048), XYZ.BasisZ);
+                        ReferenceWithContext up = NearestOther(ri, new XYZ(c.X, c.Y, topZ - 0.5 / 0.3048), XYZ.BasisZ, w.Id);
                         if (up != null && up.Proximity < 3.0 / 0.3048)
                         {
                             anyAbove = true;
@@ -219,6 +221,18 @@ namespace ModelProof
                 catch (Exception ex) { Log.Error("Raccordi muri", ex); }
             }
             return items;
+        }
+
+        /// <summary>Faccia più vicina colpita dal raggio, escluso l'elemento da cui parte (il muro stesso).</summary>
+        private static ReferenceWithContext NearestOther(ReferenceIntersector ri, XYZ origin, XYZ dir, ElementId self)
+        {
+            ReferenceWithContext best = null;
+            foreach (ReferenceWithContext r in ri.Find(origin, dir))
+            {
+                if (r == null || r.GetReference().ElementId == self) continue;
+                if (best == null || r.Proximity < best.Proximity) best = r;
+            }
+            return best;
         }
 
         /// <summary>Distanza in pianta di un punto da una curva (asse di un muro).</summary>

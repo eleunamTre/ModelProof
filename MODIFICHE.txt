@@ -445,3 +445,5 @@ ModelProof – registro delle modifiche
    raccordo disattivato è «raccordo disattivato»; estremità libere lontane non contano. Stessa finestra degli altri
    controlli (esclusioni salvate, ordinamento, copia ID, selezione) e muri segnalati in rosso nella vista «ModelProof –
    Geometria».
+   Contatto muri: i raggi considerano come appoggio anche altri muri (muro sopra muro, parapetti) e travi, escluso il
+   muro da cui partono; prima un muro appoggiato su un altro risultava staccato fino al solaio sotto.
