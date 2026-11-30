@@ -71,6 +71,11 @@ namespace ModelProof
                 "Elenca i solai e i controsoffitti il cui bordo non corre lungo i muri per più di 20 cm (ogni punto del bordo deve stare dentro lo spessore di un muro, con 2 cm di tolleranza). Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
 
+            pGeo.AddSeparator();
+            pGeo.AddItem(Push("GeometryOptions", "Opzioni\ngeometria", asm, typeof(GeometryOptionsCommand), "geooptions",
+                "Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici.",
+                typeof(ProjectAvailability)));
+
             RibbonPanel pConfig = app.CreateRibbonPanel(tabName, L.T("Configurazione"));
             pConfig.AddItem(Push("Config", "Regole del\nprogetto", asm, typeof(ConfigCommand), "config",
                 "Sceglie il file di configurazione del progetto (regole, codifiche, elenchi, collegamento alla checklist), lo controlla e permette di provare un valore con una regola.",

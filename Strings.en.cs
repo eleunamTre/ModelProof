@@ -495,6 +495,28 @@ namespace ModelProof
             d["{0}  –  {1} errori, {2} avvisi"] = "{0}  –  {1} errors, {2} warnings";
             d["{0} anomalie, mostrate le prime {1} (tutte nell'Excel). Doppio clic: inquadra."] = "{0} issues, first {1} shown (all in the Excel file). Double click: zoom to.";
             d["{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte; Maiusc+clic su un'intestazione: ordina anche per quella colonna."] = "{0} issues. Double click: zoom to; Ctrl+A: all; Shift+click on a header: also sort by that column.";
+            d["Opzioni\ngeometria"] = "Geometry\noptions";
+            d["Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici."] = "Project wall types with the exclusion for «Wall contact» (top, base or both: e.g. finishes that do not reach the floor above) and thresholds of the geometry checks.";
+            d["ModelProof – Opzioni geometria"] = "ModelProof – Geometry options";
+            d["Contatto muri: per ogni tipo di muro scegli cosa non controllare. Esempio: un rivestimento in ceramica che non arriva al solaio sopra → «Escludi sommità»."] = "Wall contact: for each wall type choose what not to check. Example: a ceramic tile finish that does not reach the floor above → «Exclude top».";
+            d["Filtro"] = "Filter";
+            d["Solo tipi usati"] = "Only used types";
+            d["Solo tipi esclusi"] = "Only excluded types";
+            d["Tipo di muro"] = "Wall type";
+            d["Muri"] = "Walls";
+            d["Contatto muri"] = "Wall contact";
+            d["Righe selezionate:"] = "Selected rows:";
+            d["Applica"] = "Apply";
+            d["Soglie"] = "Thresholds";
+            d["Contatto muri: distanza massima da solaio/soffitto (mm)"] = "Wall contact: maximum distance from floor/ceiling (mm)";
+            d["Raccordi: distanza entro cui cercare un muro vicino (cm)"] = "Joins: distance to look for a nearby wall (cm)";
+            d["Perimetri: distanza massima dal muro (mm)"] = "Perimeters: maximum distance from the wall (mm)";
+            d["Perimetri: lunghezza fuori dai muri tollerata (m)"] = "Perimeters: tolerated length off the walls (m)";
+            d["Controlla tutti"] = "Check all";
+            d["Controlla tutto"] = "Check all";
+            d["Escludi sommità"] = "Exclude top";
+            d["Escludi base"] = "Exclude base";
+            d["Escludi base e sommità"] = "Exclude base and top";
         }
     }
 }

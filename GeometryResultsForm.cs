@@ -73,6 +73,16 @@ namespace ModelProof
             f.Activate();
         }
 
+        /// <summary>Esclusioni cambiate (finestra delle opzioni): la finestra aperta del controllo si aggiorna.</summary>
+        public static void Reload(string kind, string documentKey)
+        {
+            GeometryResultsForm f;
+            if (!Open.TryGetValue(kind, out f) || f.IsDisposed || !string.Equals(f._docKey, documentKey, StringComparison.OrdinalIgnoreCase)) return;
+            f._excluded = LevelExclusions.Load(f._docKey, f._kind);
+            f._typeEx = TypeExclusions.Load(f._docKey, f._kind);
+            f.FillList();
+        }
+
         /// <summary>Selezione cambiata in Revit: si selezionano le righe degli stessi elementi nelle finestre aperte.</summary>
         public static void SyncFromRevit(string documentKey, ICollection<long> ids)
         {

@@ -77,6 +77,11 @@ namespace ModelProof
         [DataMember] public string ConfigPath;
         /// <summary>Lingua di finestre, messaggi e report: auto (come Revit), it, en.</summary>
         [DataMember] public string Language = "auto";
+        /// <summary>Soglie dei controlli geometrici (pannello «Geometria»).</summary>
+        [DataMember] public double ContactTolMm = 10;
+        [DataMember] public double JoinGapCm = 30;
+        [DataMember] public double PerimeterTolMm = 20;
+        [DataMember] public double PerimeterAllowedM = 0.20;
 
         private static Settings _current;
 
@@ -104,6 +109,10 @@ namespace ModelProof
         {
             if (LogLevel < LogLevel.Spento || LogLevel > LogLevel.Debug) LogLevel = LogLevel.Info;
             if (Language != "it" && Language != "en") Language = "auto";
+            if (ContactTolMm <= 0) ContactTolMm = 10;
+            if (JoinGapCm <= 0) JoinGapCm = 30;
+            if (PerimeterTolMm <= 0) PerimeterTolMm = 20;
+            if (PerimeterAllowedM < 0) PerimeterAllowedM = 0.20;
             return this;
         }
 

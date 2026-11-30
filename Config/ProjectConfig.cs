@@ -158,7 +158,7 @@ namespace ModelProof
     internal sealed class ProjectConfig
     {
         public static readonly string[] Roles = { "URS", "ARC", "IMP" };
-        private static readonly string[] NonListSections = { "PROGETTO", "MODELLI", "SEGNAPOSTO", "CHECKLIST", "ESCLUSIONI", "GEOMETRIA" };
+        private static readonly string[] NonListSections = { "PROGETTO", "MODELLI", "SEGNAPOSTO", "CHECKLIST", "ESCLUSIONI" };
 
         public ConfigFile File;
         public readonly Dictionary<string, Placeholder> Placeholders = new Dictionary<string, Placeholder>(StringComparer.Ordinal);

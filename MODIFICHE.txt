@@ -458,3 +458,12 @@ ModelProof – registro delle modifiche
    - nella finestra «Contatto muri», clic destro → «Escludi questo tipo» (solo sommità, solo base, base e sommità, non
      escludere più): vale per tutti i muri del tipo, salvata per il progetto, la riga sparisce subito se il problema è
      solo sul lato escluso; «Azzera esclusioni salvate» toglie anche questi.
+
+67. Finestra «Opzioni geometria» (pannello Geometria) al posto della sezione [GEOMETRIA] del file regole (tolta):
+   - elenca i tipi di muro di base del progetto con il numero di muri; per ognuno un menu a tendina per «Contatto
+     muri»: Controlla tutto / Escludi sommità / Escludi base / Escludi base e sommità; filtro per nome, «Solo tipi
+     usati», «Solo tipi esclusi», applicazione della stessa scelta alle righe selezionate;
+   - sono le stesse esclusioni per tipo del clic destro nella finestra «Contatto muri» (salvate per il progetto):
+     confermando, la finestra dei risultati aperta si aggiorna subito;
+   - soglie dei tre controlli (contatto mm, raccordi cm, perimetro mm e m tollerati) salvate nelle impostazioni del
+     computer.
