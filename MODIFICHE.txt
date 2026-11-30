@@ -519,3 +519,8 @@ ModelProof – registro delle modifiche
 76. Sovrapposizioni più affidabili: i solidi di un elemento (anche dentro GeometryInstance) non si uniscono più prima
    del confronto (l'unione dei pezzi dei muri a strati a volte falliva: niente volume, segnalazione dalla sola stima in
    pianta e niente forma gialla); si intersecano a coppie e si sommano i volumi.
+
+77. Tolta la forma gialla della 75: il plugin non crea più elementi nel modello. Con il riquadro di sezione la parte in
+   comune serve solo a stringere il riquadro, e i due muri diventano trasparenti nella vista. Le forme già create da
+   una prova precedente si cancellano al prossimo riquadro o con «Togli riquadro di sezione»; la verifica del modello
+   non le ignora più (se ne restano, escono come modelli generici).

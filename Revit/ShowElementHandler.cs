@@ -190,37 +190,20 @@ namespace ModelProof
                     t.Start();
                     v3.SetSectionBox(new BoundingBoxXYZ { Min = box.Min, Max = box.Max });
                     v3.IsSectionBoxActive = true;
-                    // parte in comune: forma gialla temporanea (DirectShape «ModelProof – sovrapposizione», si cancella con
-                    // «Togli riquadro di sezione» o Ctrl+Z), muri trasparenti per vederla dentro
+                    // eventuali forme gialle lasciate da una versione precedente del plugin: si tolgono
                     List<ElementId> old = OverlapShapes(doc);
                     if (old.Count > 0) doc.Delete(old);
-                    var shapes = new List<ElementId>();
-                    foreach (Solid s in common)
-                        try
-                        {
-                            DirectShape ds = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
-                            ds.ApplicationId = ShapeApp;
-                            ds.ApplicationDataId = "overlap";
-                            ds.SetShape(new List<GeometryObject> { s });
-                            try { ds.SetName("ModelProof – " + L.T("sovrapposizione")); } catch { }
-                            shapes.Add(ds.Id);
-                        }
-                        catch (Exception ex) { Log.Debug("Sovrapposizione", ex.Message); }
-                    if (shapes.Count > 0)
-                    {
-                        var yellow = new OverrideGraphicSettings();
-                        ElementId solid = ColorByLevelCommand.SolidFill(doc);
-                        ColorByLevelCommand.Paint(yellow, solid, new Color(255, 200, 0));
-                        foreach (ElementId id in shapes) try { v3.SetElementOverrides(id, yellow); } catch { }
+                    // parte in comune: nessun elemento nuovo nel modello, solo i due muri trasparenti nella vista e il
+                    // riquadro stretto attorno a quella parte
+                    if (common.Count > 0)
                         foreach (ElementId id in main.Concat(others))
-                            try { OverrideGraphicSettings o = v3.GetElementOverrides(id); o.SetSurfaceTransparency(75); v3.SetElementOverrides(id, o); } catch { }
-                    }
+                            try { OverrideGraphicSettings o = v3.GetElementOverrides(id); o.SetSurfaceTransparency(60); v3.SetElementOverrides(id, o); } catch { }
                     // con elementi citati (es. due muri da raccordare): solo loro, isolati temporaneamente
                     if (others.Count > 0)
                         try
                         {
                             if (v3.IsTemporaryHideIsolateActive()) v3.DisableTemporaryViewMode(TemporaryViewMode.TemporaryHideIsolate);
-                            v3.IsolateElementsTemporary(main.Concat(others).Concat(shapes).ToList());
+                            v3.IsolateElementsTemporary(main.Concat(others).ToList());
                         }
                         catch (Exception ex) { Log.Debug("Riquadro di sezione", ex.Message); }
                     t.Commit();
@@ -242,7 +225,7 @@ namespace ModelProof
 
         private const string ShapeApp = "ModelProof";
 
-        /// <summary>Forme gialle delle sovrapposizioni create dal plugin.</summary>
+        /// <summary>Forme gialle create dalla versione 75 del plugin (non più usate): si cercano solo per toglierle.</summary>
         private static List<ElementId> OverlapShapes(Document doc)
         {
             return new FilteredElementCollector(doc).OfClass(typeof(DirectShape)).Cast<DirectShape>()
