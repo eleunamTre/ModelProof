@@ -37,6 +37,7 @@ namespace ModelProof
         private readonly Label _status;
         private readonly CheckBox _hideExcluded;
         private readonly Timer _selectTimer = new Timer { Interval = 300 };
+        private readonly Timer _paintTimer = new Timer { Interval = 700 };   // ricolora la vista dopo le spunte
         private readonly string[] _headers;
         private readonly List<KeyValuePair<int, bool>> _sort = new List<KeyValuePair<int, bool>>();
         private HashSet<long> _lastSent = new HashSet<long>();
@@ -81,6 +82,7 @@ namespace ModelProof
             f._excluded = LevelExclusions.Load(f._docKey, f._kind);
             f._typeEx = TypeExclusions.Load(f._docKey, f._kind);
             f.FillList();
+            f.Repaint(false);
         }
 
         /// <summary>Selezione cambiata in Revit: si selezionano le righe degli stessi elementi nelle finestre aperte.</summary>
@@ -151,8 +153,10 @@ namespace ModelProof
                 e.Item.ForeColor = e.Item.Checked ? SystemColors.WindowText : UiTheme.Muted;
                 LevelExclusions.Save(_docKey, _excluded, _kind);
                 UpdateStatus();
+                _paintTimer.Stop(); _paintTimer.Start();
             };
             _selectTimer.Tick += (s, e) => { _selectTimer.Stop(); ShowInRevit(ShowMode.Select); };
+            _paintTimer.Tick += (s, e) => { _paintTimer.Stop(); Repaint(false); };
             _list.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
             _list.DoubleClick += (s, e) => ShowInRevit(ShowMode.Zoom);
             _list.KeyDown += (s, e) =>
@@ -205,6 +209,7 @@ namespace ModelProof
                 _typeEx.Clear();
                 TypeExclusions.Save(_docKey, _kind, _typeEx);
                 FillList();
+                Repaint(false);
             };
             buttons.Controls.Add(close);
             buttons.Controls.Add(copy);
@@ -233,6 +238,17 @@ namespace ModelProof
             _excluded = LevelExclusions.Load(_docKey, _kind);
             _typeEx = TypeExclusions.Load(_docKey, _kind);
             FillList();
+            Repaint(true);
+        }
+
+        /// <summary>
+        /// Vista 3D del controllo in Revit: rossi solo gli elementi ancora segnalati qui (non esclusi a mano né per tipo),
+        /// così la vista e l'elenco coincidono.
+        /// </summary>
+        private void Repaint(bool activate)
+        {
+            if (_all == null) return;
+            GeometryPaint.Request(_kind, _docKey, _all.Where(g => !CoveredByType(g) && !_excluded.Contains(g.Id)).Select(g => g.Id), activate);
         }
 
         private void FillList()
@@ -292,6 +308,7 @@ namespace ModelProof
             foreach (long t in types) { if (mode == null) _typeEx.Remove(t); else _typeEx[t] = mode; }
             TypeExclusions.Save(_docKey, _kind, _typeEx);
             FillList();
+            Repaint(false);
         }
 
         private void SetChecked(IEnumerable<ListViewItem> rows, bool check)
@@ -310,6 +327,7 @@ namespace ModelProof
             finally { _filling = false; }
             LevelExclusions.Save(_docKey, _excluded, _kind);
             UpdateStatus();
+            Repaint(false);
         }
 
         private void CopyChecked()

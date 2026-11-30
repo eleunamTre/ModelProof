@@ -517,6 +517,8 @@ namespace ModelProof
             d["Escludi sommità"] = "Exclude top";
             d["Escludi base"] = "Exclude base";
             d["Escludi base e sommità"] = "Exclude base and top";
+            d["Raccordi muri"] = "Wall joins";
+            d["Perimetro solai"] = "Floor perimeter";
         }
     }
 }

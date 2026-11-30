@@ -467,3 +467,12 @@ ModelProof – registro delle modifiche
      confermando, la finestra dei risultati aperta si aggiorna subito;
    - soglie dei tre controlli (contatto mm, raccordi cm, perimetro mm e m tollerati) salvate nelle impostazioni del
      computer.
+
+68. Controlli geometrici, vista e finestra allineate: prima la vista «ModelProof – Geometria» si colorava solo alla fine
+   dell'analisi ed era una sola per i tre controlli, quindi restavano rossi elementi tolti dall'elenco (esclusi per
+   tipo, dalle opzioni o con la spunta) o segnalati da un altro controllo. Ora:
+   - una vista per controllo: «ModelProof – Contatto muri», «… – Raccordi muri», «… – Perimetro solai» (la vecchia
+     «ModelProof – Geometria» non si usa più e si può cancellare);
+   - la vista si ricolora dalla finestra (ExternalEvent GeometryPaint) a ogni cambio di spunte, esclusioni per tipo,
+     «Opzioni geometria», «Azzera esclusioni salvate», e quando si riapre l'ultima analisi: rossi solo gli elementi
+     ancora segnalati nell'elenco, tutto il resto grigio.

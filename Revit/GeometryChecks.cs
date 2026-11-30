@@ -451,40 +451,6 @@ namespace ModelProof
 
     internal static class GeometryCommand
     {
-        public const string ViewName = "ModelProof – Geometria";
-
-        /// <summary>
-        /// Vista 3D «ModelProof – Geometria»: elementi segnalati in rosso, esclusi e tutto il resto grigio chiaro
-        /// trasparente; poi diventa la vista attiva. Le altre viste non cambiano; si annulla con Ctrl+Z.
-        /// </summary>
-        private static void Highlight(UIDocument uidoc, List<GeoItem> items, HashSet<long> excluded, string title)
-        {
-            Document doc = uidoc.Document;
-            View3D view;
-            using (var t = new Transaction(doc, "ModelProof – " + title))
-            {
-                t.Start();
-                view = ColorByLevelCommand.PrepareView(doc, ViewName);
-                ElementId solid = ColorByLevelCommand.SolidFill(doc);
-                var red = new OverrideGraphicSettings();
-                ColorByLevelCommand.Paint(red, solid, new Color(230, 40, 40));
-                var grey = new OverrideGraphicSettings();
-                ColorByLevelCommand.Paint(grey, solid, new Color(215, 215, 215));
-                grey.SetSurfaceTransparency(70);
-                var flagged = new HashSet<long>(items.Select(i => i.Id).Where(id => !excluded.Contains(id)));
-                foreach (Element e in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType())
-                {
-                    try
-                    {
-                        if (e.Category == null || e.Category.CategoryType != CategoryType.Model || e.ViewSpecific) continue;
-                        view.SetElementOverrides(e.Id, flagged.Contains(e.Id.Value) ? red : grey);
-                    }
-                    catch { }
-                }
-                t.Commit();
-            }
-            try { uidoc.ActiveView = view; } catch { try { uidoc.RequestViewChange(view); } catch { } }
-        }
 
         /// <summary>
         /// Se l'analisi è già stata fatta nel progetto si può riaprire (con le esclusioni) o rifare; poi si mostra la
@@ -495,6 +461,7 @@ namespace ModelProof
             try
             {
                 ShowElementHandler.Init();
+                GeometryPaint.Init();
                 IntPtr owner = IntPtr.Zero;
                 try { owner = data.Application.MainWindowHandle; } catch { }
                 Document doc = data.Application.ActiveUIDocument.Document;
@@ -515,8 +482,7 @@ namespace ModelProof
                 finally { System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.Default; }
                 Log.Write(title, string.Format("{0} elementi segnalati in {1} ms{2}", res.Item1.Count, sw.ElapsedMilliseconds, res.Item2 != null ? " (" + res.Item2 + ")" : ""));
                 if (res.Item2 != null) TaskDialog.Show("ModelProof", res.Item2);
-                try { Highlight(data.Application.ActiveUIDocument, res.Item1, LevelExclusions.Load(key, kind), title); }
-                catch (Exception ex) { Log.Error(title, ex); }
+                // la vista del controllo si colora dalla finestra (GeometryPaint), con le esclusioni salvate
                 GeometryResultsForm.ShowResults(kind, title, res.Item1, key, owner);
                 return Result.Succeeded;
             }
@@ -527,5 +493,86 @@ namespace ModelProof
                 return Result.Failed;
             }
         }
+    }
+
+    /// <summary>
+    /// Colora la vista 3D di un controllo geometrico («ModelProof – Contatto muri», «… – Raccordi muri», «… – Perimetro
+    /// solai»: una per controllo, così non si sovrascrivono): in rosso gli elementi ancora segnalati nella finestra, in
+    /// grigio trasparente tutto il resto (anche gli esclusi a mano o per tipo). La finestra non è modale, quindi la
+    /// richiesta passa da un ExternalEvent; si richiama a ogni cambio delle esclusioni. Si annulla con Ctrl+Z.
+    /// </summary>
+    internal sealed class GeometryPaint : IExternalEventHandler
+    {
+        private static GeometryPaint _instance;
+        private static ExternalEvent _event;
+        private string _kind, _docKey;
+        private HashSet<long> _red = new HashSet<long>();
+        private bool _activate;
+
+        /// <summary>Da chiamare dentro un comando (contesto dell'API).</summary>
+        public static void Init()
+        {
+            if (_event != null) return;
+            _instance = new GeometryPaint();
+            _event = ExternalEvent.Create(_instance);
+        }
+
+        public static string ViewName(string kind)
+        {
+            string name = kind == GeometryResultsForm.KindWallContact ? L.T("Contatto muri")
+                : kind == GeometryResultsForm.KindWallJoins ? L.T("Raccordi muri") : L.T("Perimetro solai");
+            return "ModelProof – " + name;
+        }
+
+        /// <summary>activate = rende attiva la vista (dopo l'analisi o riaprendola); senza, la ricolora soltanto.</summary>
+        public static void Request(string kind, string documentKey, IEnumerable<long> red, bool activate)
+        {
+            if (_event == null) return;
+            _instance._kind = kind;
+            _instance._docKey = documentKey;
+            _instance._red = new HashSet<long>(red);
+            _instance._activate = _instance._activate || activate;
+            _event.Raise();
+        }
+
+        public void Execute(UIApplication app)
+        {
+            bool activate = _activate;
+            _activate = false;
+            try
+            {
+                UIDocument uidoc = app.ActiveUIDocument;
+                if (uidoc == null || !string.Equals(Checker.DocumentKey(uidoc.Document), _docKey, StringComparison.OrdinalIgnoreCase)) return;
+                Document doc = uidoc.Document;
+                string name = ViewName(_kind);
+                View3D view;
+                using (var t = new Transaction(doc, name))
+                {
+                    t.Start();
+                    view = ColorByLevelCommand.PrepareView(doc, name);
+                    ElementId solid = ColorByLevelCommand.SolidFill(doc);
+                    var red = new OverrideGraphicSettings();
+                    ColorByLevelCommand.Paint(red, solid, new Color(230, 40, 40));
+                    var grey = new OverrideGraphicSettings();
+                    ColorByLevelCommand.Paint(grey, solid, new Color(215, 215, 215));
+                    grey.SetSurfaceTransparency(70);
+                    foreach (Element e in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType())
+                    {
+                        try
+                        {
+                            if (e.Category == null || e.Category.CategoryType != CategoryType.Model || e.ViewSpecific) continue;
+                            view.SetElementOverrides(e.Id, _red.Contains(e.Id.Value) ? red : grey);
+                        }
+                        catch { }
+                    }
+                    t.Commit();
+                }
+                if (activate && uidoc.ActiveView.Id != view.Id)
+                    try { uidoc.ActiveView = view; } catch { try { uidoc.RequestViewChange(view); } catch { } }
+            }
+            catch (Exception ex) { Log.Error("Vista geometria", ex); }
+        }
+
+        public string GetName() { return "ModelProof – vista geometria"; }
     }
 }
