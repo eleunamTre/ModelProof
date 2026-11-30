@@ -48,7 +48,16 @@ namespace ModelProof
                     L.T("Ogni elemento prende il colore del livello a cui è associato: un elemento di un colore diverso da quelli intorno è associato al livello sbagliato."));
                 td.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, L.T("Solo gli elementi fuori dalla loro fascia"),
                     L.T("In rosso gli elementi la cui base sta tra altri due livelli rispetto a quello a cui sono associati; tutto il resto grigio chiaro."));
+                string docKey = Checker.DocumentKey(doc);
+                if (LevelLegendForm.HasLast(docKey))
+                    td.AddCommandLink(TaskDialogCommandLinkId.CommandLink3, L.T("Riapri l'ultima analisi"),
+                        L.T("Riapre l'elenco dell'ultima volta, con le esclusioni fatte, senza ricalcolare né ricolorare la vista."));
                 TaskDialogResult choice = td.Show();
+                if (choice == TaskDialogResult.CommandLink3)
+                {
+                    LevelLegendForm.ShowLast(docKey, owner);
+                    return Result.Succeeded;
+                }
                 if (choice != TaskDialogResult.CommandLink1 && choice != TaskDialogResult.CommandLink2) return Result.Cancelled;
                 bool onlyWrong = choice == TaskDialogResult.CommandLink2;
 

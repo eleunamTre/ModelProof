@@ -21,20 +21,61 @@ namespace ModelProof
         private readonly Label _status;
         private readonly Timer _selectTimer = new Timer { Interval = 300 };
         private List<LevelLegendRow> _rows = new List<LevelLegendRow>();
-        private readonly HashSet<long> _excluded = new HashSet<long>();
+        private HashSet<long> _excluded = new HashSet<long>();
         private string _docKey = "";
         private bool _filling;
+        private string[] _itemHeaders;
+        // ordinamento dell'elenco: colonne in ordine di importanza (colonna, crescente); clic = solo quella colonna,
+        // Maiusc/Ctrl+clic = aggiunge la colonna
+        private readonly List<KeyValuePair<int, bool>> _sort = new List<KeyValuePair<int, bool>>();
 
+        /// <summary>Ultima analisi di ogni progetto (con le esclusioni), per riaprirla senza ricalcolare.</summary>
+        private sealed class Saved
+        {
+            public List<LevelLegendRow> Rows;
+            public bool OnlyWrong;
+            public readonly HashSet<long> Excluded = new HashSet<long>();
+        }
+        private static readonly Dictionary<string, Saved> Last = new Dictionary<string, Saved>(StringComparer.OrdinalIgnoreCase);
+
+        public static bool HasLast(string documentKey)
+        {
+            return documentKey != null && Last.ContainsKey(documentKey);
+        }
+
+        /// <summary>Nuova analisi: si salva (le esclusioni ripartono da zero) e si mostra.</summary>
         public static void ShowLegend(List<LevelLegendRow> rows, bool onlyWrong, string documentKey, IntPtr owner)
+        {
+            var saved = new Saved { Rows = rows, OnlyWrong = onlyWrong };
+            Last[documentKey ?? ""] = saved;
+            Open(saved, documentKey, owner);
+        }
+
+        /// <summary>Riapre l'ultima analisi del progetto, con le esclusioni fatte.</summary>
+        public static void ShowLast(string documentKey, IntPtr owner)
+        {
+            Saved saved;
+            if (Last.TryGetValue(documentKey ?? "", out saved)) Open(saved, documentKey, owner);
+        }
+
+        private static void Open(Saved saved, string documentKey, IntPtr owner)
         {
             if (_instance == null || _instance.IsDisposed)
             {
                 _instance = new LevelLegendForm();
                 if (owner != IntPtr.Zero) _instance.Show(new OwnerWindow(owner)); else _instance.Show();
             }
-            _instance.Fill(rows, onlyWrong, documentKey);
+            _instance._excluded = saved.Excluded;
+            _instance.Fill(saved.Rows, saved.OnlyWrong, documentKey);
             if (!_instance.Visible) _instance.Show();
             _instance.Activate();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            // chiudendo si nasconde soltanto: l'analisi resta e si riapre da «Colora per livello»
+            if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
+            base.OnFormClosing(e);
         }
 
         private LevelLegendForm()
@@ -73,6 +114,29 @@ namespace ModelProof
             _items.Columns.Add(L.T("Famiglia / tipo"), 260);
             _items.Columns.Add(L.T("Livello associato"), 150);
             _items.Columns.Add(L.T("Piano reale"), 150);
+            _itemHeaders = _items.Columns.Cast<ColumnHeader>().Select(h => h.Text).ToArray();
+            _items.ColumnClick += (s, e) =>
+            {
+                bool add = (Control.ModifierKeys & (Keys.Shift | Keys.Control)) != 0;
+                int at = _sort.FindIndex(k => k.Key == e.Column);
+                if (add)
+                {
+                    if (at >= 0) _sort[at] = new KeyValuePair<int, bool>(e.Column, !_sort[at].Value);
+                    else _sort.Add(new KeyValuePair<int, bool>(e.Column, true));
+                }
+                else
+                {
+                    bool asc = !(_sort.Count == 1 && at == 0 && _sort[0].Value);
+                    _sort.Clear();
+                    _sort.Add(new KeyValuePair<int, bool>(e.Column, asc));
+                }
+                for (int c = 0; c < _items.Columns.Count; c++)
+                {
+                    int k = _sort.FindIndex(x => x.Key == c);
+                    _items.Columns[c].Text = _itemHeaders[c] + (k < 0 ? "" : (_sort[k].Value ? " ▲" : " ▼") + (_sort.Count > 1 ? (k + 1).ToString() : ""));
+                }
+                FillItems();
+            };
             _items.ItemChecked += (s, e) =>
             {
                 if (_filling) return;
@@ -105,7 +169,7 @@ namespace ModelProof
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 8, 0, 0) };
             var close = new Button { Text = L.T("Chiudi"), AutoSize = true };
-            close.Click += (s, e) => Close();
+            close.Click += (s, e) => Hide();
             var copy = new Button { Text = L.T("Copia ID spuntati"), AutoSize = true };
             copy.Click += (s, e) => CopyChecked();
             var none = new Button { Text = L.T("Togli tutte le spunte"), AutoSize = true };
@@ -128,7 +192,6 @@ namespace ModelProof
         {
             _rows = rows;
             _docKey = documentKey ?? "";
-            _excluded.Clear();
             Text = onlyWrong ? L.T("ModelProof – Elementi fuori dalla fascia del loro livello") : L.T("ModelProof – Colori per livello");
             _bands.BeginUpdate();
             _bands.Columns[0].Width = onlyWrong ? 0 : 60;   // con le sole incongruenze la vista è rossa/grigia
@@ -152,6 +215,23 @@ namespace ModelProof
         {
             var sel = _bands.SelectedItems.Cast<ListViewItem>().Select(i => (LevelLegendRow)i.Tag).ToList();
             IEnumerable<LevelWrongItem> list = (sel.Count > 0 ? sel : _rows).SelectMany(r => r.WrongItems);
+            IOrderedEnumerable<LevelWrongItem> ordered = null;
+            foreach (var k in _sort)
+            {
+                if (k.Key == 0)
+                {
+                    Func<LevelWrongItem, long> key = w => w.Id;
+                    ordered = ordered == null ? (k.Value ? list.OrderBy(key) : list.OrderByDescending(key)) : (k.Value ? ordered.ThenBy(key) : ordered.ThenByDescending(key));
+                }
+                else
+                {
+                    int col = k.Key;
+                    Func<LevelWrongItem, string> key = w => col == 1 ? w.Category : col == 2 ? w.FamilyType : col == 3 ? w.Level : w.Storey;
+                    StringComparer cmp = StringComparer.CurrentCultureIgnoreCase;
+                    ordered = ordered == null ? (k.Value ? list.OrderBy(key, cmp) : list.OrderByDescending(key, cmp)) : (k.Value ? ordered.ThenBy(key, cmp) : ordered.ThenByDescending(key, cmp));
+                }
+            }
+            if (ordered != null) list = ordered;
             _filling = true;
             _items.BeginUpdate();
             _items.Items.Clear();

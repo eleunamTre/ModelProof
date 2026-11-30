@@ -362,3 +362,8 @@ ModelProof – registro delle modifiche
 
 55. Messaggio «la parte {X} …: ammesso …»: se il segnaposto è scritto come espressione regolare («regex: …»), si
    mostra il commento della sua riga in [SEGNAPOSTO] (es. «spessore in cm, es. 5, 30, 2,5») invece dell'espressione.
+
+56. «Colora per livello»: l'elenco degli elementi fuori fascia si ordina cliccando le intestazioni (Maiusc+clic per
+   più colonne, come nei risultati). Chiudendo la finestra si nasconde soltanto; rilanciando il comando c'è «Riapri
+   l'ultima analisi», che la riapre con le esclusioni fatte senza ricalcolare né ricolorare (per progetto, finché Revit
+   resta aperto).
