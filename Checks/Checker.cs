@@ -275,7 +275,8 @@ namespace ModelProof
                         if (unlisted != null)
                             rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Elenco, field, value, string.Join("; ", unlisted)));
                         else
-                            rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Formato, field, value, L.F("non rispetta il formato {0}", rule.Format)));
+                            rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Formato, field, value,
+                                L.F("non rispetta il formato {0}", rule.Format) + InvisibleHint(rule.Regex, value)));
                         continue;
                     }
                     if (!rule.OnlyCoherence) foreach (WarnFormat w in rule.WarnIfMatch)
@@ -608,6 +609,45 @@ namespace ModelProof
             if (parser == null || string.IsNullOrEmpty(text)) return;
             Match m = Parse(parser, text);
             if (m.Success && m.Groups[group].Success) values.Add(m.Groups[group].Value);
+        }
+
+        /// <summary>
+        /// Perché un valore che a vista sembra giusto non rispetta il formato: spazi all'inizio o alla fine, spazi
+        /// speciali, a capo o altri caratteri invisibili ("" se non è questo il motivo).
+        /// </summary>
+        private static string InvisibleHint(Regex rx, string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            string clean = new string(value.Where(c => !char.IsControl(c) && c != '\u200B' && c != '\uFEFF').ToArray())
+                .Replace('\u00A0', ' ').Trim();
+            bool edges = value.Length > 0 && (char.IsWhiteSpace(value[0]) || char.IsWhiteSpace(value[value.Length - 1]));
+            bool hidden = value.Any(c => char.IsControl(c) || c == '\u00A0' || c == '\u200B' || c == '\uFEFF');
+            if (!edges && !hidden) return "";
+            string what = edges && !hidden ? L.T("spazi all'inizio o alla fine")
+                : hidden && !edges ? L.T("caratteri invisibili (spazio speciale, a capo…)")
+                : L.T("spazi all'inizio o alla fine e caratteri invisibili");
+            bool fixes = rx != null && SafeMatch(rx, clean).Success;
+            return " – " + (fixes ? L.F("il valore «{0}» contiene {1}: senza, il formato è rispettato", Visible(value), what)
+                                  : L.F("il valore «{0}» contiene {1}", Visible(value), what));
+        }
+
+        /// <summary>Valore da mostrare con i caratteri invisibili resi visibili (· per gli spazi ai bordi, ⏎ per gli a capo).</summary>
+        private static string Visible(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            var sb = new System.Text.StringBuilder();
+            int first = 0, last = value.Length - 1;
+            while (first < value.Length && char.IsWhiteSpace(value[first])) first++;
+            while (last >= 0 && char.IsWhiteSpace(value[last])) last--;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (c == '\n' || c == '\r') sb.Append('⏎');
+                else if (c == '\u00A0' || c == '\u200B' || c == '\uFEFF' || char.IsControl(c)) sb.Append('¤');
+                else if (c == ' ' && (i < first || i > last)) sb.Append('·');
+                else sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         private Match Parse(Rule parser, string text)

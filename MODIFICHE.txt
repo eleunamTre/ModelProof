@@ -304,3 +304,7 @@ ModelProof – registro delle modifiche
 43. Nuova chiave delle regole di campi «avviso_se = campo: formato ; …»: un valore che rispetta il formato della regola
    ma anche quello indicato riceve un avviso («nella forma minima …: ammesso, da tenere d'occhio»). Esempio: nome
    della famiglia caricabile solo «{CAT}.{fu}», senza descrizione.
+
+44. Formato non rispettato per colpa di caratteri che non si vedono: il messaggio lo dice («il valore «DO_1e_AL_1·»
+   contiene spazi all'inizio o alla fine: senza, il formato è rispettato»), con · per gli spazi ai bordi, ⏎ per gli a
+   capo e ¤ per spazi speciali o caratteri invisibili. La colonna Valore resta il valore vero (si copia com'è).
