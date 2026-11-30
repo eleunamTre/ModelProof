@@ -190,6 +190,7 @@ namespace ModelProof
             var items = new List<GeoItem>();
             double gapMax = Math.Max(gapCm, 0) / 30.48, eps = 0.5 / 304.8, butt = 5 / 304.8;
             double minOverlap = 0.5 / 28.3168;   // 0,5 dm³ in piedi cubi: sotto è solo arrotondamento
+            double minThick = 1.0 / 30.48;       // 1 cm: spessore medio sotto cui la sovrapposizione è tolleranza di modellazione
             var solids = new Dictionary<long, List<Solid>>();
             var walls = new List<Tuple<Wall, Curve, double, BoundingBoxXYZ>>();
             foreach (Wall w in Primary<Wall>(doc))
@@ -250,16 +251,18 @@ namespace ModelProof
                             if (!allowed && Math.Abs(best) <= butt) continue;
                             // tocca senza raccordo un muro che lì ha il raccordo disattivato: la scelta è sull'altro muro
                             if (allowed && best <= butt && DisallowedNear(nearest, p, t.Item3 + butt)) continue;
-                            double overlap = -1;
+                            double overlap = -1, thick = 0;
                             if (!allowed && best < 0)
                             {
-                                // la stima in pianta (asse dell'estremità) dice che entra: si verifica sui solidi veri
-                                overlap = OverlapVolume(w, nearest, solids);
-                                if (overlap >= 0 && overlap < minOverlap) continue;
+                                // la stima in pianta (asse dell'estremità) dice che entra: si verifica sui solidi veri.
+                                // Si ignora una sovrapposizione piccola o sottile (spessore medio sotto 1 cm: es. un
+                                // rivestimento quasi parallelo alla faccia, che la sfiora per tutta l'altezza)
+                                overlap = OverlapVolume(w, nearest, solids, out thick);
+                                if (overlap >= 0 && (overlap < minOverlap || thick < minThick)) continue;
                             }
                             string other = nearest.Name + " #" + nearest.Id.Value;
                             if (!allowed && best < 0 && overlap > 0)
-                                problems.Add(L.F("{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (entra di circa {3} cm)", where, other, (overlap * 28.3168).ToString("0.0"), Cm(-best)));
+                                problems.Add(L.F("{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (spessore medio {3} cm)", where, other, (overlap * 28.3168).ToString("0.0"), Cm(thick)));
                             else if (!allowed && best < 0) problems.Add(L.F("{0}: raccordo disattivato, entra di {1} cm in {2}", where, Cm(-best), other));
                             else if (!allowed) problems.Add(L.F("{0}: raccordo disattivato, staccata di {1} cm da {2}", where, Cm(best), other));
                             else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
@@ -315,11 +318,23 @@ namespace ModelProof
         /// Volume (piedi cubi) in comune tra i solidi di due elementi; -1 se non si riesce a calcolare. I solidi si
         /// intersecano a coppie (senza unirli prima: l'unione dei pezzi di un muro a strati a volte fallisce).
         /// </summary>
-        private static double OverlapVolume(Element a, Element b, Dictionary<long, List<Solid>> cache)
+        private static double OverlapVolume(Element a, Element b, Dictionary<long, List<Solid>> cache, out double thickness)
         {
             bool ok;
             List<Solid> common = Common(a, b, cache, out ok);
-            return ok ? common.Sum(x => x.Volume) : -1;
+            thickness = 0;
+            if (!ok) return -1;
+            double vol = common.Sum(x => x.Volume);
+            // spessore medio = volume / faccia più grande di ogni pezzo (per una lama sottile: pochi mm)
+            double area = 0;
+            foreach (Solid x in common)
+            {
+                double maxFace = 0;
+                foreach (Face f in x.Faces) try { maxFace = Math.Max(maxFace, f.Area); } catch { }
+                area += maxFace;
+            }
+            thickness = area > 1e-9 ? vol / area : 0;
+            return vol;
         }
 
         /// <summary>Solidi in comune tra due elementi (vuoto se non si toccano o non si riesce a calcolare).</summary>
