@@ -562,8 +562,8 @@ namespace ModelProof
         /// IFC_Categoria Apparecchi idraulici o IFC_AbacoScale. Per ogni categoria usata dagli elementi del modello (che si
         /// possa mettere in un abaco) ne deve esistere uno, con i campi «campi» (di base Family ; Type; con «solo_questi =
         /// si» nessun altro). Avvisi: più abachi per la stessa categoria; nomi costruiti in modo diverso dalla maggior parte
-        /// degli abachi del file (es. IFC_{categoria} contro IFC_Abaco{categoria}); stessa categoria con un nome diverso
-        /// nei modelli collegati.
+        /// degli abachi del file (es. IFC_{categoria} contro IFC_Abaco{categoria}); struttura più usata diversa da quella
+        /// dei modelli collegati (una riga per collegamento, qualunque siano le loro categorie).
         /// </summary>
         private void CheckCategorySchedules(Rule rule, RuleResult rr)
         {
@@ -613,10 +613,32 @@ namespace ModelProof
             string common = shape.Values.Where(x => x.IndexOf("{", StringComparison.Ordinal) >= 0)
                 .GroupBy(x => x).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
 
-            // nomi degli stessi abachi nei modelli collegati
-            var linked = new List<Tuple<string, Dictionary<long, List<ViewSchedule>>>>();
-            foreach (LinkedModel l in _links)
-                try { linked.Add(Tuple.Create(l.Info.FileName, PrefixedSchedules(l.Doc, prefix))); } catch { }
+            // struttura più usata negli abachi di ogni modello collegato: si confronta con quella di questo file,
+            // indipendentemente dalle categorie (i modelli ne hanno di diverse)
+            if (common != null)
+                foreach (LinkedModel l in _links)
+                {
+                    try
+                    {
+                        Dictionary<long, List<ViewSchedule>> theirs = PrefixedSchedules(l.Doc, prefix);
+                        string their = theirs.Select(kv => NameShape(kv.Value[0].Name, kv.Key, prefix))
+                            .Where(x => x.IndexOf("{", StringComparison.Ordinal) >= 0)
+                            .GroupBy(x => x).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+                        rr.Checked++;
+                        if (their == null)
+                        {
+                            if (theirs.Count > 0)
+                                rr.Issues.Add(ControlIssue(rule, false, L.T("Nome abaco"), l.Info.FileName,
+                                    L.F("in {0} gli abachi «{1}…» non hanno una struttura riconoscibile (qui «{2}»)", l.Info.FileName, prefix, common)));
+                        }
+                        else if (!string.Equals(their, common, StringComparison.OrdinalIgnoreCase))
+                            rr.Issues.Add(ControlIssue(rule, false, L.T("Nome abaco"), l.Info.FileName,
+                                L.F("struttura dei nomi diversa tra i file: qui «{0}», in {1} «{2}»", common, l.Info.FileName, their)));
+                        else
+                            rr.Issues.Add(OkRow(rule, l.Info.FileName, l.Info.RoleText, L.T("Nome abaco"), their, L.T("stessa struttura dei nomi")));
+                    }
+                    catch { }
+                }
 
             foreach (Category c in cats.Values.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
             {
@@ -653,12 +675,6 @@ namespace ModelProof
                 string sh = shape[c.Id.Value];
                 if (common != null && sh != common)
                     notes.Add(L.F("nome costruito diversamente dagli altri abachi del file (di solito «{0}»)", common));
-                foreach (var lk in linked)
-                {
-                    List<ViewSchedule> other;
-                    if (lk.Item2.TryGetValue(c.Id.Value, out other) && !other.Any(o => string.Equals(o.Name, vs.Name, StringComparison.Ordinal)))
-                        notes.Add(L.F("in {0} si chiama «{1}»", lk.Item1, other[0].Name));
-                }
 
                 Func<string> fieldList = () => string.Join(", ", fields.Select(f => { try { return f.GetName(); } catch { return "?"; } }));
                 Issue i;

@@ -387,3 +387,7 @@ ModelProof – registro delle modifiche
    Nomi delle categorie in altre lingue: con «elenco», «colonna_categoria» (nome inglese) e «colonna_nomi» la regola
    legge dall'elenco altri nomi di ogni categoria (es. italiano, più nomi separati da «;» o «/») e li usa, insieme a
    quello di Revit e a quello inglese, per riconoscere la categoria nel nome degli abachi.
+   Confronto tra file per struttura, non per categoria: per ogni modello collegato si calcola la struttura più usata
+   dei nomi dei suoi abachi (es. «IFC_Categoria {categoria}») e la si confronta con quella di questo file; una riga per
+   collegamento (OK o avviso), qualunque siano le categorie dei due modelli. Tolto il confronto del nome categoria per
+   categoria.
