@@ -190,7 +190,7 @@ namespace ModelProof
             var items = new List<GeoItem>();
             double gapMax = Math.Max(gapCm, 0) / 30.48, eps = 0.5 / 304.8, butt = 5 / 304.8;
             double minOverlap = 0.5 / 28.3168;   // 0,5 dm³ in piedi cubi: sotto è solo arrotondamento
-            var solids = new Dictionary<long, Solid>();
+            var solids = new Dictionary<long, List<Solid>>();
             var walls = new List<Tuple<Wall, Curve, double, BoundingBoxXYZ>>();
             foreach (Wall w in Primary<Wall>(doc))
             {
@@ -311,52 +311,68 @@ namespace ModelProof
             return false;
         }
 
-        /// <summary>Volume (piedi cubi) in comune tra i solidi di due elementi; -1 se non si riesce a calcolare.</summary>
-        private static double OverlapVolume(Element a, Element b, Dictionary<long, Solid> cache)
+        /// <summary>
+        /// Volume (piedi cubi) in comune tra i solidi di due elementi; -1 se non si riesce a calcolare. I solidi si
+        /// intersecano a coppie (senza unirli prima: l'unione dei pezzi di un muro a strati a volte fallisce).
+        /// </summary>
+        private static double OverlapVolume(Element a, Element b, Dictionary<long, List<Solid>> cache)
         {
-            try
-            {
-                Solid sa = SolidOf(a, cache), sb = SolidOf(b, cache);
-                if (sa == null || sb == null) return -1;
-                Solid x = BooleanOperationsUtils.ExecuteBooleanOperation(sa, sb, BooleanOperationsType.Intersect);
-                return x == null ? 0 : Math.Max(0, x.Volume);
-            }
-            catch { return -1; }
+            bool ok;
+            List<Solid> common = Common(a, b, cache, out ok);
+            return ok ? common.Sum(x => x.Volume) : -1;
         }
 
-        /// <summary>Solido in comune tra due elementi (null se non si toccano o non si riesce a calcolare).</summary>
-        internal static Solid Intersection(Element a, Element b)
+        /// <summary>Solidi in comune tra due elementi (vuoto se non si toccano o non si riesce a calcolare).</summary>
+        internal static List<Solid> Intersection(Element a, Element b)
         {
-            try
-            {
-                var cache = new Dictionary<long, Solid>();
-                Solid sa = SolidOf(a, cache), sb = SolidOf(b, cache);
-                if (sa == null || sb == null) return null;
-                Solid x = BooleanOperationsUtils.ExecuteBooleanOperation(sa, sb, BooleanOperationsType.Intersect);
-                return x != null && x.Volume > 1e-6 ? x : null;
-            }
-            catch { return null; }
+            bool ok;
+            return Common(a, b, new Dictionary<long, List<Solid>>(), out ok);
         }
 
-        private static Solid SolidOf(Element e, Dictionary<long, Solid> cache)
+        private static List<Solid> Common(Element a, Element b, Dictionary<long, List<Solid>> cache, out bool ok)
         {
-            Solid s;
-            if (cache.TryGetValue(e.Id.Value, out s)) return s;
-            s = null;
+            var res = new List<Solid>();
+            ok = false;
+            if (a == null || b == null) return res;
+            List<Solid> sa = SolidsOf(a, cache), sb = SolidsOf(b, cache);
+            foreach (Solid x in sa)
+                foreach (Solid y in sb)
+                {
+                    try
+                    {
+                        Solid i = BooleanOperationsUtils.ExecuteBooleanOperation(x, y, BooleanOperationsType.Intersect);
+                        ok = true;
+                        if (i != null && i.Volume > 1e-6) res.Add(i);
+                    }
+                    catch { }
+                }
+            return res;
+        }
+
+        private static List<Solid> SolidsOf(Element e, Dictionary<long, List<Solid>> cache)
+        {
+            List<Solid> list;
+            if (cache.TryGetValue(e.Id.Value, out list)) return list;
+            list = new List<Solid>();
             try
             {
                 GeometryElement ge = e.get_Geometry(new Options { DetailLevel = ViewDetailLevel.Fine });
-                if (ge != null)
-                    foreach (GeometryObject go in ge)
-                    {
-                        var so = go as Solid;
-                        if (so == null || so.Volume <= 1e-9) continue;
-                        s = s == null ? so : BooleanOperationsUtils.ExecuteBooleanOperation(s, so, BooleanOperationsType.Union);
-                    }
+                if (ge != null) AddSolids(ge, list);
             }
-            catch { s = null; }
-            cache[e.Id.Value] = s;
-            return s;
+            catch { }
+            cache[e.Id.Value] = list;
+            return list;
+        }
+
+        private static void AddSolids(GeometryElement ge, List<Solid> list)
+        {
+            foreach (GeometryObject go in ge)
+            {
+                var so = go as Solid;
+                if (so != null) { if (so.Volume > 1e-9) list.Add(so); continue; }
+                var gi = go as GeometryInstance;
+                if (gi != null) try { AddSolids(gi.GetInstanceGeometry(), list); } catch { }
+            }
         }
 
         /// <summary>

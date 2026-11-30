@@ -515,3 +515,7 @@ ModelProof – registro delle modifiche
    riga e quelli citati (intersezione dei solidi), la mostra come forma gialla temporanea (DirectShape modello generico
    «ModelProof – sovrapposizione»), rende trasparenti i due muri e stringe il riquadro attorno a quella parte. Le forme
    si cancellano con «Togli riquadro di sezione» (o Ctrl+Z) e la verifica del modello le ignora.
+
+76. Sovrapposizioni più affidabili: i solidi di un elemento (anche dentro GeometryInstance) non si uniscono più prima
+   del confronto (l'unione dei pezzi dei muri a strati a volte falliva: niente volume, segnalazione dalla sola stima in
+   pianta e niente forma gialla); si intersecano a coppie e si sommano i volumi.

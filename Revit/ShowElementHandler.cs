@@ -162,10 +162,7 @@ namespace ModelProof
             var common = new List<Solid>();
             foreach (ElementId x in main)
                 foreach (ElementId y in others)
-                {
-                    Solid s = GeometryChecks.Intersection(doc.GetElement(x), doc.GetElement(y));
-                    if (s != null) common.Add(s);
-                }
+                    common.AddRange(GeometryChecks.Intersection(doc.GetElement(x), doc.GetElement(y)));
             BoundingBoxXYZ cb = SolidsBox(common);
             if (cb != null)
             {
