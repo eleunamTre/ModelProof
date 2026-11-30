@@ -489,3 +489,8 @@ ModelProof – registro delle modifiche
    → «Riquadro di sezione attorno al problema», attiva il riquadro di sezione nella vista 3D attiva attorno all'elemento
    (1 m di margine) e la inquadra; se il problema cita altri elementi (es. il muro vicino di un raccordo) il riquadro è
    solo la zona in cui si incontrano. «Togli riquadro di sezione» lo spegne. Nuovi modi ShowMode.SectionBox/ClearBox.
+
+71. Riquadro di sezione più stretto: «Raccordi muri» salva il punto dell'estremità con il problema (GeoItem.Spot); con
+   un solo problema nella riga il riquadro è 80 cm attorno a quel punto in pianta (altezza del muro), e il muro della
+   riga e quello citato vengono isolati temporaneamente nella vista (occhiali; «Togli riquadro di sezione» toglie
+   anche l'isolamento). Con problemi su tutte e due le estremità il riquadro resta attorno ai muri.

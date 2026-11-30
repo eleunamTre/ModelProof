@@ -16,6 +16,8 @@ namespace ModelProof
         public long TypeId = -1;  // tipo dell'elemento (esclusioni per tipo)
         public double Below, Above;   // contatto muri: distacco sotto / sopra in cm (0 = a contatto)
         public bool Ok;           // nessun problema (si mostra solo se richiesto)
+        /// <summary>Punto del problema in coordinate del modello (piedi), es. l'estremità non raccordata; null = tutto l'elemento.</summary>
+        public double[] Spot;
     }
 
     /// <summary>
@@ -211,6 +213,7 @@ namespace ModelProof
                     var lc = (LocationCurve)w.Location;
                     var problems = new List<string>();
                     double worst = double.MaxValue;
+                    var spots = new List<XYZ>();
                     for (int end = 0; end < 2; end++)
                     {
                         // muri già raccordati a questa estremità
@@ -243,8 +246,14 @@ namespace ModelProof
                         else if (best <= eps) problems.Add(L.F("{0}: tocca {1} senza raccordo", where, other));
                         else problems.Add(L.F("{0}: staccata di {1} cm da {2}", where, Cm(best), other));
                         worst = Math.Min(worst, Math.Max(best, 0));
+                        spots.Add(new XYZ(p.X, p.Y, (t.Item4.Min.Z + t.Item4.Max.Z) / 2));
                     }
-                    if (problems.Count > 0) items.Add(Item(doc, w, string.Join("; ", problems), worst * 30.48));
+                    if (problems.Count > 0)
+                    {
+                        GeoItem gi = Item(doc, w, string.Join("; ", problems), worst * 30.48);
+                        if (spots.Count == 1) gi.Spot = new[] { spots[0].X, spots[0].Y, spots[0].Z };   // con due estremità: tutto il muro
+                        items.Add(gi);
+                    }
                 }
                 catch (Exception ex) { Log.Error("Raccordi muri", ex); }
             }

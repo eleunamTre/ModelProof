@@ -391,7 +391,8 @@ namespace ModelProof
             if (ids.Count == 0 || _docKey.Length == 0) return;
             List<long> others = Mentioned(rows);
             _lastSent = new HashSet<long>(ids.Concat(others));
-            ShowElementHandler.Request(_docKey, ids, ShowMode.SectionBox, others);
+            double[] spot = rows.Count == 1 ? ((GeoItem)rows[0].Tag).Spot : null;
+            ShowElementHandler.Request(_docKey, ids, ShowMode.SectionBox, others, spot);
         }
 
         private void ShowMentionedOnly()
