@@ -366,6 +366,10 @@ namespace ModelProof
             d["in {0} gli abachi «{1}…» non hanno una struttura riconoscibile (qui «{2}»)"] = "in {0} the «{1}…» schedules have no recognizable structure (here «{2}»)";
             d["struttura dei nomi diversa tra i file: qui «{0}», in {1} «{2}»"] = "different naming structure between files: here «{0}», in {1} «{2}»";
             d["stessa struttura dei nomi"] = "same naming structure";
+            d["compresa nell'abaco multicategoria «{0}»"] = "included in the multi-category schedule «{0}»";
+            d["nessun abaco «{0}…» della categoria {1}: è compresa nell'abaco multicategoria «{2}»"] = "no «{0}…» schedule of category {1}: it is included in the multi-category schedule «{2}»";
+            d["abaco multicategoria"] = "multi-category schedule";
+            d["più categorie"] = "multiple categories";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

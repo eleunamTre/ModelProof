@@ -391,3 +391,7 @@ ModelProof – registro delle modifiche
    dei nomi dei suoi abachi (es. «IFC_Categoria {categoria}») e la si confronta con quella di questo file; una riga per
    collegamento (OK o avviso), qualunque siano le categorie dei due modelli. Tolto il confronto del nome categoria per
    categoria.
+   Abachi multicategoria: un abaco «IFC…» multicategoria filtrato «Category uguale a …» (per ID o per nome, in
+   qualsiasi lingua dell'elenco) vale come abaco di quella categoria; il campo usato per filtrare non conta come campo
+   in più. Gli abachi multicategoria senza filtro di categoria si controllano per i campi e, con «multicategoria = ok |
+   avviso | errore» (di base avviso), coprono le categorie senza abaco dedicato.

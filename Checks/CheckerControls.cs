@@ -573,8 +573,6 @@ namespace ModelProof
             string only = rule.Get("solo_questi").Trim().ToLowerInvariant();
             bool onlyThese = only == "si" || only == "sì" || only == "yes";
 
-            Dictionary<long, List<ViewSchedule>> mine = PrefixedSchedules(_doc, prefix);
-
             // altri nomi delle categorie (es. in italiano) dall'elenco della regola: colonna del nome inglese e colonna
             // dei nomi in altre lingue (più nomi separati da «;» o «/»)
             _otherNames = new Dictionary<long, List<string>>();
@@ -592,6 +590,11 @@ namespace ModelProof
                                 if (n.Trim().Length > 0 && !l.Contains(n.Trim())) l.Add(n.Trim());
                         }
             }
+
+            Dictionary<long, List<ViewSchedule>> mine = PrefixedSchedules(_doc, prefix);
+            List<ViewSchedule> multi = PrefixedMultiCategory(_doc, prefix);
+            // categorie senza abaco dedicato ma con un abaco multicategoria: ok | avviso (di base) | errore
+            string multiMode = rule.Get("multicategoria", "avviso").Trim().ToLowerInvariant();
 
             var cats = new Dictionary<long, Category>();
             foreach (Element e in _instances)
@@ -640,37 +643,43 @@ namespace ModelProof
                     catch { }
                 }
 
+            // abachi multicategoria: stessi campi richiesti
+            foreach (ViewSchedule mv in multi)
+            {
+                rr.Checked++;
+                List<string> mp = FieldProblems(mv, wanted, onlyThese);
+                Issue mi = mp.Count > 0
+                    ? ControlIssue(rule, error, L.T("Abaco"), mv.Name, string.Join("; ", mp))
+                    : OkRow(rule, _info.FileName, _info.RoleText, L.T("Abaco"), mv.Name, L.T("abaco multicategoria"));
+                mi.Category = L.T("più categorie");
+                mi.ElementId = mv.Id.Value;
+                rr.Issues.Add(mi);
+            }
+
             foreach (Category c in cats.Values.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 rr.Checked++;
                 List<ViewSchedule> list;
                 if (!mine.TryGetValue(c.Id.Value, out list))
                 {
-                    Issue miss = ControlIssue(rule, error, L.T("Abaco"), "", L.F("manca un abaco «{0}…» della categoria {1}", prefix, c.Name));
+                    Issue miss;
+                    if (multi.Count > 0 && (multiMode == "ok" || multiMode == "si" || multiMode == "sì"))
+                        miss = OkRow(rule, _info.FileName, _info.RoleText, L.T("Abaco"), multi[0].Name, L.F("compresa nell'abaco multicategoria «{0}»", multi[0].Name));
+                    else if (multi.Count > 0 && multiMode == "avviso")
+                        miss = ControlIssue(rule, false, L.T("Abaco"), multi[0].Name,
+                            L.F("nessun abaco «{0}…» della categoria {1}: è compresa nell'abaco multicategoria «{2}»", prefix, c.Name, multi[0].Name));
+                    else
+                        miss = ControlIssue(rule, error, L.T("Abaco"), "", L.F("manca un abaco «{0}…» della categoria {1}", prefix, c.Name));
                     miss.Category = c.Name;
                     rr.Issues.Add(miss);
                     continue;
                 }
                 ViewSchedule vs = list[0];
-                var problems = new List<string>();
                 var notes = new List<string>();
                 if (list.Count > 1) notes.Add(L.F("più abachi per la stessa categoria: {0}", string.Join(", ", list.Select(x => x.Name))));
-
-                ScheduleDefinition def = vs.Definition;
+                List<string> problems = FieldProblems(vs, wanted, onlyThese);
                 var fields = new List<ScheduleField>();
-                try { foreach (ScheduleFieldId id in def.GetFieldOrder()) fields.Add(def.GetField(id)); } catch { }
-                var matched = new HashSet<int>();
-                foreach (string w in wanted)
-                {
-                    int at = fields.FindIndex(f => FieldIs(f, w));
-                    if (at < 0) problems.Add(L.F("manca il campo «{0}»", w));
-                    else matched.Add(at);
-                }
-                if (onlyThese)
-                {
-                    var extra = fields.Where((f, k) => !matched.Contains(k)).Select(f => { try { return f.GetName(); } catch { return "?"; } }).ToList();
-                    if (extra.Count > 0) problems.Add(L.F("campi in più: {0}", string.Join(", ", extra)));
-                }
+                try { ScheduleDefinition def = vs.Definition; foreach (ScheduleFieldId id in def.GetFieldOrder()) fields.Add(def.GetField(id)); } catch { }
 
                 string sh = shape[c.Id.Value];
                 if (common != null && sh != common)
@@ -694,8 +703,89 @@ namespace ModelProof
             }
         }
 
+        /// <summary>Abachi multicategoria del documento il cui nome inizia con il prefisso.</summary>
+        private List<ViewSchedule> PrefixedMultiCategory(Document doc, string prefix)
+        {
+            var list = new List<ViewSchedule>();
+            foreach (ViewSchedule vs in new FilteredElementCollector(doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>())
+            {
+                try
+                {
+                    if (vs.IsTemplate || vs.IsTitleblockRevisionSchedule) continue;
+                    if (!vs.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    ElementId cat = vs.Definition.CategoryId;
+                    if ((cat == null || cat == ElementId.InvalidElementId) && FilteredCategory(doc, vs) == null) list.Add(vs);
+                }
+                catch { }
+            }
+            return list.OrderBy(v => v.Name, StringComparer.Ordinal).ToList();
+        }
+
+        /// <summary>
+        /// Categoria di un abaco multicategoria filtrato «Category uguale a …» (per ID o per nome: nella lingua di Revit,
+        /// in inglese o come nell'elenco della regola). Null se non ha un filtro così.
+        /// </summary>
+        private ElementId FilteredCategory(Document doc, ViewSchedule vs)
+        {
+            try
+            {
+                ScheduleDefinition def = vs.Definition;
+                foreach (ScheduleFilter f in def.GetFilters())
+                {
+                    if (f.FilterType != ScheduleFilterType.Equal) continue;
+                    ScheduleField field = def.GetField(f.FieldId);
+                    if (field == null || field.ParameterId == null || field.ParameterId.Value != (long)BuiltInParameter.ELEM_CATEGORY_PARAM) continue;
+                    if (f.IsElementIdValue)
+                    {
+                        ElementId id = f.GetElementIdValue();
+                        if (id != null && id != ElementId.InvalidElementId) return id;
+                    }
+                    if (f.IsStringValue)
+                    {
+                        string name = (f.GetStringValue() ?? "").Trim();
+                        foreach (Category c in doc.Settings.Categories)
+                            if (string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)) return c.Id;
+                        foreach (long id in RevitUtil.CategoryIds(name)) return new ElementId(id);
+                        foreach (var kv in _otherNames)
+                            if (kv.Value.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase))) return new ElementId(kv.Key);
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>Campi mancanti (o in più, con solo_questi) di un abaco rispetto a quelli richiesti.</summary>
+        private static List<string> FieldProblems(ViewSchedule vs, List<string> wanted, bool onlyThese)
+        {
+            var problems = new List<string>();
+            var fields = new List<ScheduleField>();
+            var filterFields = new HashSet<int>();   // campi usati solo per filtrare (es. Category): non contano come «in più»
+            try
+            {
+                ScheduleDefinition def = vs.Definition;
+                foreach (ScheduleFieldId id in def.GetFieldOrder()) fields.Add(def.GetField(id));
+                foreach (ScheduleFilter f in def.GetFilters()) filterFields.Add(f.FieldId.IntegerValue);
+            }
+            catch { }
+            var matched = new HashSet<int>();
+            foreach (string w in wanted)
+            {
+                int at = fields.FindIndex(f => FieldIs(f, w));
+                if (at < 0) problems.Add(L.F("manca il campo «{0}»", w));
+                else matched.Add(at);
+            }
+            if (onlyThese)
+            {
+                var extra = fields.Where((f, k) => !matched.Contains(k) && !filterFields.Contains(f.FieldId.IntegerValue))
+                    .Select(f => { try { return f.GetName(); } catch { return "?"; } }).ToList();
+                if (extra.Count > 0) problems.Add(L.F("campi in più: {0}", string.Join(", ", extra)));
+            }
+            return problems;
+        }
+
         /// <summary>Abachi del documento il cui nome inizia con il prefisso, per categoria (gli abachi multicategoria no).</summary>
-        private static Dictionary<long, List<ViewSchedule>> PrefixedSchedules(Document doc, string prefix)
+        private Dictionary<long, List<ViewSchedule>> PrefixedSchedules(Document doc, string prefix)
         {
             var map = new Dictionary<long, List<ViewSchedule>>();
             foreach (ViewSchedule vs in new FilteredElementCollector(doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>())
@@ -705,6 +795,8 @@ namespace ModelProof
                     if (vs.IsTemplate || vs.IsTitleblockRevisionSchedule) continue;
                     if (!vs.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                     ElementId cat = vs.Definition.CategoryId;
+                    // multicategoria filtrato «Category = …»: vale come abaco di quella categoria
+                    if (cat == null || cat == ElementId.InvalidElementId) cat = FilteredCategory(doc, vs);
                     if (cat == null || cat == ElementId.InvalidElementId) continue;
                     List<ViewSchedule> l;
                     if (!map.TryGetValue(cat.Value, out l)) map[cat.Value] = l = new List<ViewSchedule>();
