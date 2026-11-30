@@ -379,3 +379,8 @@ ModelProof – registro delle modifiche
    mettere in un abaco) deve esistere un abaco «prefisso» + nome della categoria come lo mostra Revit (di base IFC_,
    es. IFC_Walls), di quella categoria, con i campi «campi» (di base Family ; Type, riconosciuti per nome o per
    parametro); con «solo_questi = si» i campi in più sono segnalati. Una riga per categoria.
+   Rivisto: gli abachi si riconoscono dalla loro categoria e dal nome che inizia con il prefisso (IFC_Walls,
+   IFC_Categoria Apparecchi idraulici, IFC_AbacoScale vanno tutti bene); errore se una categoria usata non ne ha uno o
+   se mancano i campi; avvisi per più abachi della stessa categoria, per nomi costruiti diversamente dalla maggior parte
+   degli abachi del file (la categoria, nella lingua di Revit o in inglese, diventa {categoria}) e per la stessa
+   categoria con un nome diverso nei modelli collegati.

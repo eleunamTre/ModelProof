@@ -557,22 +557,23 @@ namespace ModelProof
         // ------------------------------------------------------------------ abachi per categoria (es. IFC_Walls)
 
         /// <summary>
-        /// Per ogni categoria Revit usata dagli elementi del modello (che si possa mettere in un abaco) deve esistere un
-        /// abaco chiamato «prefisso» + nome della categoria come lo mostra Revit (es. IFC_Walls), di quella categoria, con i
-        /// campi «campi» (di base Family ; Type: per nome o per parametro, es. Famiglia/Family). Con «solo_questi = si»
-        /// altri campi sono segnalati.
+        /// Abachi per categoria (es. IFC): sono quelli il cui nome inizia con «prefisso» (di base IFC, maiuscole e
+        /// minuscole non contano) e si riconoscono dalla loro categoria, non dal nome: così vanno bene IFC_Walls,
+        /// IFC_Categoria Apparecchi idraulici o IFC_AbacoScale. Per ogni categoria usata dagli elementi del modello (che si
+        /// possa mettere in un abaco) ne deve esistere uno, con i campi «campi» (di base Family ; Type; con «solo_questi =
+        /// si» nessun altro). Avvisi: più abachi per la stessa categoria; nomi costruiti in modo diverso dalla maggior parte
+        /// degli abachi del file (es. IFC_{categoria} contro IFC_Abaco{categoria}); stessa categoria con un nome diverso
+        /// nei modelli collegati.
         /// </summary>
         private void CheckCategorySchedules(Rule rule, RuleResult rr)
         {
             bool error = rule.Severity == "errore";
-            string prefix = rule.Get("prefisso", "IFC_").Trim().Trim('"');
+            string prefix = rule.Get("prefisso", "IFC").Trim().Trim('"');
             List<string> wanted = ProjectConfig.SplitList(rule.Get("campi", "Family ; Type"), ';');
             string only = rule.Get("solo_questi").Trim().ToLowerInvariant();
             bool onlyThese = only == "si" || only == "sì" || only == "yes";
 
-            var schedules = new Dictionary<string, ViewSchedule>(StringComparer.OrdinalIgnoreCase);
-            foreach (ViewSchedule vs in new FilteredElementCollector(_doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>())
-                try { if (!vs.IsTemplate && !vs.IsTitleblockRevisionSchedule && !schedules.ContainsKey(vs.Name)) schedules[vs.Name] = vs; } catch { }
+            Dictionary<long, List<ViewSchedule>> mine = PrefixedSchedules(_doc, prefix);
 
             var cats = new Dictionary<long, Category>();
             foreach (Element e in _instances)
@@ -588,29 +589,34 @@ namespace ModelProof
                 catch { }
             }
 
+            // struttura dei nomi (la categoria sostituita da {categoria}) e quella più usata nel file
+            var shape = new Dictionary<long, string>();
+            foreach (var kv in mine) shape[kv.Key] = NameShape(kv.Value[0].Name, kv.Key, prefix);
+            string common = shape.Values.Where(x => x.IndexOf("{", StringComparison.Ordinal) >= 0)
+                .GroupBy(x => x).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+
+            // nomi degli stessi abachi nei modelli collegati
+            var linked = new List<Tuple<string, Dictionary<long, List<ViewSchedule>>>>();
+            foreach (LinkedModel l in _links)
+                try { linked.Add(Tuple.Create(l.Info.FileName, PrefixedSchedules(l.Doc, prefix))); } catch { }
+
             foreach (Category c in cats.Values.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 rr.Checked++;
-                string name = prefix + c.Name;
-                ViewSchedule vs;
-                if (!schedules.TryGetValue(name, out vs))
+                List<ViewSchedule> list;
+                if (!mine.TryGetValue(c.Id.Value, out list))
                 {
-                    Issue miss = ControlIssue(rule, error, L.T("Abaco"), name, L.F("manca l'abaco «{0}» per la categoria {1}", name, c.Name));
+                    Issue miss = ControlIssue(rule, error, L.T("Abaco"), "", L.F("manca un abaco «{0}…» della categoria {1}", prefix, c.Name));
                     miss.Category = c.Name;
                     rr.Issues.Add(miss);
                     continue;
                 }
+                ViewSchedule vs = list[0];
                 var problems = new List<string>();
+                var notes = new List<string>();
+                if (list.Count > 1) notes.Add(L.F("più abachi per la stessa categoria: {0}", string.Join(", ", list.Select(x => x.Name))));
+
                 ScheduleDefinition def = vs.Definition;
-                try
-                {
-                    if (def.CategoryId != c.Id)
-                    {
-                        Category other = Category.GetCategory(_doc, def.CategoryId);
-                        problems.Add(L.F("è un abaco di «{0}», non di «{1}»", other != null ? other.Name : L.T("più categorie"), c.Name));
-                    }
-                }
-                catch { }
                 var fields = new List<ScheduleField>();
                 try { foreach (ScheduleFieldId id in def.GetFieldOrder()) fields.Add(def.GetField(id)); } catch { }
                 var matched = new HashSet<int>();
@@ -625,13 +631,73 @@ namespace ModelProof
                     var extra = fields.Where((f, k) => !matched.Contains(k)).Select(f => { try { return f.GetName(); } catch { return "?"; } }).ToList();
                     if (extra.Count > 0) problems.Add(L.F("campi in più: {0}", string.Join(", ", extra)));
                 }
-                Issue i = problems.Count == 0
-                    ? OkRow(rule, _info.FileName, _info.RoleText, L.T("Abaco"), name, string.Join(", ", fields.Select(f => { try { return f.GetName(); } catch { return "?"; } })))
-                    : ControlIssue(rule, error, L.T("Abaco"), name, string.Join("; ", problems));
+
+                string sh = shape[c.Id.Value];
+                if (common != null && sh != common)
+                    notes.Add(L.F("nome costruito diversamente dagli altri abachi del file (di solito «{0}»)", common));
+                foreach (var lk in linked)
+                {
+                    List<ViewSchedule> other;
+                    if (lk.Item2.TryGetValue(c.Id.Value, out other) && !other.Any(o => string.Equals(o.Name, vs.Name, StringComparison.Ordinal)))
+                        notes.Add(L.F("in {0} si chiama «{1}»", lk.Item1, other[0].Name));
+                }
+
+                Func<string> fieldList = () => string.Join(", ", fields.Select(f => { try { return f.GetName(); } catch { return "?"; } }));
+                Issue i;
+                if (problems.Count > 0) i = ControlIssue(rule, error, L.T("Abaco"), vs.Name, string.Join("; ", problems));
+                else if (notes.Count > 0) i = ControlIssue(rule, false, L.T("Abaco"), vs.Name, string.Join("; ", notes));
+                else i = OkRow(rule, _info.FileName, _info.RoleText, L.T("Abaco"), vs.Name, fieldList());
                 i.Category = c.Name;
                 i.ElementId = vs.Id.Value;
                 rr.Issues.Add(i);
+                if (problems.Count > 0 && notes.Count > 0)
+                {
+                    Issue n = ControlIssue(rule, false, L.T("Nome abaco"), vs.Name, string.Join("; ", notes));
+                    n.Category = c.Name;
+                    n.ElementId = vs.Id.Value;
+                    rr.Issues.Add(n);
+                }
             }
+        }
+
+        /// <summary>Abachi del documento il cui nome inizia con il prefisso, per categoria (gli abachi multicategoria no).</summary>
+        private static Dictionary<long, List<ViewSchedule>> PrefixedSchedules(Document doc, string prefix)
+        {
+            var map = new Dictionary<long, List<ViewSchedule>>();
+            foreach (ViewSchedule vs in new FilteredElementCollector(doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>())
+            {
+                try
+                {
+                    if (vs.IsTemplate || vs.IsTitleblockRevisionSchedule) continue;
+                    if (!vs.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    ElementId cat = vs.Definition.CategoryId;
+                    if (cat == null || cat == ElementId.InvalidElementId) continue;
+                    List<ViewSchedule> l;
+                    if (!map.TryGetValue(cat.Value, out l)) map[cat.Value] = l = new List<ViewSchedule>();
+                    l.Add(vs);
+                }
+                catch { }
+            }
+            foreach (var l in map.Values) l.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.Ordinal));
+            return map;
+        }
+
+        /// <summary>
+        /// Struttura del nome di un abaco: il nome della categoria (come lo mostra Revit o in inglese, senza badare a spazi
+        /// e maiuscole) diventa {categoria}, es. «IFC_Abaco{categoria}». Se il nome non contiene la categoria resta com'è.
+        /// </summary>
+        private string NameShape(string name, long categoryId, string prefix)
+        {
+            string local = "";
+            try { Category c = Category.GetCategory(_doc, new ElementId(categoryId)); if (c != null) local = c.Name; } catch { }
+            foreach (string cat in new[] { local, RevitUtil.EnglishName(categoryId) })
+            {
+                if (string.IsNullOrEmpty(cat)) continue;
+                string pattern = string.Join(@"[\s_]*", cat.Split(new[] { ' ', '_' }, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape));
+                Match m = Regex.Match(name, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                if (m.Success) return name.Substring(0, m.Index) + "{" + L.T("categoria") + "}" + name.Substring(m.Index + m.Length);
+            }
+            return name;
         }
 
         /// <summary>Il campo dell'abaco è quello indicato: per nome (come lo mostra Revit) o per parametro (Family, Type…).</summary>

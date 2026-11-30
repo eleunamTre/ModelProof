@@ -239,6 +239,18 @@ namespace ModelProof
         };
 
         /// <summary>Id numerici delle categorie Revit con quel nome inglese (vuoto se sconosciuta in questa versione).</summary>
+        /// <summary>Nome inglese della categoria (come nell'elenco del plugin), "" se non è tra quelle note.</summary>
+        public static string EnglishName(long categoryId)
+        {
+            foreach (var kv in EnglishCategories)
+                foreach (string ost in kv.Value.Split('|'))
+                {
+                    BuiltInCategory bic;
+                    if (Enum.TryParse(ost, out bic) && (long)bic == categoryId) return kv.Key;
+                }
+            return "";
+        }
+
         public static List<long> CategoryIds(string englishName)
         {
             var ids = new List<long>();

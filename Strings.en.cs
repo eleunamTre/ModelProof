@@ -358,9 +358,12 @@ namespace ModelProof
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
             d["manca il campo «{0}»"] = "field «{0}» is missing";
-            d["manca l'abaco «{0}» per la categoria {1}"] = "schedule «{0}» for category {1} is missing";
-            d["più categorie"] = "multiple categories";
-            d["è un abaco di «{0}», non di «{1}»"] = "it is a schedule of «{0}», not of «{1}»";
+            d["Nome abaco"] = "Schedule name";
+            d["categoria"] = "category";
+            d["in {0} si chiama «{1}»"] = "in {0} it is called «{1}»";
+            d["manca un abaco «{0}…» della categoria {1}"] = "no «{0}…» schedule of category {1}";
+            d["nome costruito diversamente dagli altri abachi del file (di solito «{0}»)"] = "name built differently from the other schedules in the file (usually «{0}»)";
+            d["più abachi per la stessa categoria: {0}"] = "several schedules for the same category: {0}";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";
