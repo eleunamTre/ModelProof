@@ -529,3 +529,6 @@ ModelProof – registro delle modifiche
    tra i muri si disegna sopra le viste 3D con DirectContext3D (Revit/OverlapPreview.cs, server registrato alla prima
    richiesta), con i muri trasparenti. È solo un disegno: non si salva, non si cancella, sparisce con «Togli riquadro
    di sezione», con il riquadro successivo o chiudendo Revit.
+
+79. Parte sovrapposta in giallo ombreggiata (vertici con normale, PositionNormalColored): prima il giallo era piatto e
+   un prisma alto quanto il muro sembrava una faccia unica.

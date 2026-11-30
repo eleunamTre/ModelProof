@@ -147,8 +147,8 @@ namespace ModelProof
                     if (_dirty) Rebuild();
                     if (_nT > 0)
                     {
-                        var vf = new VertexFormat(VertexFormatBits.PositionColored);
-                        var fx = new EffectInstance(VertexFormatBits.PositionColored);
+                        var vf = new VertexFormat(VertexFormatBits.PositionNormalColored);
+                        var fx = new EffectInstance(VertexFormatBits.PositionNormalColored);
                         DrawContext.FlushBuffer(_vbT, _nT * 3, _ibT, _nT * 3, vf, fx, PrimitiveType.TriangleList, 0, _nT);
                     }
                     if (_nL > 0)
@@ -172,10 +172,19 @@ namespace ModelProof
             var edge = new ColorWithTransparency(120, 80, 0, 0);
             if (_nT > 0)
             {
-                _vbT = new VertexBuffer(_nT * 3 * VertexPositionColored.GetSizeInFloats());
-                _vbT.Map(_nT * 3 * VertexPositionColored.GetSizeInFloats());
-                VertexStreamPositionColored vs = _vbT.GetVertexStreamPositionColored();
-                foreach (XYZ p in _tris) vs.AddVertex(new VertexPositionColored(p, yellow));
+                // con le normali Revit ombreggia le facce: il solido si legge in 3D (prima era un giallo piatto)
+                _vbT = new VertexBuffer(_nT * 3 * VertexPositionNormalColored.GetSizeInFloats());
+                _vbT.Map(_nT * 3 * VertexPositionNormalColored.GetSizeInFloats());
+                VertexStreamPositionNormalColored vs = _vbT.GetVertexStreamPositionNormalColored();
+                for (int i = 0; i < _nT; i++)
+                {
+                    XYZ a = _tris[3 * i], b = _tris[3 * i + 1], c = _tris[3 * i + 2];
+                    XYZ n = (b - a).CrossProduct(c - a);
+                    n = n.GetLength() > 1e-12 ? n.Normalize() : XYZ.BasisZ;
+                    vs.AddVertex(new VertexPositionNormalColored(a, n, yellow));
+                    vs.AddVertex(new VertexPositionNormalColored(b, n, yellow));
+                    vs.AddVertex(new VertexPositionNormalColored(c, n, yellow));
+                }
                 _vbT.Unmap();
                 _ibT = new IndexBuffer(_nT * IndexTriangle.GetSizeInShortInts());
                 _ibT.Map(_nT * IndexTriangle.GetSizeInShortInts());
