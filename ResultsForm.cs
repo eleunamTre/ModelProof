@@ -160,8 +160,8 @@ namespace ModelProof
             copyCell.Click += (s, e) => CopyColumn(_clickColumn);
             var copyRows = new ToolStripMenuItem(L.T("Copia righe"));
             copyRows.Click += (s, e) => CopyIssueRows();
-            var copyIds = new ToolStripMenuItem(L.T("Copia ID"));
-            copyIds.Click += (s, e) => CopyColumn(2);
+            var copyIds = new ToolStripMenuItem(L.T("Copia ID (per «Seleziona per ID» di Revit)"));
+            copyIds.Click += (s, e) => CopyIds();
             var zoomItem = new ToolStripMenuItem(L.T("Inquadra"));
             zoomItem.Click += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
             issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyRows, copyIds, new ToolStripSeparator(), zoomItem });
@@ -369,6 +369,16 @@ namespace ModelProof
                 .Select(it => column >= 0 && column < it.SubItems.Count ? it.SubItems[column].Text : "")
                 .Where(v => v.Length > 0).ToList();
             SetClipboard(string.Join(Environment.NewLine, values));
+        }
+
+        /// <summary>
+        /// ID degli elementi delle righe selezionate, senza doppioni e separati da virgola: si incollano così come sono in
+        /// Gestisci → ID di selezione → Seleziona per ID.
+        /// </summary>
+        private void CopyIds()
+        {
+            var ids = SelectedIssues().Where(i => i.ElementId >= 0).Select(i => i.ElementId).Distinct().ToList();
+            SetClipboard(string.Join(", ", ids));
         }
 
         /// <summary>Righe selezionate con tutte le colonne, separate da tabulazioni (si incollano in Excel).</summary>

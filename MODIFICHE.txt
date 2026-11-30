@@ -320,3 +320,6 @@ ModelProof – registro delle modifiche
 47. Finestra dei risultati, ordinamento su più colonne: clic su un'intestazione = solo quella colonna (secondo clic
    inverte); Maiusc+clic (o Ctrl+clic) aggiunge la colonna come criterio successivo, o ne inverte l'ordine se c'è già.
    Le intestazioni mostrano ▲/▼ con il numero del criterio. Se la Gravità non è tra i criteri resta il primo.
+
+48. Finestra dei risultati: «Copia ID» (clic destro) copia gli ID delle righe selezionate senza doppioni, separati da
+   virgola, pronti da incollare in Revit in «Seleziona per ID».
