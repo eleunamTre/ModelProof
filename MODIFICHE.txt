@@ -384,3 +384,6 @@ ModelProof – registro delle modifiche
    se mancano i campi; avvisi per più abachi della stessa categoria, per nomi costruiti diversamente dalla maggior parte
    degli abachi del file (la categoria, nella lingua di Revit o in inglese, diventa {categoria}) e per la stessa
    categoria con un nome diverso nei modelli collegati.
+   Nomi delle categorie in altre lingue: con «elenco», «colonna_categoria» (nome inglese) e «colonna_nomi» la regola
+   legge dall'elenco altri nomi di ogni categoria (es. italiano, più nomi separati da «;» o «/») e li usa, insieme a
+   quello di Revit e a quello inglese, per riconoscere la categoria nel nome degli abachi.

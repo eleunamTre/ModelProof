@@ -575,6 +575,24 @@ namespace ModelProof
 
             Dictionary<long, List<ViewSchedule>> mine = PrefixedSchedules(_doc, prefix);
 
+            // altri nomi delle categorie (es. in italiano) dall'elenco della regola: colonna del nome inglese e colonna
+            // dei nomi in altre lingue (più nomi separati da «;» o «/»)
+            _otherNames = new Dictionary<long, List<string>>();
+            CodeList names;
+            if (rule.ListName.Length > 0 && _cfg.Lists.TryGetValue(rule.ListName, out names))
+            {
+                int cEn = Column(rule, "colonna_categoria", 2), cOther = Column(rule, "colonna_nomi", 0);
+                if (cOther > 0)
+                    foreach (ConfigRow r in names.Rows)
+                        foreach (long id in RevitUtil.CategoryIds(r.Cell(cEn - 1).Trim()))
+                        {
+                            List<string> l;
+                            if (!_otherNames.TryGetValue(id, out l)) _otherNames[id] = l = new List<string>();
+                            foreach (string n in r.Cell(cOther - 1).Split(new[] { ';', '/' }, StringSplitOptions.RemoveEmptyEntries))
+                                if (n.Trim().Length > 0 && !l.Contains(n.Trim())) l.Add(n.Trim());
+                        }
+            }
+
             var cats = new Dictionary<long, Category>();
             foreach (Element e in _instances)
             {
@@ -683,14 +701,20 @@ namespace ModelProof
         }
 
         /// <summary>
-        /// Struttura del nome di un abaco: il nome della categoria (come lo mostra Revit o in inglese, senza badare a spazi
-        /// e maiuscole) diventa {categoria}, es. «IFC_Abaco{categoria}». Se il nome non contiene la categoria resta com'è.
+        /// Struttura del nome di un abaco: il nome della categoria (come lo mostra Revit, in inglese o come nella colonna
+        /// «colonna_nomi» dell'elenco della regola, senza badare a spazi e maiuscole) diventa {categoria}, es. «IFC_Abaco{categoria}». Se il nome non contiene la categoria resta com'è.
         /// </summary>
+        private Dictionary<long, List<string>> _otherNames = new Dictionary<long, List<string>>();
+
         private string NameShape(string name, long categoryId, string prefix)
         {
             string local = "";
             try { Category c = Category.GetCategory(_doc, new ElementId(categoryId)); if (c != null) local = c.Name; } catch { }
-            foreach (string cat in new[] { local, RevitUtil.EnglishName(categoryId) })
+            var candidates = new List<string> { local, RevitUtil.EnglishName(categoryId) };
+            List<string> more;
+            if (_otherNames.TryGetValue(categoryId, out more)) candidates.AddRange(more);
+            // prima i nomi più lunghi (es. «Pilastri strutturali» prima di «Pilastri»)
+            foreach (string cat in candidates.Where(x => !string.IsNullOrEmpty(x)).Distinct().OrderByDescending(x => x.Length))
             {
                 if (string.IsNullOrEmpty(cat)) continue;
                 string pattern = string.Join(@"[\s_]*", cat.Split(new[] { ' ', '_' }, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape));
