@@ -121,11 +121,12 @@ namespace ModelProof
                             // così un muro con offset di base negativo (es. -25 cm fino al grezzo) o un elemento che
                             // appoggia sul solaio sotto resta del suo piano
                             // solai, travi, fondazioni e bordi di solaio hanno il livello in cima e il corpo sotto: per loro
-                            // si guarda 50 cm sotto la faccia superiore
+                            // conta la quota della faccia superiore
                             double h = bb.Max.Z - bb.Min.Z;
                             double probe = Math.Min(0.5 / 0.3048, h / 2.0);
                             bool hangs = HangingBelow.Contains(e.Category.Id.Value);
-                            int band = Band(bandStart, hangs ? bb.Max.Z - probe : bb.Min.Z + probe);
+                            // per questi la faccia superiore che arriva al livello (fino a 5 cm sotto) conta come quel piano
+                            int band = hangs ? Band(bandStart, bb.Max.Z + 0.05 / 0.3048) : Band(bandStart, bb.Min.Z + probe);
                             bool outside = band != li && band >= 0;
                             rows[li].Count++;
                             if (outside)
