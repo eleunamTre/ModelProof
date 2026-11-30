@@ -163,7 +163,16 @@ namespace ModelProof
             var common = new List<Solid>();
             foreach (ElementId x in main)
                 foreach (ElementId y in others)
-                    common.AddRange(GeometryChecks.Intersection(doc.GetElement(x), doc.GetElement(y)));
+                {
+                    List<Solid> part = GeometryChecks.Intersection(doc.GetElement(x), doc.GetElement(y));
+                    common.AddRange(part);
+                    // diagnostica: quanto è grande la parte in comune e a che quote (per capire cosa si colora)
+                    BoundingBoxXYZ pb = SolidsBox(part);
+                    Log.Write("Riquadro di sezione", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "#{0} con #{1}: {2} solidi in comune, {3:0.00} dm³{4}", x.Value, y.Value, part.Count, part.Sum(q => q.Volume) * 28.3168,
+                        pb == null ? "" : string.Format(System.Globalization.CultureInfo.InvariantCulture, ", ingombro {0:0} x {1:0} x {2:0} cm, quota {3:0.00}–{4:0.00} m",
+                            (pb.Max.X - pb.Min.X) * 30.48, (pb.Max.Y - pb.Min.Y) * 30.48, (pb.Max.Z - pb.Min.Z) * 30.48, pb.Min.Z * 0.3048, pb.Max.Z * 0.3048)));
+                }
             BoundingBoxXYZ cb = SolidsBox(common);
             // parte in comune disegnata in giallo sopra la vista (DirectContext3D): nessun elemento nel modello
             if (common.Count > 0) OverlapPreview.Show(doc, common); else OverlapPreview.Clear();
