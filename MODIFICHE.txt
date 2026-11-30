@@ -343,3 +343,5 @@ ModelProof – registro delle modifiche
    Excel/CSV (automatica = come Revit, italiano, inglese; salvata in settings.json) e dettaglio del registro. I
    pulsanti della barra cambiano al prossimo avvio di Revit. I tipi di dato dei parametri condivisi si scrivono nella
    lingua del plugin (Testo/Text, Lunghezza/Length…) sia per il parametro sia per l'elenco, non più nella lingua di Revit.
+   Precisazione: quando il plugin parla la lingua di Revit (es. «Automatica») i tipi di dato sono i nomi ufficiali di
+   Revit (LabelUtils), sia per il parametro sia per il tipo dell'elenco (Testo nell'elenco → Text con Revit in inglese).

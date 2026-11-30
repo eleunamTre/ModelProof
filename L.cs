@@ -15,6 +15,9 @@ namespace ModelProof
 
         private static bool _revitEnglish;
 
+        /// <summary>true se il plugin parla la stessa lingua di Revit (allora i nomi di Revit si usano così come sono).</summary>
+        public static bool SameAsRevit { get { return English == _revitEnglish; } }
+
         public static void Init(Autodesk.Revit.ApplicationServices.LanguageType lang)
         {
             _revitEnglish = lang != Autodesk.Revit.ApplicationServices.LanguageType.Italian;

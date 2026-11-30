@@ -344,9 +344,14 @@ namespace ModelProof
             }
         }
 
-        /// <summary>Nome del tipo di dato nella lingua del plugin (come nell'elenco: Testo, Lunghezza…); se no quello di Revit.</summary>
+        /// <summary>
+        /// Nome del tipo di dato: quello ufficiale di Revit (Text, Length… o Testo, Lunghezza…) quando il plugin parla la
+        /// lingua di Revit; se no la traduzione del plugin degli stessi nomi.
+        /// </summary>
         private static string SpecLabel(ForgeTypeId id)
         {
+            if (L.SameAsRevit)
+                try { string official = LabelUtils.GetLabelForSpec(id); if (!string.IsNullOrEmpty(official)) return official; } catch { }
             var known = new[]
             {
                 Tuple.Create(SpecTypeId.String.Text, "Testo"), Tuple.Create(SpecTypeId.Length, "Lunghezza"),
