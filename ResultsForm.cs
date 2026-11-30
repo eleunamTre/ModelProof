@@ -34,8 +34,9 @@ namespace ModelProof
         private bool _shown;
         private bool _splitSet;
         private bool _filling;
-        private int _sortColumn = -1;          // colonna delle anomalie su cui si ordina (-1 = ordine della verifica)
-        private bool _sortAscending = true;
+        // ordinamento delle anomalie: colonne in ordine di importanza (colonna, crescente); vuoto = priorità e poi
+        // l'ordine della verifica. Clic su un'intestazione: solo quella colonna; Maiusc+clic: aggiunge la colonna
+        private readonly List<KeyValuePair<int, bool>> _sort = new List<KeyValuePair<int, bool>>();
         private string[] _issueHeaders;
         private int _clickColumn = 6;   // colonna dell'ultimo clic sulle righe (di base «Valore»): la copia la usa
 
@@ -117,11 +118,26 @@ namespace ModelProof
             _issueHeaders = _issues.Columns.Cast<ColumnHeader>().Select(h => h.Text).ToArray();
             _issues.ColumnClick += (s, e) =>
             {
-                // clic sull'intestazione: ordina per quella colonna; secondo clic: ordine inverso
-                if (_sortColumn == e.Column) _sortAscending = !_sortAscending;
-                else { _sortColumn = e.Column; _sortAscending = true; }
+                // clic: ordina solo per quella colonna (secondo clic: ordine inverso); Maiusc o Ctrl + clic: la aggiunge
+                // come criterio successivo (se c'è già, ne inverte l'ordine)
+                bool add = (Control.ModifierKeys & (Keys.Shift | Keys.Control)) != 0;
+                int at = _sort.FindIndex(k => k.Key == e.Column);
+                if (add)
+                {
+                    if (at >= 0) _sort[at] = new KeyValuePair<int, bool>(e.Column, !_sort[at].Value);
+                    else _sort.Add(new KeyValuePair<int, bool>(e.Column, true));
+                }
+                else
+                {
+                    bool asc = !(_sort.Count == 1 && at == 0 && _sort[0].Value);
+                    _sort.Clear();
+                    _sort.Add(new KeyValuePair<int, bool>(e.Column, asc));
+                }
                 for (int c = 0; c < _issues.Columns.Count; c++)
-                    _issues.Columns[c].Text = _issueHeaders[c] + (c == _sortColumn ? (_sortAscending ? " ▲" : " ▼") : "");
+                {
+                    int k = _sort.FindIndex(x => x.Key == c);
+                    _issues.Columns[c].Text = _issueHeaders[c] + (k < 0 ? "" : (_sort[k].Value ? " ▲" : " ▼") + (_sort.Count > 1 ? (k + 1).ToString() : ""));
+                }
                 FillIssues();
             };
             _issues.DoubleClick += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
@@ -304,19 +320,32 @@ namespace ModelProof
             IEnumerable<RuleResult> source = selected.Count > 0 ? selected : _run.Results;
             IEnumerable<Issue> all = source.SelectMany(r => r.Issues);
             if (_onlyErrors.Checked) all = all.Where(i => i.Error);
-            // prima la priorità (errori, non in elenco, avvisi, OK), poi la colonna scelta; OrderBy è stabile: a parità
-            // resta l'ordine della verifica
-            IOrderedEnumerable<Issue> ordered = all.OrderBy(i => i.Priority);
-            if (_sortColumn == 2)
-                ordered = _sortAscending ? ordered.ThenBy(i => i.ElementId) : ordered.ThenByDescending(i => i.ElementId);
-            else if (_sortColumn > 0)
-            {
-                Func<Issue, string> key = SortKey(_sortColumn);
-                ordered = _sortAscending ? ordered.ThenBy(key, StringComparer.CurrentCultureIgnoreCase) : ordered.ThenByDescending(key, StringComparer.CurrentCultureIgnoreCase);
-            }
-            else if (_sortColumn == 0 && !_sortAscending)
-                ordered = all.OrderByDescending(i => i.Priority);
+            // criteri scelti nell'ordine; se la gravità non è tra questi viene prima di tutti (errori, non in elenco,
+            // avvisi, OK). OrderBy è stabile: a parità resta l'ordine della verifica
+            var keys = new List<KeyValuePair<int, bool>>(_sort);
+            if (!keys.Any(k => k.Key == 0)) keys.Insert(0, new KeyValuePair<int, bool>(0, true));
+            IOrderedEnumerable<Issue> ordered = null;
+            foreach (var k in keys)
+                ordered = Then(ordered, all, k.Key, k.Value);
             return ordered.ToList();
+        }
+
+        private static IOrderedEnumerable<Issue> Then(IOrderedEnumerable<Issue> sofar, IEnumerable<Issue> all, int column, bool asc)
+        {
+            if (column == 0)
+            {
+                Func<Issue, int> k = i => i.Priority;
+                return sofar == null ? (asc ? all.OrderBy(k) : all.OrderByDescending(k)) : (asc ? sofar.ThenBy(k) : sofar.ThenByDescending(k));
+            }
+            if (column == 2)
+            {
+                Func<Issue, long> k = i => i.ElementId;
+                return sofar == null ? (asc ? all.OrderBy(k) : all.OrderByDescending(k)) : (asc ? sofar.ThenBy(k) : sofar.ThenByDescending(k));
+            }
+            Func<Issue, string> key = SortKey(column);
+            StringComparer cmp = StringComparer.CurrentCultureIgnoreCase;
+            return sofar == null ? (asc ? all.OrderBy(key, cmp) : all.OrderByDescending(key, cmp))
+                                 : (asc ? sofar.ThenBy(key, cmp) : sofar.ThenByDescending(key, cmp));
         }
 
         private static Func<Issue, string> SortKey(int column)
@@ -411,7 +440,7 @@ namespace ModelProof
             _filling = false;
             _count.Text = list.Count > MaxRows
                 ? L.F("{0} anomalie, mostrate le prime {1} (tutte nell'Excel). Doppio clic: inquadra.", list.Count, MaxRows)
-                : L.F("{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte.", list.Count);
+                : L.F("{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte; Maiusc+clic su un'intestazione: ordina anche per quella colonna.", list.Count);
         }
 
         // ------------------------------------------------------------------ esportazione

@@ -371,7 +371,7 @@ namespace ModelProof
             d["{0}  –  {1} anomalie"] = "{0}  –  {1} issues";
             d["{0}  –  {1} errori, {2} avvisi"] = "{0}  –  {1} errors, {2} warnings";
             d["{0} anomalie, mostrate le prime {1} (tutte nell'Excel). Doppio clic: inquadra."] = "{0} issues, first {1} shown (all in the Excel file). Double click: zoom to.";
-            d["{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte."] = "{0} issues. Double click: zoom to; Ctrl+A: all.";
+            d["{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte; Maiusc+clic su un'intestazione: ordina anche per quella colonna."] = "{0} issues. Double click: zoom to; Ctrl+A: all; Shift+click on a header: also sort by that column.";
         }
     }
 }

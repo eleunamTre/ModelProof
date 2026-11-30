@@ -316,3 +316,7 @@ ModelProof – registro delle modifiche
 46. Coerenza con il locale («locale.…»): per gli elementi sottili che separano due ambienti (pannelli di facciata,
    porte, finestre, ringhiere, muri) si cercano i locali anche appena oltre i due lati (direzione della faccia, del
    muro ospite o lato corto dell'ingombro), in tutte le fasi con locali; basta che uno dei locali concordi.
+
+47. Finestra dei risultati, ordinamento su più colonne: clic su un'intestazione = solo quella colonna (secondo clic
+   inverte); Maiusc+clic (o Ctrl+clic) aggiunge la colonna come criterio successivo, o ne inverte l'ordine se c'è già.
+   Le intestazioni mostrano ▲/▼ con il numero del criterio. Se la Gravità non è tra i criteri resta il primo.
