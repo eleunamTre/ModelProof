@@ -312,3 +312,7 @@ ModelProof – registro delle modifiche
 
 45. La parte «funzione» dei nomi si chiama fn (come nella documentazione ufficiale) anche nei valori di base del
    codice: «parte_funzione» = fn e «raggruppa» = CAT fn quando la regola non li indica.
+
+46. Coerenza con il locale («locale.…»): per gli elementi sottili che separano due ambienti (pannelli di facciata,
+   porte, finestre, ringhiere, muri) si cercano i locali anche appena oltre i due lati (direzione della faccia, del
+   muro ospite o lato corto dell'ingombro), in tutte le fasi con locali; basta che uno dei locali concordi.

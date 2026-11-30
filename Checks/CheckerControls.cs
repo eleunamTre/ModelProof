@@ -849,39 +849,96 @@ namespace ModelProof
         private readonly Dictionary<long, List<Room>> _roomCache = new Dictionary<long, List<Room>>();
 
         /// <summary>
-        /// Locali che contengono l'elemento: per porte e finestre i locali dai due lati, per le altre famiglie il loro
-        /// locale, per gli altri elementi il locale al centro dell'ingombro (o appena sopra/sotto). Vuoto se nessuno.
+        /// Locali dell'elemento: quelli che Revit associa alle famiglie (Room, ToRoom, FromRoom) più, per gli elementi
+        /// sottili che separano due ambienti (pannelli di facciata, porte, finestre, ringhiere, muri), quelli appena oltre
+        /// i due lati, in tutte le fasi; se nessuno, il locale al centro dell'ingombro (o appena sopra/sotto).
         /// </summary>
         private List<Room> RoomsOf(Element e)
         {
             List<Room> list;
             if (_roomCache.TryGetValue(e.Id.Value, out list)) return list;
             list = new List<Room>();
+            Action<Room> add = r => { if (r != null && !list.Any(x => x.Id == r.Id)) list.Add(r); };
             try
             {
                 var fi = e as FamilyInstance;
                 if (fi != null)
+                    foreach (Room r in new[] { fi.Room, fi.ToRoom, fi.FromRoom }) add(r);
+
+                // elementi tra due ambienti (pannelli di facciata, porte, finestre, ringhiere, muri…): si cercano i
+                // locali anche appena oltre i due lati, in tutte le fasi con locali
+                BoundingBoxXYZ bb = e.get_BoundingBox(null);
+                if (bb != null)
                 {
-                    foreach (Room r in new[] { fi.Room, fi.ToRoom, fi.FromRoom })
-                        if (r != null && !list.Any(x => x.Id == r.Id)) list.Add(r);
-                }
-                if (list.Count == 0)
-                {
-                    BoundingBoxXYZ bb = e.get_BoundingBox(null);
-                    if (bb != null)
+                    XYZ c = (bb.Min + bb.Max) / 2.0;
+                    XYZ dir = SideDirection(e, bb);
+                    if (dir != null)
                     {
-                        XYZ c = (bb.Min + bb.Max) / 2.0;
+                        // metà ingombro lungo la direzione dei lati, più 30 cm
+                        double half = (Math.Abs(dir.X) * (bb.Max.X - bb.Min.X) + Math.Abs(dir.Y) * (bb.Max.Y - bb.Min.Y)) / 2.0;
+                        double off = half + 1.0;
+                        double h = bb.Max.Z - bb.Min.Z;
+                        double[] zs = { bb.Min.Z + Math.Min(1.0, h / 2.0), c.Z };
+                        List<Phase> phases = RoomPhases();
+                        foreach (int sign in new[] { 1, -1 })
+                            foreach (double z in zs)
+                            {
+                                XYZ pt = new XYZ(c.X + sign * dir.X * off, c.Y + sign * dir.Y * off, z);
+                                if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
+                                else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                            }
+                    }
+                    if (list.Count == 0)
                         foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
                         {
                             Room r = _doc.GetRoomAtPoint(new XYZ(c.X, c.Y, z));
-                            if (r != null) { list.Add(r); break; }
+                            if (r != null) { add(r); break; }
                         }
-                    }
                 }
             }
             catch { }
             _roomCache[e.Id.Value] = list;
             return list;
+        }
+
+        /// <summary>
+        /// Direzione orizzontale verso i due lati di un elemento: orientamento della faccia (istanze), del muro che lo
+        /// ospita o del muro stesso; se no il lato corto dell'ingombro, se l'elemento è sottile (sotto 60 cm). Null se
+        /// l'elemento non ha due lati riconoscibili (es. arredi).
+        /// </summary>
+        private static XYZ SideDirection(Element e, BoundingBoxXYZ bb)
+        {
+            try
+            {
+                XYZ d = null;
+                var fi = e as FamilyInstance;
+                if (fi != null)
+                {
+                    try { d = fi.FacingOrientation; } catch { }
+                    if ((d == null || Flat(d) == null) && fi.Host is Wall) d = ((Wall)fi.Host).Orientation;
+                }
+                var w = e as Wall;
+                if (w != null) d = w.Orientation;
+                if (d != null && Flat(d) != null)
+                {
+                    // solo elementi sottili lungo quella direzione (una porta sì, un armadio largo no)
+                    XYZ f = Flat(d);
+                    double depth = Math.Abs(f.X) * (bb.Max.X - bb.Min.X) + Math.Abs(f.Y) * (bb.Max.Y - bb.Min.Y);
+                    if (w != null || depth < 2.0) return f;
+                }
+                double dx = bb.Max.X - bb.Min.X, dy = bb.Max.Y - bb.Min.Y;
+                if (Math.Min(dx, dy) < 2.0 && Math.Max(dx, dy) > 2.0 * Math.Min(dx, dy))
+                    return dx < dy ? XYZ.BasisX : XYZ.BasisY;
+            }
+            catch { }
+            return null;
+        }
+
+        private static XYZ Flat(XYZ v)
+        {
+            if (v == null) return null;
+            var f = new XYZ(v.X, v.Y, 0);
+            return f.GetLength() < 1e-6 ? null : f.Normalize();
         }
 
         private Phase LastPhase()
