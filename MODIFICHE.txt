@@ -447,3 +447,6 @@ ModelProof – registro delle modifiche
    Geometria».
    Contatto muri: i raggi considerano come appoggio anche altri muri (muro sopra muro, parapetti) e travi, escluso il
    muro da cui partono; prima un muro appoggiato su un altro risultava staccato fino al solaio sotto.
+   Contatto muri: «Base is Attached» / «Top is Attached» = a contatto da quel lato; se dal basso risulta un distacco, un
+   secondo raggio dalla sommità verso il basso contro i soli tetti: una falda inclinata che passa dentro l'altezza del
+   muro (o appena sotto la base) vale come appoggio (muri su tetti inclinati).

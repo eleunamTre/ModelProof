@@ -42,6 +42,8 @@ namespace ModelProof
             var cats = new List<BuiltInCategory> { BuiltInCategory.OST_Floors, BuiltInCategory.OST_Roofs, BuiltInCategory.OST_Ceilings,
                 BuiltInCategory.OST_StructuralFoundation, BuiltInCategory.OST_Walls, BuiltInCategory.OST_StructuralFraming };
             var ri = new ReferenceIntersector(new ElementMulticategoryFilter(cats), FindReferenceTarget.Face, view) { FindReferencesInRevitLinks = false };
+            // solo tetti: per i muri che poggiano su una falda inclinata (la falda passa dentro l'altezza del muro)
+            var roofs = new ReferenceIntersector(new ElementCategoryFilter(BuiltInCategory.OST_Roofs), FindReferenceTarget.Face, view) { FindReferencesInRevitLinks = false };
 
             foreach (Wall w in Primary<Wall>(doc))
             {
@@ -56,18 +58,28 @@ namespace ModelProof
                     double shift = CenterShift(w);
                     double gapBelow = 0, gapAbove = 0;
                     bool anyBelow = false, anyAbove = false;
+                    // base o sommità agganciate (a tetto, solaio…): a contatto per definizione
+                    bool baseAttached = false, topAttached = false;
+                    try { Parameter pa = w.get_Parameter(BuiltInParameter.WALL_BOTTOM_IS_ATTACHED); baseAttached = pa != null && pa.AsInteger() == 1; } catch { }
+                    try { Parameter pa = w.get_Parameter(BuiltInParameter.WALL_TOP_IS_ATTACHED); topAttached = pa != null && pa.AsInteger() == 1; } catch { }
                     foreach (double u in new[] { 0.2, 0.5, 0.8 })
                     {
                         XYZ p = lc.Curve.Evaluate(u, true);
                         var c = new XYZ(p.X + w.Orientation.X * shift, p.Y + w.Orientation.Y * shift, 0);
-                        ReferenceWithContext down = NearestOther(ri, new XYZ(c.X, c.Y, baseZ + 0.5 / 0.3048), new XYZ(0, 0, -1), w.Id);
+                        ReferenceWithContext down = baseAttached ? null : NearestOther(ri, new XYZ(c.X, c.Y, baseZ + 0.5 / 0.3048), new XYZ(0, 0, -1), w.Id);
                         if (down != null && down.Proximity < 3.0 / 0.3048)
                         {
                             anyBelow = true;
                             double z = down.GetReference().GlobalPoint.Z;
+                            if (baseZ - z > tol)
+                            {
+                                // una falda inclinata che passa dentro l'altezza del muro in questo punto: appoggiato
+                                ReferenceWithContext roof = NearestOther(roofs, new XYZ(c.X, c.Y, topZ - 0.05 / 0.3048), new XYZ(0, 0, -1), w.Id);
+                                if (roof != null && roof.GetReference().GlobalPoint.Z >= baseZ - tol) z = baseZ;
+                            }
                             if (baseZ - z > gapBelow) gapBelow = baseZ - z;
                         }
-                        ReferenceWithContext up = NearestOther(ri, new XYZ(c.X, c.Y, topZ - 0.5 / 0.3048), XYZ.BasisZ, w.Id);
+                        ReferenceWithContext up = topAttached ? null : NearestOther(ri, new XYZ(c.X, c.Y, topZ - 0.5 / 0.3048), XYZ.BasisZ, w.Id);
                         if (up != null && up.Proximity < 3.0 / 0.3048)
                         {
                             anyAbove = true;
