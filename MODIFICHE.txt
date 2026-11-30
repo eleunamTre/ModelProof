@@ -369,3 +369,8 @@ ModelProof – registro delle modifiche
    resta aperto).
    Pulsante «Ultima analisi livelli» (pannello Strumenti, accanto a «Colora per livello»): riapre l'ultima analisi del
    progetto attivo con le esclusioni, come «Ultimi risultati» per la verifica.
+
+57. Selezione da Revit verso il plugin: cambiando la selezione in Revit (evento SelectionChanged, Revit 2023+), la
+   finestra dei risultati e l'elenco degli elementi fuori fascia di «Colora per livello», se aperti sullo stesso
+   progetto, selezionano le righe degli stessi elementi e portano in vista la prima. La selezione fatta dalle finestre
+   stesse si ignora (niente rimbalzi).

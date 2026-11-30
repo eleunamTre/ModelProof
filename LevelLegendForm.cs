@@ -271,7 +271,34 @@ namespace ModelProof
         {
             var ids = _items.SelectedItems.Cast<ListViewItem>().Select(i => ((LevelWrongItem)i.Tag).Id).ToList();
             if (ids.Count == 0 || _docKey.Length == 0) return;
+            _lastSent = new HashSet<long>(ids);
             ShowElementHandler.Request(_docKey, ids, mode);
+        }
+
+        private HashSet<long> _lastSent = new HashSet<long>();
+
+        /// <summary>
+        /// Selezione cambiata in Revit: si selezionano le righe degli stessi elementi (se sono nell'elenco mostrato) e si
+        /// porta in vista la prima. Si ignora la selezione fatta da questa finestra.
+        /// </summary>
+        public static void SyncFromRevit(string documentKey, ICollection<long> ids)
+        {
+            LevelLegendForm f = _instance;
+            if (f == null || f.IsDisposed || !f.Visible || ids == null || ids.Count == 0) return;
+            if (!string.Equals(f._docKey, documentKey, StringComparison.OrdinalIgnoreCase)) return;
+            if (f._lastSent.SetEquals(ids)) return;
+            var set = new HashSet<long>(ids);
+            var hits = f._items.Items.Cast<ListViewItem>().Where(it => set.Contains(((LevelWrongItem)it.Tag).Id)).ToList();
+            if (hits.Count == 0) return;
+            f._filling = true;
+            try
+            {
+                f._items.SelectedItems.Clear();
+                foreach (ListViewItem it in hits) it.Selected = true;
+                hits[0].Focused = true;
+                hits[0].EnsureVisible();
+            }
+            finally { f._filling = false; }
         }
 
         private void UpdateStatus()

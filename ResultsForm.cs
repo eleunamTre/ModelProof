@@ -420,7 +420,38 @@ namespace ModelProof
         private void Send(List<Issue> issues, ShowMode mode)
         {
             if (_run == null || issues.Count == 0) return;
+            _lastSent = new HashSet<long>(issues.Select(i => i.ShowId).Where(id => id >= 0));
             ShowElementHandler.Request(_run.DocumentKey, issues.Select(i => i.ShowId), mode);
+        }
+
+        private HashSet<long> _lastSent = new HashSet<long>();
+
+        /// <summary>
+        /// Selezione cambiata in Revit: si selezionano le righe degli stessi elementi (per ID dell'elemento o di quello
+        /// mostrato) e si porta in vista la prima. Si ignora la selezione fatta da questa finestra.
+        /// </summary>
+        public static void SyncFromRevit(string documentKey, ICollection<long> ids)
+        {
+            ResultsForm f = _instance;
+            if (f == null || f.IsDisposed || !f.Visible || f._run == null || ids == null || ids.Count == 0) return;
+            if (!string.Equals(f._run.DocumentKey, documentKey, StringComparison.OrdinalIgnoreCase)) return;
+            if (f._lastSent.SetEquals(ids)) return;
+            var set = new HashSet<long>(ids);
+            var hits = f._issues.Items.Cast<ListViewItem>().Where(it =>
+            {
+                var i = (Issue)it.Tag;
+                return set.Contains(i.ElementId) || set.Contains(i.ShowId);
+            }).ToList();
+            if (hits.Count == 0) return;
+            f._filling = true;
+            try
+            {
+                f._issues.SelectedItems.Clear();
+                foreach (ListViewItem it in hits) it.Selected = true;
+                hits[0].Focused = true;
+                hits[0].EnsureVisible();
+            }
+            finally { f._filling = false; }
         }
 
         private void FillIssues()

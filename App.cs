@@ -14,6 +14,9 @@ namespace ModelProof
             try
             {
                 BuildRibbon(application);
+                // selezione in Revit → righe corrispondenti nelle finestre del plugin aperte
+                try { application.SelectionChanged += RevitSelectionSync.OnSelectionChanged; }
+                catch (Exception ex) { Log.Error("Avvio", ex); }
                 Log.Write("Avvio", string.Format("ModelProof {0} caricato in Revit {1}",
                     Assembly.GetExecutingAssembly().GetName().Version, application.ControlledApplication.VersionNumber));
             }
