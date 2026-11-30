@@ -409,3 +409,8 @@ ModelProof – registro delle modifiche
    superiore al livello non risulta più al piano terra.
    Tetti: conta la quota di imposta (livello + offset di base, ROOF_LEVEL_OFFSET_PARAM o ROOF_CONSTRAINT_OFFSET_PARAM),
    non il punto più basso (sotto l'imposta per spessore e sporti) né il colmo.
+
+61. «Colora per livello», muri: il piano si misura dalla base dei parametri (vincolo di base + offset di base), non
+   dalla geometria. Se il muro ha il profilo modificato (Edit Profile) e la geometria arriva a un altro piano, è un
+   avviso «profilo modificato» (arancione nella modalità «solo fuori fascia», colonna Avvisi nella legenda, colonna
+   Motivo nell'elenco), non un errore.

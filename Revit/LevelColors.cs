@@ -103,6 +103,8 @@ namespace ModelProof
                     var wrong = new OverrideGraphicSettings();
                     var grey = new OverrideGraphicSettings();
                     Paint(wrong, solid, new RColor(230, 40, 40));
+                    var warn = new OverrideGraphicSettings();
+                    Paint(warn, solid, new RColor(245, 160, 40));
                     Paint(grey, solid, new RColor(215, 215, 215));
                     grey.SetSurfaceTransparency(60);
 
@@ -132,8 +134,31 @@ namespace ModelProof
                             double roofBase;
                             if (e.Category.Id.Value == (long)BuiltInCategory.OST_Roofs && RoofBase(e, lv, out roofBase))
                                 band = Band(bandStart, roofBase + 0.05 / 0.3048);
+                            // muri: conta la base dei parametri (livello di base + offset); se la geometria scende o sale a
+                            // un altro piano per un profilo modificato, è solo un avviso
+                            bool profile = false;
+                            var wall = e as Wall;
+                            if (wall != null)
+                            {
+                                int geomBand = band;
+                                double wallBase;
+                                if (WallBase(wall, lv, out wallBase)) band = Band(bandStart, wallBase + 0.05 / 0.3048);
+                                bool edited = false;
+                                try { edited = wall.SketchId != null && wall.SketchId != ElementId.InvalidElementId; } catch { }
+                                profile = edited && geomBand >= 0 && geomBand != band && band == li;
+                            }
                             bool outside = band != li && band >= 0;
                             rows[li].Count++;
+                            if (profile)
+                            {
+                                rows[li].Warnings++;
+                                rows[li].WrongItems.Add(new LevelWrongItem
+                                {
+                                    Id = e.Id.Value, Category = e.Category.Name ?? "", FamilyType = FamilyTypeOf(doc, e), Level = lv.Name,
+                                    Storey = rows.Count > Band(bandStart, bb.Min.Z + probe) && Band(bandStart, bb.Min.Z + probe) >= 0 ? rows[Band(bandStart, bb.Min.Z + probe)].Name : "",
+                                    Reason = L.T("profilo modificato: la geometria arriva a un altro piano")
+                                });
+                            }
                             if (outside)
                             {
                                 rows[li].Wrong++;
@@ -148,12 +173,13 @@ namespace ModelProof
                                 rows[li].WrongItems.Add(new LevelWrongItem
                                 {
                                     Id = e.Id.Value, Category = e.Category.Name ?? "", FamilyType = ft,
-                                    Level = lv.Name, Storey = rows.Count > band ? rows[band].Name : ""
+                                    Level = lv.Name, Storey = rows.Count > band ? rows[band].Name : "",
+                                    Reason = L.T("fuori dal piano del livello")
                                 });
                             }
 
                             OverrideGraphicSettings ogs;
-                            if (onlyWrong) ogs = outside && !excluded.Contains(e.Id.Value) ? wrong : grey;
+                            if (onlyWrong) ogs = excluded.Contains(e.Id.Value) ? grey : outside ? wrong : profile ? warn : grey;
                             else
                             {
                                 ogs = new OverrideGraphicSettings();
@@ -177,6 +203,29 @@ namespace ModelProof
                 message = ex.Message;
                 return Result.Failed;
             }
+        }
+
+        private static string FamilyTypeOf(Document doc, Element e)
+        {
+            try
+            {
+                var et = doc.GetElement(e.GetTypeId()) as ElementType;
+                return et == null ? e.Name ?? "" : (string.IsNullOrEmpty(et.FamilyName) ? et.Name : et.FamilyName + " : " + et.Name);
+            }
+            catch { return ""; }
+        }
+
+        /// <summary>Quota della base di un muro dai parametri: quota del vincolo di base più l'offset di base.</summary>
+        private static bool WallBase(Wall w, Level lv, out double z)
+        {
+            z = lv.ProjectElevation;
+            try
+            {
+                Parameter off = w.get_Parameter(BuiltInParameter.WALL_BASE_OFFSET);
+                if (off != null && off.StorageType == StorageType.Double) z += off.AsDouble();
+                return true;
+            }
+            catch { return false; }
         }
 
         /// <summary>Quota di imposta di un tetto: quota del livello più l'offset di base (tetti da perimetro o estrusi).</summary>
@@ -295,6 +344,7 @@ namespace ModelProof
         public byte R, G, B;
         public int Count;
         public int Wrong;
+        public int Warnings;      // muri con profilo modificato che arrivano a un altro piano
         public readonly List<long> WrongIds = new List<long>();
         public readonly List<LevelWrongItem> WrongItems = new List<LevelWrongItem>();
     }
@@ -303,6 +353,6 @@ namespace ModelProof
     internal sealed class LevelWrongItem
     {
         public long Id;
-        public string Category = "", FamilyType = "", Level = "", Storey = "";
+        public string Category = "", FamilyType = "", Level = "", Storey = "", Reason = "";
     }
 }

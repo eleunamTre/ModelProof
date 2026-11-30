@@ -93,6 +93,7 @@ namespace ModelProof
             _bands.Columns.Add(L.T("Livelli"), 380);
             _bands.Columns.Add(L.T("Elementi"), 80, HorizontalAlignment.Right);
             _bands.Columns.Add(L.T("Fuori fascia"), 100, HorizontalAlignment.Right);
+            _bands.Columns.Add(L.T("Avvisi"), 80, HorizontalAlignment.Right);
             _bands.DrawColumnHeader += (s, e) => e.DrawDefault = true;
             _bands.DrawSubItem += (s, e) =>
             {
@@ -115,6 +116,7 @@ namespace ModelProof
             _items.Columns.Add(L.T("Famiglia / tipo"), 260);
             _items.Columns.Add(L.T("Livello associato"), 150);
             _items.Columns.Add(L.T("Piano reale"), 150);
+            _items.Columns.Add(L.T("Motivo"), 280);
             _itemHeaders = _items.Columns.Cast<ColumnHeader>().Select(h => h.Text).ToArray();
             _items.ColumnClick += (s, e) =>
             {
@@ -215,7 +217,9 @@ namespace ModelProof
                 it.SubItems.Add(r.Name);
                 it.SubItems.Add(r.Count.ToString());
                 it.SubItems.Add(r.Wrong.ToString());
+                it.SubItems.Add(r.Warnings.ToString());
                 if (r.Wrong > 0) it.ForeColor = Color.FromArgb(190, 40, 40);
+                else if (r.Warnings > 0) it.ForeColor = Color.FromArgb(160, 90, 0);
                 _bands.Items.Add(it);
             }
             _bands.EndUpdate();
@@ -238,7 +242,7 @@ namespace ModelProof
                 else
                 {
                     int col = k.Key;
-                    Func<LevelWrongItem, string> key = w => col == 1 ? w.Category : col == 2 ? w.FamilyType : col == 3 ? w.Level : w.Storey;
+                    Func<LevelWrongItem, string> key = w => col == 1 ? w.Category : col == 2 ? w.FamilyType : col == 3 ? w.Level : col == 4 ? w.Storey : w.Reason;
                     StringComparer cmp = StringComparer.CurrentCultureIgnoreCase;
                     ordered = ordered == null ? (k.Value ? list.OrderBy(key, cmp) : list.OrderByDescending(key, cmp)) : (k.Value ? ordered.ThenBy(key, cmp) : ordered.ThenByDescending(key, cmp));
                 }
@@ -254,6 +258,8 @@ namespace ModelProof
                 it.SubItems.Add(w.FamilyType);
                 it.SubItems.Add(w.Level);
                 it.SubItems.Add(w.Storey);
+                it.SubItems.Add(w.Reason);
+                if (w.Reason.Length > 0 && w.Reason != L.T("fuori dal piano del livello")) it.ForeColor = Color.FromArgb(160, 90, 0);
                 _items.Items.Add(it);
             }
             _items.EndUpdate();

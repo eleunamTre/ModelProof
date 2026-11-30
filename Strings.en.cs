@@ -373,6 +373,9 @@ namespace ModelProof
             d["Azzera esclusioni salvate"] = "Clear saved exclusions";
             d["Esclusioni salvate per il progetto: {0}."] = "Exclusions saved for the project: {0}.";
             d["Togliere tutte le {0} esclusioni salvate per questo progetto?"] = "Remove all {0} saved exclusions for this project?";
+            d["Motivo"] = "Reason";
+            d["fuori dal piano del livello"] = "outside the level's storey";
+            d["profilo modificato: la geometria arriva a un altro piano"] = "edited profile: the geometry reaches another storey";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";
