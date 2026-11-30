@@ -1034,6 +1034,97 @@ namespace ModelProof
             return msgs.Count > 0 ? msgs : null;
         }
 
+        /// <summary>
+        /// Perché un valore non rispetta un formato: si confrontano le parti del formato una alla volta (i segnaposto
+        /// composti, es. {LIV} = {EDIF}_{ZONA}_{PIANO}, si aprono nelle loro parti) e si dice la prima che non va, con il
+        /// suo testo e cosa ammette, es. «la parte {PIANO} è «X»: ammesso 1 carattere: cifra o A». Null se non si riesce
+        /// a dirlo (formati con parti facoltative o non scomponibili).
+        /// </summary>
+        public string Diagnose(string format, string value)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(format) || value == null) return null;
+                string expanded = Expand(format, 0);
+                if (expanded == null || expanded.IndexOf('[') >= 0) return null;
+                var tokens = new List<string>();
+                var lit = new StringBuilder();
+                for (int i = 0; i < expanded.Length; i++)
+                {
+                    if (expanded[i] == '{')
+                    {
+                        int j = expanded.IndexOf('}', i + 1);
+                        if (j < 0) return null;
+                        if (lit.Length > 0) { tokens.Add(lit.ToString()); lit.Clear(); }
+                        tokens.Add(expanded.Substring(i, j - i + 1));
+                        i = j;
+                    }
+                    else lit.Append(expanded[i]);
+                }
+                if (lit.Length > 0) tokens.Add(lit.ToString());
+
+                var prefix = new StringBuilder("^");
+                int matched = 0;
+                for (int k = 0; k < tokens.Count; k++)
+                {
+                    string tk = tokens[k];
+                    bool ph = tk.StartsWith("{", StringComparison.Ordinal);
+                    string name = ph ? tk.Substring(1, tk.Length - 2).Trim() : null;
+                    string piece = ph ? "(?:" + CompilePlaceholder(name, new HashSet<string>(StringComparer.Ordinal)) + ")" : Regex.Escape(tk);
+                    Match m = new Regex(prefix + piece, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(300)).Match(value);
+                    if (!m.Success)
+                    {
+                        string done = value.Substring(0, matched), rest = value.Substring(matched);
+                        if (!ph)
+                            return done.Length > 0 ? L.F("dopo «{0}» manca «{1}»", done, tk) : L.F("manca «{0}» all'inizio", tk);
+                        string part = rest;
+                        if (k + 1 < tokens.Count && !tokens[k + 1].StartsWith("{", StringComparison.Ordinal))
+                        {
+                            int at = rest.IndexOf(tokens[k + 1], StringComparison.Ordinal);
+                            if (at >= 0) part = rest.Substring(0, at);
+                        }
+                        Placeholder p;
+                        string what = Placeholders.TryGetValue(name, out p) ? p.Description : "";
+                        return part.Length == 0
+                            ? L.F("manca la parte {0} ({1})", "{" + name + "}", what)
+                            : L.F("la parte {0} è «{1}»: ammesso {2}", "{" + name + "}", part, what);
+                    }
+                    prefix.Append(piece);
+                    matched = m.Length;
+                }
+                if (matched < value.Length) return L.F("testo in più alla fine: «{0}»", value.Substring(matched));
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>Formato con i segnaposto composti (solo altri segnaposto e testo fisso) sostituiti dalle loro parti.</summary>
+        private string Expand(string format, int depth)
+        {
+            if (depth > 6) return null;
+            var sb = new StringBuilder();
+            for (int i = 0; i < format.Length; i++)
+            {
+                if (format[i] != '{') { sb.Append(format[i]); continue; }
+                int j = format.IndexOf('}', i + 1);
+                if (j < 0) return null;
+                string name = format.Substring(i + 1, j - i - 1).Trim();
+                Placeholder p;
+                string d = Placeholders.TryGetValue(name, out p) ? (p.Description ?? "").Trim() : "";
+                bool composite = d.IndexOf('{') >= 0 && d.IndexOf(" oppure ", StringComparison.OrdinalIgnoreCase) < 0
+                    && !d.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && d.IndexOf('"') < 0 && d.IndexOf('[') < 0;
+                if (composite)
+                {
+                    string inner = Expand(d, depth + 1);
+                    if (inner == null) return null;
+                    sb.Append(inner);
+                }
+                else sb.Append('{').Append(name).Append('}');
+                i = j;
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Prova un valore con una regola: esito e parti riconosciute (per la finestra di prova).</summary>
         public static string Explain(Rule rule, string value)
         {

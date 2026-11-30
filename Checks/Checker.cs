@@ -275,8 +275,13 @@ namespace ModelProof
                         if (unlisted != null)
                             rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Elenco, field, value, string.Join("; ", unlisted)));
                         else
+                        {
+                            // perché: caratteri invisibili, oppure la prima parte del formato che non va
+                            string why = InvisibleHint(rule.Regex, value);
+                            if (why.Length == 0) { string d = _cfg.Diagnose(rule.Format, value); if (d != null) why = " – " + d; }
                             rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Formato, field, value,
-                                L.F("non rispetta il formato {0}", rule.Format) + InvisibleHint(rule.Regex, value)));
+                                L.F("non rispetta il formato {0}", rule.Format) + why));
+                        }
                         continue;
                     }
                     if (!rule.OnlyCoherence) foreach (WarnFormat w in rule.WarnIfMatch)

@@ -323,3 +323,7 @@ ModelProof – registro delle modifiche
 
 48. Finestra dei risultati: «Copia ID» (clic destro) copia gli ID delle righe selezionate senza doppioni, separati da
    virgola, pronti da incollare in Revit in «Seleziona per ID».
+
+49. Formato non rispettato: il messaggio dice quale parte non va, aprendo i segnaposto composti nelle loro parti
+   (es. {LIV} = {EDIF}_{ZONA}_{PIANO}): «la parte {PIANO} è «X»: ammesso 1 carattere: cifra o A», «dopo «…» manca
+   «_»», «testo in più alla fine: «…»». Non per i formati con parti facoltative [ ].

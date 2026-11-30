@@ -287,6 +287,11 @@ namespace ModelProof
             d["il valore «{0}» contiene {1}: senza, il formato è rispettato"] = "the value «{0}» contains {1}: without them, the format is met";
             d["il valore «{0}» contiene {1}"] = "the value «{0}» contains {1}";
             d["Copia ID (per «Seleziona per ID» di Revit)"] = "Copy IDs (for Revit's «Select by ID»)";
+            d["dopo «{0}» manca «{1}»"] = "after «{0}», «{1}» is missing";
+            d["manca «{0}» all'inizio"] = "«{0}» is missing at the start";
+            d["manca la parte {0} ({1})"] = "part {0} is missing ({1})";
+            d["la parte {0} è «{1}»: ammesso {2}"] = "part {0} is «{1}»: allowed {2}";
+            d["testo in più alla fine: «{0}»"] = "extra text at the end: «{0}»";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";
