@@ -7,23 +7,32 @@ using System.Windows.Forms;
 namespace ModelProof
 {
     /// <summary>
-    /// Legenda di «Colora per livello» (resta aperta accanto a Revit): colore di ogni fascia di livelli, quanti elementi
-    /// vi sono associati e quanti hanno la base nella fascia di un altro livello; gli ID di questi si copiano.
+    /// Legenda di «Colora per livello» (resta aperta accanto a Revit). Sopra: colore di ogni piano, elementi associati e
+    /// quanti hanno la base al piano di un altro livello (clic su un piano = elenco solo di quel piano). Sotto: gli
+    /// elementi fuori fascia, con una casella ciascuno: si tolgono le spunte a quelli da escludere e si copiano gli ID
+    /// spuntati (separati da virgola, per «Seleziona per ID»). Selezionando righe gli elementi si selezionano in Revit;
+    /// doppio clic li inquadra.
     /// </summary>
     internal sealed class LevelLegendForm : MpForm
     {
         private static LevelLegendForm _instance;
-        private readonly ListView _list;
+        private readonly ListView _bands;
+        private readonly ListView _items;
+        private readonly Label _status;
+        private readonly Timer _selectTimer = new Timer { Interval = 300 };
         private List<LevelLegendRow> _rows = new List<LevelLegendRow>();
+        private readonly HashSet<long> _excluded = new HashSet<long>();
+        private string _docKey = "";
+        private bool _filling;
 
-        public static void ShowLegend(List<LevelLegendRow> rows, bool onlyWrong, IntPtr owner)
+        public static void ShowLegend(List<LevelLegendRow> rows, bool onlyWrong, string documentKey, IntPtr owner)
         {
             if (_instance == null || _instance.IsDisposed)
             {
                 _instance = new LevelLegendForm();
                 if (owner != IntPtr.Zero) _instance.Show(new OwnerWindow(owner)); else _instance.Show();
             }
-            _instance.Fill(rows, onlyWrong);
+            _instance.Fill(rows, onlyWrong, documentKey);
             if (!_instance.Visible) _instance.Show();
             _instance.Activate();
         }
@@ -32,56 +41,98 @@ namespace ModelProof
         {
             Text = L.T("ModelProof – Colori per livello");
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(620, 420);
+            Size = new Size(900, 620);
+            MinimumSize = new Size(600, 400);
             ShowInTaskbar = false;
             Padding = new Padding(10);
 
-            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, OwnerDraw = true, HideSelection = false };
-            _list.Columns.Add(L.T("Colore"), 60);
-            _list.Columns.Add(L.T("Livelli"), 290);
-            _list.Columns.Add(L.T("Elementi"), 80, HorizontalAlignment.Right);
-            _list.Columns.Add(L.T("Fuori fascia"), 100, HorizontalAlignment.Right);
-            _list.DrawColumnHeader += (s, e) => e.DrawDefault = true;
-            _list.DrawSubItem += (s, e) =>
+            _bands = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, OwnerDraw = true, HideSelection = false };
+            _bands.Columns.Add(L.T("Colore"), 60);
+            _bands.Columns.Add(L.T("Livelli"), 380);
+            _bands.Columns.Add(L.T("Elementi"), 80, HorizontalAlignment.Right);
+            _bands.Columns.Add(L.T("Fuori fascia"), 100, HorizontalAlignment.Right);
+            _bands.DrawColumnHeader += (s, e) => e.DrawDefault = true;
+            _bands.DrawSubItem += (s, e) =>
             {
                 if (e.ColumnIndex == 0)
                 {
                     var r = (LevelLegendRow)e.Item.Tag;
                     e.DrawBackground();
+                    if (e.Bounds.Width < 14) return;
                     var box = new Rectangle(e.Bounds.X + 6, e.Bounds.Y + 3, e.Bounds.Width - 12, e.Bounds.Height - 6);
                     using (var b = new SolidBrush(Color.FromArgb(r.R, r.G, r.B))) e.Graphics.FillRectangle(b, box);
                     e.Graphics.DrawRectangle(Pens.Gray, box);
                 }
                 else e.DrawDefault = true;
             };
+            _bands.SelectedIndexChanged += (s, e) => FillItems();
+
+            _items = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, CheckBoxes = true, HideSelection = false };
+            _items.Columns.Add("ID", 100, HorizontalAlignment.Right);
+            _items.Columns.Add(L.T("Categoria"), 150);
+            _items.Columns.Add(L.T("Famiglia / tipo"), 260);
+            _items.Columns.Add(L.T("Livello associato"), 150);
+            _items.Columns.Add(L.T("Piano reale"), 150);
+            _items.ItemChecked += (s, e) =>
+            {
+                if (_filling) return;
+                long id = ((LevelWrongItem)e.Item.Tag).Id;
+                if (e.Item.Checked) _excluded.Remove(id); else _excluded.Add(id);
+                UpdateStatus();
+            };
+            _selectTimer.Tick += (s, e) => { _selectTimer.Stop(); ShowInRevit(ShowMode.Select); };
+            _items.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
+            _items.DoubleClick += (s, e) => ShowInRevit(ShowMode.Zoom);
+            _items.KeyDown += (s, e) =>
+            {
+                if (e.Control && e.KeyCode == Keys.C) { CopyChecked(); e.Handled = true; }
+                else if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem it in _items.Items) it.Selected = true; e.Handled = true; }
+            };
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(L.T("Escludi le righe selezionate"), null, (s, e) => SetChecked(_items.SelectedItems.Cast<ListViewItem>(), false));
+            menu.Items.Add(L.T("Includi le righe selezionate"), null, (s, e) => SetChecked(_items.SelectedItems.Cast<ListViewItem>(), true));
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(L.T("Copia ID spuntati"), null, (s, e) => CopyChecked());
+            menu.Items.Add(L.T("Inquadra"), null, (s, e) => ShowInRevit(ShowMode.Zoom));
+            _items.ContextMenuStrip = menu;
+
+            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+            split.Panel1.Controls.Add(_bands);
+            split.Panel2.Controls.Add(_items);
+            Shown += (s, e) => { try { split.SplitterDistance = Math.Max(110, split.Height / 3); } catch { } };
+
+            _status = new Label { AutoSize = true, Dock = DockStyle.Top, ForeColor = UiTheme.Muted, Padding = new Padding(0, 0, 0, 6) };
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 8, 0, 0) };
             var close = new Button { Text = L.T("Chiudi"), AutoSize = true };
             close.Click += (s, e) => Close();
-            var copy = new Button { Text = L.T("Copia ID fuori fascia"), AutoSize = true };
-            copy.Click += (s, e) =>
-            {
-                var sel = _list.SelectedItems.Cast<ListViewItem>().Select(i => (LevelLegendRow)i.Tag).ToList();
-                var ids = (sel.Count > 0 ? sel : _rows).SelectMany(r => r.WrongIds).Distinct().ToList();
-                if (ids.Count == 0) return;
-                try { Clipboard.SetText(string.Join(", ", ids)); } catch (Exception ex) { Log.Error("Copia", ex); }
-            };
+            var copy = new Button { Text = L.T("Copia ID spuntati"), AutoSize = true };
+            copy.Click += (s, e) => CopyChecked();
+            var none = new Button { Text = L.T("Togli tutte le spunte"), AutoSize = true };
+            none.Click += (s, e) => SetChecked(_items.Items.Cast<ListViewItem>(), false);
+            var all = new Button { Text = L.T("Spunta tutti"), AutoSize = true };
+            all.Click += (s, e) => SetChecked(_items.Items.Cast<ListViewItem>(), true);
             buttons.Controls.Add(close);
             buttons.Controls.Add(copy);
+            buttons.Controls.Add(none);
+            buttons.Controls.Add(all);
 
-            Controls.Add(_list);
+            Controls.Add(split);
+            Controls.Add(_status);
             Controls.Add(buttons);
             CancelButton = close;
             UiTheme.Apply(this);
         }
 
-        private void Fill(List<LevelLegendRow> rows, bool onlyWrong)
+        private void Fill(List<LevelLegendRow> rows, bool onlyWrong, string documentKey)
         {
             _rows = rows;
+            _docKey = documentKey ?? "";
+            _excluded.Clear();
             Text = onlyWrong ? L.T("ModelProof – Elementi fuori dalla fascia del loro livello") : L.T("ModelProof – Colori per livello");
-            _list.BeginUpdate();
-            _list.Columns[0].Width = onlyWrong ? 0 : 60;   // con le sole incongruenze la vista è rossa/grigia
-            _list.Items.Clear();
+            _bands.BeginUpdate();
+            _bands.Columns[0].Width = onlyWrong ? 0 : 60;   // con le sole incongruenze la vista è rossa/grigia
+            _bands.Items.Clear();
             for (int i = rows.Count - 1; i >= 0; i--)   // dall'alto in basso, come i piani
             {
                 LevelLegendRow r = rows[i];
@@ -90,9 +141,65 @@ namespace ModelProof
                 it.SubItems.Add(r.Count.ToString());
                 it.SubItems.Add(r.Wrong.ToString());
                 if (r.Wrong > 0) it.ForeColor = Color.FromArgb(190, 40, 40);
-                _list.Items.Add(it);
+                _bands.Items.Add(it);
             }
-            _list.EndUpdate();
+            _bands.EndUpdate();
+            FillItems();
+        }
+
+        /// <summary>Elementi fuori fascia dei piani selezionati sopra (tutti se nessuno); le esclusioni restano.</summary>
+        private void FillItems()
+        {
+            var sel = _bands.SelectedItems.Cast<ListViewItem>().Select(i => (LevelLegendRow)i.Tag).ToList();
+            IEnumerable<LevelWrongItem> list = (sel.Count > 0 ? sel : _rows).SelectMany(r => r.WrongItems);
+            _filling = true;
+            _items.BeginUpdate();
+            _items.Items.Clear();
+            foreach (LevelWrongItem w in list)
+            {
+                var it = new ListViewItem(w.Id.ToString()) { Tag = w, Checked = !_excluded.Contains(w.Id) };
+                it.SubItems.Add(w.Category);
+                it.SubItems.Add(w.FamilyType);
+                it.SubItems.Add(w.Level);
+                it.SubItems.Add(w.Storey);
+                _items.Items.Add(it);
+            }
+            _items.EndUpdate();
+            _filling = false;
+            UpdateStatus();
+        }
+
+        private void SetChecked(IEnumerable<ListViewItem> rows, bool check)
+        {
+            foreach (ListViewItem it in rows.ToList()) it.Checked = check;
+        }
+
+        private List<long> CheckedIds()
+        {
+            return _items.Items.Cast<ListViewItem>().Where(i => i.Checked).Select(i => ((LevelWrongItem)i.Tag).Id).Distinct().ToList();
+        }
+
+        private void CopyChecked()
+        {
+            List<long> ids = CheckedIds();
+            if (ids.Count == 0) return;
+            try { Clipboard.SetText(string.Join(", ", ids)); } catch (Exception ex) { Log.Error("Copia", ex); }
+            _status.Text = L.F("Copiati {0} ID (separati da virgola, per «Seleziona per ID»).", ids.Count);
+        }
+
+        private void ShowInRevit(ShowMode mode)
+        {
+            var ids = _items.SelectedItems.Cast<ListViewItem>().Select(i => ((LevelWrongItem)i.Tag).Id).ToList();
+            if (ids.Count == 0 || _docKey.Length == 0) return;
+            ShowElementHandler.Request(_docKey, ids, mode);
+        }
+
+        private void UpdateStatus()
+        {
+            int total = _items.Items.Count, on = CheckedIds().Count;
+            _status.Text = total == 0
+                ? L.T("Nessun elemento fuori dalla fascia del suo livello.")
+                : L.F("{0} elementi fuori fascia, {1} spuntati. Togli la spunta a quelli da escludere, poi «Copia ID spuntati». Selezionando righe gli elementi si selezionano in Revit; doppio clic li inquadra.", total, on);
         }
     }
 }

@@ -34,6 +34,7 @@ namespace ModelProof
             try { owner = commandData.Application.MainWindowHandle; } catch { }
             try
             {
+                ShowElementHandler.Init();
                 UIDocument uidoc = commandData.Application.ActiveUIDocument;
                 Document doc = uidoc.Document;
 
@@ -110,7 +111,23 @@ namespace ModelProof
                             int band = Band(bandStart, bb.Min.Z + 0.33);
                             bool outside = band != li && band >= 0;
                             rows[li].Count++;
-                            if (outside) { rows[li].Wrong++; rows[li].WrongIds.Add(e.Id.Value); }
+                            if (outside)
+                            {
+                                rows[li].Wrong++;
+                                rows[li].WrongIds.Add(e.Id.Value);
+                                string ft = "";
+                                try
+                                {
+                                    var et = doc.GetElement(e.GetTypeId()) as ElementType;
+                                    ft = et == null ? e.Name ?? "" : (string.IsNullOrEmpty(et.FamilyName) ? et.Name : et.FamilyName + " : " + et.Name);
+                                }
+                                catch { }
+                                rows[li].WrongItems.Add(new LevelWrongItem
+                                {
+                                    Id = e.Id.Value, Category = e.Category.Name ?? "", FamilyType = ft,
+                                    Level = lv.Name, Storey = rows.Count > band ? rows[band].Name : ""
+                                });
+                            }
 
                             OverrideGraphicSettings ogs;
                             if (onlyWrong) ogs = outside ? wrong : grey;
@@ -128,7 +145,7 @@ namespace ModelProof
                 try { uidoc.ActiveView = view; } catch { uidoc.RequestViewChange(view); }
                 Log.Write("Colora per livello", string.Format("{0} fasce, {1} elementi, {2} fuori fascia{3}",
                     bandStart.Count, rows.Sum(r => r.Count), rows.Sum(r => r.Wrong), onlyWrong ? " (solo incongruenze)" : ""));
-                LevelLegendForm.ShowLegend(rows, onlyWrong, owner);
+                LevelLegendForm.ShowLegend(rows, onlyWrong, Checker.DocumentKey(doc), owner);
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -203,5 +220,13 @@ namespace ModelProof
         public int Count;
         public int Wrong;
         public readonly List<long> WrongIds = new List<long>();
+        public readonly List<LevelWrongItem> WrongItems = new List<LevelWrongItem>();
+    }
+
+    /// <summary>Elemento con la base al piano di un altro livello: ID, categoria, famiglia/tipo, livello associato e piano reale.</summary>
+    internal sealed class LevelWrongItem
+    {
+        public long Id;
+        public string Category = "", FamilyType = "", Level = "", Storey = "";
     }
 }

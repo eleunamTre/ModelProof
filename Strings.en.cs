@@ -327,7 +327,6 @@ namespace ModelProof
             d["Colora per livello"] = "Color by level";
             d["Colora per\nlivello"] = "Color by\nlevel";
             d["Colore"] = "Color";
-            d["Copia ID fuori fascia"] = "Copy IDs outside storey";
             d["Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z."] = "Creates the 3D view «ModelProof – Livelli» where every element has the color of its associated level (one color per storey), or only the elements whose base lies on another level's storey in red. Other views do not change; undo with Ctrl+Z.";
             d["Elementi"] = "Elements";
             d["Fuori fascia"] = "Outside storey";
@@ -341,6 +340,16 @@ namespace ModelProof
             d["Si crea (o si aggiorna) la vista 3D «ModelProof – Livelli»: le altre viste non cambiano."] = "The 3D view «ModelProof – Livelli» is created (or updated): other views do not change.";
             d["Solo gli elementi fuori dalla loro fascia"] = "Only elements outside their storey";
             d["Un colore per livello"] = "One color per level";
+            d["Copia ID spuntati"] = "Copy checked IDs";
+            d["Copiati {0} ID (separati da virgola, per «Seleziona per ID»)."] = "Copied {0} IDs (comma-separated, for «Select by ID»).";
+            d["Escludi le righe selezionate"] = "Exclude selected rows";
+            d["Includi le righe selezionate"] = "Include selected rows";
+            d["Livello associato"] = "Associated level";
+            d["Nessun elemento fuori dalla fascia del suo livello."] = "No element outside its level's storey.";
+            d["Piano reale"] = "Actual storey";
+            d["Spunta tutti"] = "Check all";
+            d["Togli tutte le spunte"] = "Uncheck all";
+            d["{0} elementi fuori fascia, {1} spuntati. Togli la spunta a quelli da escludere, poi «Copia ID spuntati». Selezionando righe gli elementi si selezionano in Revit; doppio clic li inquadra."] = "{0} elements outside their storey, {1} checked. Uncheck the ones to exclude, then «Copy checked IDs». Selecting rows selects the elements in Revit; double-click zooms to them.";
             d["Inquadra nella vista"] = "Zoom in view";
             d["Premi «Scegli a clic…» o «Scegli con riquadro…» e scegli in Revit gli elementi dei modelli collegati."] = "Press «Pick by click…» or «Pick by box…» and choose the linked elements in Revit.";
             d["Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Drag a box around the linked elements, then «Finish» – Esc to cancel";

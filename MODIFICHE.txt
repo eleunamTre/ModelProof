@@ -355,3 +355,7 @@ ModelProof – registro delle modifiche
    1 m, es. grezzo e finito, fanno una fascia sola), oppure in rosso solo gli elementi la cui base (10 cm sopra il punto
    più basso) sta nella fascia di un altro piano, il resto grigio. Legenda accanto a Revit con colore, elementi per
    fascia, quanti fuori fascia e «Copia ID fuori fascia». Le altre viste non cambiano; Ctrl+Z annulla.
+   Legenda con l'elenco degli elementi fuori fascia (ID, categoria, famiglia/tipo, livello associato, piano reale), con
+   una casella ciascuno: si tolgono le spunte agli esclusi (anche dal clic destro) e «Copia ID spuntati» copia gli altri
+   separati da virgola; clic su un piano filtra l'elenco; selezionando righe gli elementi si selezionano in Revit,
+   doppio clic li inquadra.
