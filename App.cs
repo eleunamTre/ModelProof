@@ -44,6 +44,11 @@ namespace ModelProof
             pCheck.AddItem(Push("Results", "Ultimi\nrisultati", asm, typeof(LastResultsCommand), "results",
                 "Riapre i risultati dell'ultima verifica del progetto attivo, senza rifarla.",
                 typeof(ProjectAvailability)));
+            // regole accanto alla verifica (prima avevano un pannello «Configurazione» a parte, lontano)
+            pCheck.AddSeparator();
+            pCheck.AddItem(Push("Config", "Regole del\nprogetto", asm, typeof(ConfigCommand), "config",
+                "Sceglie il file di configurazione del progetto (regole, codifiche, elenchi, collegamento alla checklist), lo controlla e permette di provare un valore con una regola.",
+                typeof(AlwaysAvailable)));
 
             RibbonPanel pTools = app.CreateRibbonPanel(tabName, L.T("Strumenti"));
             pTools.AddItem(Push("LinkQuery", "Interroga\ncollegamento", asm, typeof(LinkQueryCommand), "pick",
@@ -75,11 +80,6 @@ namespace ModelProof
             pGeo.AddItem(Push("GeometryOptions", "Opzioni\ngeometria", asm, typeof(GeometryOptionsCommand), "geooptions",
                 "Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici.",
                 typeof(ProjectAvailability)));
-
-            RibbonPanel pConfig = app.CreateRibbonPanel(tabName, L.T("Configurazione"));
-            pConfig.AddItem(Push("Config", "Regole del\nprogetto", asm, typeof(ConfigCommand), "config",
-                "Sceglie il file di configurazione del progetto (regole, codifiche, elenchi, collegamento alla checklist), lo controlla e permette di provare un valore con una regola.",
-                typeof(AlwaysAvailable)));
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
             pSettings.AddItem(Push("Settings", "Impostazioni", asm, typeof(SettingsCommand), "settings",

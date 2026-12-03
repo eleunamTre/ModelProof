@@ -558,3 +558,6 @@ ModelProof – registro delle modifiche
    file verificato ricevono gli ID delle loro istanze (Issue.InstanceIds). Clic destro nella finestra dei risultati:
    «Copia ID di tutte le istanze (n)», «Copia ID di un'istanza per tipo (n)» (separati da virgola, senza doppioni, per
    «Seleziona per ID») e «Seleziona tutte le istanze nel modello».
+
+86. Barra: «Regole del progetto» spostato nel pannello «Verifica», dopo «Verifica modello» e «Ultimi risultati» (con un
+   separatore); tolto il pannello «Configurazione».
