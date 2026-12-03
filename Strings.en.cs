@@ -583,6 +583,18 @@ namespace ModelProof
             d["Aggiungi le note salvate"] = "Add saved notes";
             d["Salva queste note"] = "Save these notes";
             d["Note salvate: {0}."] = "Saved notes: {0}.";
+            d["Invia al Word"] = "Send to Word";
+            d["Le annotazioni aggiunte vanno anche nel report Word, con l'immagine della vista di Revit come la vedi in quel momento (con la selezione evidenziata). Il Word si crea con «Scrivi nella checklist»."] = "Added notes also go to the Word report, with an image of the Revit view as you see it at that moment (with the selection highlighted). The Word file is created by «Write to checklist».";
+            d["Word"] = "Word";
+            d["con immagine"] = "with image";
+            d["Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."] = "View image failed: the note goes to Word without an image.";
+            d["Immagine della vista salvata per {0} annotazioni."] = "View image saved for {0} notes.";
+            d["Immagine della vista non disponibile: riapri la finestra dal pulsante della barra."] = "View image not available: reopen the window from the ribbon button.";
+            d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
+            d["Report Word: {0}"] = "Word report: {0}";
+            d["Invia al Word (senza nuova immagine)"] = "Send to Word (no new image)";
+            d["Togli dal Word"] = "Remove from Word";
+            d["Nuova immagine della vista"] = "New view image";
         }
     }
 }

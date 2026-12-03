@@ -20,6 +20,8 @@ namespace ModelProof
         [DataMember] public int Note;               // numero della nota (colonna N) del tema; 0 = nessuna
         [DataMember] public bool Written;           // già scritta nella checklist
         [DataMember] public long Order;
+        [DataMember] public bool ToWord;            // va anche nel report Word
+        [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
     }
 
     [DataContract]
@@ -56,6 +58,35 @@ namespace ModelProof
         [DataMember] public List<GeneratedCell> Generated = new List<GeneratedCell>();
         [DataMember] public List<VoceOutcome> Outcomes = new List<VoceOutcome>();
         [DataMember] public long NextOrder = 1;
+        [DataMember] public string WordPath = "";       // ultimo report Word scritto
+        [DataMember] public DateTime WordWritten;       // quando (per non sovrascrivere un Word modificato a mano)
+
+        public static string ImageFolder { get { return System.IO.Path.Combine(Log.Folder, "checklist", "immagini"); } }
+
+        /// <summary>
+        /// Report Word con le annotazioni «Invia al Word»: accanto alla checklist («…_Report.docx»). Se quello scritto la
+        /// volta prima è stato modificato a mano dopo, non si tocca e se ne crea uno nuovo con data e ora.
+        /// </summary>
+        public string WriteWord(List<ChecklistItem> items)
+        {
+            var entries = Entries.Where(e => e.ToWord).ToList();
+            if (entries.Count == 0) return null;
+            string dir = System.IO.Path.GetDirectoryName(ChecklistPath) ?? "";
+            string path = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(ChecklistPath) + "_Report.docx");
+            if (File.Exists(path) && (WordPath != path || File.GetLastWriteTime(path) > WordWritten.AddSeconds(5)))
+                path = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(ChecklistPath) + "_Report_" +
+                    DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture) + ".docx");
+            var order = items.Select(i => i.Id).ToList();
+            var groups = entries.GroupBy(e => e.Voce).OrderBy(g => order.IndexOf(g.Key) < 0 ? int.MaxValue : order.IndexOf(g.Key)).ToList();
+            DocxReport.Write(path, groups, v =>
+            {
+                ChecklistItem it = items.FirstOrDefault(i => i.Id == v);
+                return it != null ? it.ToString() : v;
+            });
+            WordPath = path;
+            WordWritten = File.GetLastWriteTime(path);
+            return path;
+        }
 
         private static string PathFor(string checklist)
         {

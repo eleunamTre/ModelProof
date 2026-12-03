@@ -32,6 +32,7 @@ namespace ModelProof
 
         private readonly Label _path, _selection, _status;
         private readonly ComboBox _voce, _esito, _theme, _file;
+        private readonly CheckBox _toWord;
         private readonly NumericUpDown _note;
         private readonly TextBox _free, _preview;
         private readonly ListView _list;
@@ -101,11 +102,15 @@ namespace ModelProof
             root.Controls.Add(r2);
 
             // selezione
-            var r3 = Grid(2, 0);
+            var r3 = Grid(3, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(470, 0), Margin = new Padding(0, 6, 6, 0) };
             var addSel = new Button { Text = L.T("Aggiungi selezione"), AutoSize = true };
             addSel.Click += (s, e) => AddSelection();
-            r3.Controls.Add(_selection); r3.Controls.Add(addSel);
+            _toWord = new CheckBox { Text = L.T("Invia al Word"), AutoSize = true, Margin = new Padding(8, 6, 0, 0) };
+            new ToolTip().SetToolTip(_toWord, L.T("Le annotazioni aggiunte vanno anche nel report Word, con l'immagine della vista di Revit come la vedi in quel momento (con la selezione evidenziata). Il Word si crea con «Scrivi nella checklist»."));
+            _toWord.Checked = Settings.Current.ChecklistToWord;
+            _toWord.CheckedChanged += (s, e) => { Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
+            r3.Controls.Add(_selection); r3.Controls.Add(addSel); r3.Controls.Add(_toWord);
             root.Controls.Add(r3);
 
             // testo libero
@@ -128,6 +133,7 @@ namespace ModelProof
             _list.Columns.Add(L.T("Testo"), 260);
             _list.Columns.Add(L.T("Nota"), 40);
             _list.Columns.Add(L.T("Scritta"), 50);
+            _list.Columns.Add(L.T("Word"), 50);
             _list.DoubleClick += (s, e) => EditText();
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Modifica testo"), null, (s, e) => EditText());
@@ -135,6 +141,17 @@ namespace ModelProof
             menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => x.Theme = ""));
             menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => ForSelected(x => x.Note = (int)_note.Value));
             menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => x.File = _file.Text.Trim()));
+            menu.Items.Add(L.T("Invia al Word (senza nuova immagine)"), null, (s, e) => ForSelected(x => x.ToWord = true));
+            menu.Items.Add(L.T("Togli dal Word"), null, (s, e) => ForSelected(x => x.ToWord = false));
+            menu.Items.Add(L.T("Nuova immagine della vista"), null, (s, e) =>
+            {
+                var sel = SelectedEntries();
+                if (sel.Count == 0) return;
+                bool old = _toWord.Checked;
+                _toWord.Checked = true;
+                ToWord(sel);
+                _toWord.Checked = old;
+            });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Sposta su"), null, (s, e) => Move(-1));
             menu.Items.Add(L.T("Sposta giù"), null, (s, e) => Move(1));
@@ -302,6 +319,7 @@ namespace ModelProof
             string voce = CurrentVoce, theme = _theme.Text.Trim();
             int note = (int)_note.Value;
             int added = 0;
+            var created = new List<NoteEntry>();
             if (_dropped != null)
             {
                 foreach (var byFile in _dropped.GroupBy(i => i.File))
@@ -310,7 +328,7 @@ namespace ModelProof
                         var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
                         string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
                         string text = theme.Length > 0 && items.Length > 0 ? items : (items.Length > 0 ? items + " – " + byMsg.Key : byMsg.Key);
-                        _notes.Add(voce, byFile.Key, theme, text, note);
+                        created.Add(_notes.Add(voce, byFile.Key, theme, text, note));
                         added++;
                     }
                 _dropped = null;
@@ -320,7 +338,7 @@ namespace ModelProof
                 if (_picked.Count == 0) { _status.Text = L.T("Seleziona prima gli elementi in Revit."); return; }
                 foreach (var g in _picked.GroupBy(p => p.File))
                 {
-                    _notes.Add(voce, g.Key, theme, ChecklistNaming.ItemText(g, _cfg), note);
+                    created.Add(_notes.Add(voce, g.Key, theme, ChecklistNaming.ItemText(g, _cfg), note));
                     added++;
                 }
             }
@@ -328,6 +346,25 @@ namespace ModelProof
             _status.Text = L.F("Aggiunte {0} annotazioni alla voce {1}.", added, voce);
             VoceChanged();
             UpdateSelectionLabel();
+            ToWord(created);
+        }
+
+        /// <summary>«Invia al Word»: le annotazioni vanno nel report e prendono l'immagine della vista attuale di Revit.</summary>
+        private void ToWord(List<NoteEntry> created)
+        {
+            if (!_toWord.Checked || created.Count == 0) return;
+            foreach (NoteEntry e in created) e.ToWord = true;
+            _notes.Save();
+            bool asked = ViewCapture.Request(this, file =>
+            {
+                if (file == null) { _status.Text = L.T("Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."); return; }
+                foreach (NoteEntry e in created) e.Image = file;
+                _notes.Save();
+                FillList();
+                _status.Text = L.F("Immagine della vista salvata per {0} annotazioni.", created.Count);
+            });
+            if (!asked) _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra.");
+            FillList();
         }
 
         private void InsertSelection()
@@ -345,10 +382,11 @@ namespace ModelProof
             if (!Ready()) return;
             string t = _free.Text.Trim();
             if (t.Length == 0) return;
-            _notes.Add(CurrentVoce, _file.Text.Trim(), _theme.Text.Trim(), t.Replace("\r\n", " ").Replace("\n", " "), (int)_note.Value);
+            NoteEntry added = _notes.Add(CurrentVoce, _file.Text.Trim(), _theme.Text.Trim(), t.Replace("\r\n", " ").Replace("\n", " "), (int)_note.Value);
             _notes.Save();
             _free.Clear();
             VoceChanged();
+            ToWord(new List<NoteEntry> { added });
         }
 
         // ------------------------------------------------------------------ trascinamento dai risultati
@@ -389,7 +427,8 @@ namespace ModelProof
             if (_notes != null && voce != null)
                 foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce).OrderBy(x => x.Order))
                 {
-                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, e.Note > 0 ? e.Note.ToString(CultureInfo.InvariantCulture) : "", e.Written ? L.T("sì") : "" }) { Tag = e };
+                    string word = !e.ToWord ? "" : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
+                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, e.Note > 0 ? e.Note.ToString(CultureInfo.InvariantCulture) : "", e.Written ? L.T("sì") : "", word }) { Tag = e };
                     _list.Items.Add(it);
                 }
             _list.EndUpdate();
@@ -540,9 +579,13 @@ namespace ModelProof
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);
                 string backup = x.Save();
+                string word = null;
+                try { word = _notes.WriteWord(_items); }
+                catch (IOException ex) { Log.Error("Report Word", ex); _status.Text = L.T("Il Word è aperto: chiudilo e riprova."); }
                 _notes.Save();
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
-                _status.Text = L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup)) + (problems.Length > 0 ? " " + problems.Trim() : "");
+                _status.Text = L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup)) +
+                    (word != null ? " " + L.F("Report Word: {0}", Path.GetFileName(word)) : "") + (problems.Length > 0 ? " " + problems.Trim() : "");
                 FillList();
             }
             catch (IOException ex)

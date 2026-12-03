@@ -585,3 +585,12 @@ ModelProof – registro delle modifiche
    (%LOCALAPPDATA%\ModelProof\checklist\note_salvate.json, valgono per tutte le checklist; stesso numero = sostituita),
    «Aggiungi le note salvate» aggiunge quelle con un numero non ancora usato nella checklist. Una checklist nuova parte
    già con le note salvate.
+
+89. Annotazioni checklist, «Invia al Word»: con la casella accesa le annotazioni aggiunte (selezione, righe dei
+   risultati o testo libero) vanno anche nel report Word e prendono l'immagine della vista attiva di Revit come la vede
+   l'utente, con la selezione evidenziata (ExternalEvent ViewCapture: rettangolo della vista da UIView, finestra delle
+   annotazioni resa invisibile per un attimo, cattura dello schermo; PNG in %LOCALAPPDATA%\ModelProof\checklist\immagini).
+   «Scrivi nella checklist» crea anche «<checklist>_Report.docx» accanto alla checklist (Output/DocxReport.cs, docx
+   scritto senza librerie): un titolo per voce, «File ARC»/«File MEP», un punto elenco per annotazione con l'immagine
+   sotto. Se il Word scritto la volta prima è stato modificato a mano, non si tocca: se ne crea uno nuovo con data e ora.
+   Clic destro sull'elenco: «Invia al Word», «Togli dal Word», «Nuova immagine della vista».

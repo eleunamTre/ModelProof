@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 
 namespace ModelProof
@@ -97,6 +98,72 @@ namespace ModelProof
         }
     }
 
+    /// <summary>
+    /// Immagine della vista attiva di Revit per il report Word: si cattura la parte di schermo della vista (con la
+    /// selezione evidenziata, come la vede l'utente), rendendo invisibile per un attimo la finestra delle annotazioni.
+    /// </summary>
+    internal sealed class ViewCapture : IExternalEventHandler
+    {
+        private static ViewCapture _instance;
+        private static ExternalEvent _event;
+        private System.Windows.Forms.Form _hide;
+        private Action<string> _done;
+
+        public static void Init()
+        {
+            if (_event != null) return;
+            _instance = new ViewCapture();
+            _event = ExternalEvent.Create(_instance);
+        }
+
+        public static bool Request(System.Windows.Forms.Form hide, Action<string> done)
+        {
+            if (_event == null) return false;
+            _instance._hide = hide;
+            _instance._done = done;
+            _event.Raise();
+            return true;
+        }
+
+        public void Execute(UIApplication app)
+        {
+            string file = null;
+            double opacity = 1;
+            try
+            {
+                UIDocument ud = app.ActiveUIDocument;
+                View v = ud != null ? ud.ActiveView : null;
+                UIView uv = v != null ? ud.GetOpenUIViews().FirstOrDefault(x => x.ViewId == v.Id) : null;
+                if (uv != null)
+                {
+                    Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
+                    int w = r.Right - r.Left, h = r.Bottom - r.Top;
+                    if (w > 10 && h > 10)
+                    {
+                        if (_hide != null && !_hide.IsDisposed) { opacity = _hide.Opacity; _hide.Opacity = 0; _hide.Update(); }
+                        System.Threading.Thread.Sleep(150);
+                        System.IO.Directory.CreateDirectory(ChecklistNotes.ImageFolder);
+                        file = System.IO.Path.Combine(ChecklistNotes.ImageFolder, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", System.Globalization.CultureInfo.InvariantCulture) + ".png");
+                        using (var bmp = new System.Drawing.Bitmap(w, h))
+                        {
+                            using (var g = System.Drawing.Graphics.FromImage(bmp))
+                                g.CopyFromScreen(r.Left, r.Top, 0, 0, new System.Drawing.Size(w, h));
+                            bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Error("Immagine della vista", ex); file = null; }
+            finally
+            {
+                if (_hide != null && !_hide.IsDisposed) _hide.Opacity = opacity;
+                try { if (_done != null) _done(file); } catch (Exception ex) { Log.Error("Immagine della vista", ex); }
+            }
+        }
+
+        public string GetName() { return "ModelProof – immagine della vista"; }
+    }
+
     /// <summary>Apre la finestra flottante «Annotazioni checklist».</summary>
     [Autodesk.Revit.Attributes.Transaction(Autodesk.Revit.Attributes.TransactionMode.ReadOnly)]
     public class ChecklistNotesCommand : Autodesk.Revit.UI.IExternalCommand
@@ -113,6 +180,7 @@ namespace ModelProof
                     try { cfg = ProjectConfig.Load(path); } catch (Exception ex) { Log.Error("Configurazione", ex); }
                 var uidoc = commandData.Application.ActiveUIDocument;
                 Document doc = uidoc.Document;
+                ViewCapture.Init();
                 ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null);
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());
                 ChecklistNotesForm.OnRevitSelection(picked);
