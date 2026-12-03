@@ -99,15 +99,16 @@ namespace ModelProof
     }
 
     /// <summary>
-    /// Immagine della vista attiva di Revit per il report Word: si cattura la parte di schermo della vista (con la
-    /// selezione evidenziata, come la vede l'utente), rendendo invisibile per un attimo la finestra delle annotazioni.
+    /// Immagine per il report Word: si cattura tutto lo schermo come lo vede l'utente (con la selezione evidenziata),
+    /// rendendo invisibile per un attimo la finestra delle annotazioni, e si passa insieme al rettangolo della vista
+    /// attiva di Revit (proposto come ritaglio nello strumento di cattura).
     /// </summary>
     internal sealed class ViewCapture : IExternalEventHandler
     {
         private static ViewCapture _instance;
         private static ExternalEvent _event;
         private System.Windows.Forms.Form _hide;
-        private Action<string> _done;
+        private Action<System.Drawing.Bitmap, System.Drawing.Rectangle> _done;
 
         public static void Init()
         {
@@ -116,7 +117,8 @@ namespace ModelProof
             _event = ExternalEvent.Create(_instance);
         }
 
-        public static bool Request(System.Windows.Forms.Form hide, Action<string> done)
+        /// <summary>done(immagine dello schermo, rettangolo della vista nell'immagine); immagine null se non riuscita.</summary>
+        public static bool Request(System.Windows.Forms.Form hide, Action<System.Drawing.Bitmap, System.Drawing.Rectangle> done)
         {
             if (_event == null) return false;
             _instance._hide = hide;
@@ -127,37 +129,35 @@ namespace ModelProof
 
         public void Execute(UIApplication app)
         {
-            string file = null;
+            System.Drawing.Bitmap shot = null;
+            System.Drawing.Rectangle view = System.Drawing.Rectangle.Empty;
             double opacity = 1;
             try
             {
-                UIDocument ud = app.ActiveUIDocument;
-                View v = ud != null ? ud.ActiveView : null;
-                UIView uv = v != null ? ud.GetOpenUIViews().FirstOrDefault(x => x.ViewId == v.Id) : null;
-                if (uv != null)
+                System.Drawing.Rectangle vs = System.Windows.Forms.SystemInformation.VirtualScreen;
+                try
                 {
-                    Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
-                    int w = r.Right - r.Left, h = r.Bottom - r.Top;
-                    if (w > 10 && h > 10)
+                    UIDocument ud = app.ActiveUIDocument;
+                    View v = ud != null ? ud.ActiveView : null;
+                    UIView uv = v != null ? ud.GetOpenUIViews().FirstOrDefault(x => x.ViewId == v.Id) : null;
+                    if (uv != null)
                     {
-                        if (_hide != null && !_hide.IsDisposed) { opacity = _hide.Opacity; _hide.Opacity = 0; _hide.Update(); }
-                        System.Threading.Thread.Sleep(150);
-                        System.IO.Directory.CreateDirectory(ChecklistNotes.ImageFolder);
-                        file = System.IO.Path.Combine(ChecklistNotes.ImageFolder, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", System.Globalization.CultureInfo.InvariantCulture) + ".png");
-                        using (var bmp = new System.Drawing.Bitmap(w, h))
-                        {
-                            using (var g = System.Drawing.Graphics.FromImage(bmp))
-                                g.CopyFromScreen(r.Left, r.Top, 0, 0, new System.Drawing.Size(w, h));
-                            bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png);
-                        }
+                        Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
+                        view = new System.Drawing.Rectangle(r.Left - vs.Left, r.Top - vs.Top, r.Right - r.Left, r.Bottom - r.Top);
                     }
                 }
+                catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); }
+                if (_hide != null && !_hide.IsDisposed) { opacity = _hide.Opacity; _hide.Opacity = 0; _hide.Update(); }
+                System.Threading.Thread.Sleep(150);
+                shot = new System.Drawing.Bitmap(vs.Width, vs.Height);
+                using (var g = System.Drawing.Graphics.FromImage(shot))
+                    g.CopyFromScreen(vs.Left, vs.Top, 0, 0, vs.Size);
             }
-            catch (Exception ex) { Log.Error("Immagine della vista", ex); file = null; }
+            catch (Exception ex) { Log.Error("Immagine della vista", ex); if (shot != null) shot.Dispose(); shot = null; }
             finally
             {
                 if (_hide != null && !_hide.IsDisposed) _hide.Opacity = opacity;
-                try { if (_done != null) _done(file); } catch (Exception ex) { Log.Error("Immagine della vista", ex); }
+                try { if (_done != null) _done(shot, view); } catch (Exception ex) { Log.Error("Immagine della vista", ex); }
             }
         }
 

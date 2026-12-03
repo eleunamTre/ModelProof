@@ -594,3 +594,8 @@ ModelProof – registro delle modifiche
    scritto senza librerie): un titolo per voce, «File ARC»/«File MEP», un punto elenco per annotazione con l'immagine
    sotto. Se il Word scritto la volta prima è stato modificato a mano, non si tocca: se ne crea uno nuovo con data e ora.
    Clic destro sull'elenco: «Invia al Word», «Togli dal Word», «Nuova immagine della vista».
+
+90. «Invia al Word» con strumento di cattura: si cattura tutto lo schermo (finestra delle annotazioni invisibile per un
+   attimo) e si apre SnipForm a schermo intero con l'immagine scurita: si trascina il riquadro da tenere (proposta
+   iniziale: la vista attiva di Revit); Invio o doppio clic conferma, clic destro = tutta la vista, Esc annulla
+   (l'annotazione va nel Word senza immagine). Vale anche per «Nuova immagine della vista».

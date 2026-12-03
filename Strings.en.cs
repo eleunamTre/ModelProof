@@ -588,13 +588,16 @@ namespace ModelProof
             d["Word"] = "Word";
             d["con immagine"] = "with image";
             d["Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."] = "View image failed: the note goes to Word without an image.";
-            d["Immagine della vista salvata per {0} annotazioni."] = "View image saved for {0} notes.";
             d["Immagine della vista non disponibile: riapri la finestra dal pulsante della barra."] = "View image not available: reopen the window from the ribbon button.";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Report Word: {0}"] = "Word report: {0}";
             d["Invia al Word (senza nuova immagine)"] = "Send to Word (no new image)";
             d["Togli dal Word"] = "Remove from Word";
             d["Nuova immagine della vista"] = "New view image";
+            d["Cattura annullata: l'annotazione va nel Word senza immagine."] = "Capture cancelled: the note goes to Word without an image.";
+            d["Cattura non riuscita: {0}"] = "Capture failed: {0}";
+            d["Immagine salvata per {0} annotazioni."] = "Image saved for {0} notes.";
+            d["Trascina per scegliere la parte da tenere · Invio o doppio clic: conferma · clic destro: tutta la vista · Esc: annulla"] = "Drag to choose the area to keep · Enter or double click: confirm · right click: whole view · Esc: cancel";
         }
     }
 }

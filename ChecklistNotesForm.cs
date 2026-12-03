@@ -355,13 +355,30 @@ namespace ModelProof
             if (!_toWord.Checked || created.Count == 0) return;
             foreach (NoteEntry e in created) e.ToWord = true;
             _notes.Save();
-            bool asked = ViewCapture.Request(this, file =>
+            bool asked = ViewCapture.Request(this, (shot, view) =>
             {
-                if (file == null) { _status.Text = L.T("Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."); return; }
-                foreach (NoteEntry e in created) e.Image = file;
-                _notes.Save();
-                FillList();
-                _status.Text = L.F("Immagine della vista salvata per {0} annotazioni.", created.Count);
+                if (shot == null) { _status.Text = L.T("Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."); return; }
+                // strumento di cattura dopo che Revit ha finito l'evento: si sceglie la parte da tenere
+                BeginInvoke(new Action(() =>
+                {
+                    string file = null;
+                    try
+                    {
+                        using (shot)
+                        using (System.Drawing.Bitmap part = SnipForm.Pick(shot, view))
+                        {
+                            if (part == null) { _status.Text = L.T("Cattura annullata: l'annotazione va nel Word senza immagine."); return; }
+                            Directory.CreateDirectory(ChecklistNotes.ImageFolder);
+                            file = Path.Combine(ChecklistNotes.ImageFolder, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", CultureInfo.InvariantCulture) + ".png");
+                            part.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                    }
+                    catch (Exception ex) { Log.Error("Cattura", ex); _status.Text = L.F("Cattura non riuscita: {0}", ex.Message); return; }
+                    foreach (NoteEntry e in created) e.Image = file;
+                    _notes.Save();
+                    FillList();
+                    _status.Text = L.F("Immagine salvata per {0} annotazioni.", created.Count);
+                }));
             });
             if (!asked) _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra.");
             FillList();
