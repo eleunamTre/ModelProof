@@ -137,6 +137,53 @@ namespace ModelProof
 
         // ================================================================== verifica
 
+        /// <summary>
+        /// Righe che riguardano un tipo o una famiglia del file verificato: si aggiungono gli ID delle loro istanze (per
+        /// copiarli o selezionarli tutti, o uno per tipo, dalla finestra dei risultati).
+        /// </summary>
+        private void AddInstanceIds(CheckRun run)
+        {
+            try
+            {
+                var byType = new Dictionary<long, List<long>>();
+                foreach (Element e in new FilteredElementCollector(_doc).WhereElementIsNotElementType())
+                {
+                    ElementId t;
+                    try { t = e.GetTypeId(); } catch { continue; }
+                    if (t == null || t == ElementId.InvalidElementId) continue;
+                    List<long> l;
+                    if (!byType.TryGetValue(t.Value, out l)) byType[t.Value] = l = new List<long>();
+                    l.Add(e.Id.Value);
+                }
+                var cache = new Dictionary<long, List<long>>();
+                foreach (RuleResult rr in run.Results)
+                    foreach (Issue i in rr.Issues)
+                    {
+                        if (i.ElementId < 0 || i.File != _info.FileName) continue;
+                        List<long> ids;
+                        if (!cache.TryGetValue(i.ElementId, out ids))
+                        {
+                            ids = null;
+                            Element el = _doc.GetElement(new ElementId(i.ElementId));
+                            if (el is ElementType)
+                                ids = byType.TryGetValue(i.ElementId, out ids) ? ids : new List<long>();
+                            else if (el is Family)
+                            {
+                                ids = new List<long>();
+                                foreach (ElementId sid in ((Family)el).GetFamilySymbolIds())
+                                {
+                                    List<long> l;
+                                    if (byType.TryGetValue(sid.Value, out l)) ids.AddRange(l);
+                                }
+                            }
+                            cache[i.ElementId] = ids;
+                        }
+                        i.InstanceIds = ids;
+                    }
+            }
+            catch (Exception ex) { Log.Error("ID delle istanze", ex); }
+        }
+
         public CheckRun Run()
         {
             var total = Stopwatch.StartNew();
@@ -184,6 +231,7 @@ namespace ModelProof
                 Log.Write("Verifica", string.Format("{0}: {1} controllati, {2} errori, {3} avvisi, {4} ms{5}",
                     rule.Name, rr.Checked, rr.Errors, rr.Warnings, sw.ElapsedMilliseconds, rr.Note != null ? " (" + rr.Note + ")" : ""));
             }
+            AddInstanceIds(run);
             run.Seconds = total.Elapsed.TotalSeconds;
             Log.Write("Verifica", string.Format("{0}: {1} errori, {2} avvisi in {3:F1} s", _info.FileName, run.Errors, run.Warnings, run.Seconds));
             return run;

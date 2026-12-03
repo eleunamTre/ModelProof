@@ -553,3 +553,8 @@ ModelProof – registro delle modifiche
 
 84. Avviso sulla forma minima del nome famiglia riformulato per i report: «nella forma minima {CAT}.{fn}, senza
    descrizione: ammesso, da verificare» (inglese «… without description: allowed, to be verified»).
+
+85. Righe di tipi e famiglie: ID delle istanze. A fine verifica le righe che riguardano un tipo o una famiglia del
+   file verificato ricevono gli ID delle loro istanze (Issue.InstanceIds). Clic destro nella finestra dei risultati:
+   «Copia ID di tutte le istanze (n)», «Copia ID di un'istanza per tipo (n)» (separati da virgola, senza doppioni, per
+   «Seleziona per ID») e «Seleziona tutte le istanze nel modello».

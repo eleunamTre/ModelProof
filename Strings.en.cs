@@ -535,6 +535,11 @@ namespace ModelProof
             d["qui «{0}» – {1} «{2}»"] = "here «{0}» – {1} «{2}»";
             d["in {0} ({1}) gli abachi «{2}…» non hanno una struttura riconoscibile"] = "in {0} ({1}) the «{2}…» schedules have no recognisable structure";
             d["i nomi degli abachi sono costruiti in modo diverso da {0} ({1})"] = "schedule names are built differently from {0} ({1})";
+            d["Copia ID di tutte le istanze"] = "Copy IDs of all instances";
+            d["Copia ID di un'istanza per tipo"] = "Copy IDs of one instance per type";
+            d["Seleziona tutte le istanze nel modello"] = "Select all instances in the model";
+            d["Copia ID di tutte le istanze ({0})"] = "Copy IDs of all instances ({0})";
+            d["Copia ID di un'istanza per tipo ({0})"] = "Copy IDs of one instance per type ({0})";
         }
     }
 }

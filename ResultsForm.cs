@@ -164,9 +164,23 @@ namespace ModelProof
             copyRows.Click += (s, e) => CopyIssueRows();
             var copyIds = new ToolStripMenuItem(L.T("Copia ID (per «Seleziona per ID» di Revit)"));
             copyIds.Click += (s, e) => CopyIds();
+            // righe di tipi e famiglie: gli ID dei tipi in Revit servono a poco, si copiano/selezionano le istanze
+            var instAll = new ToolStripMenuItem(L.T("Copia ID di tutte le istanze"));
+            instAll.Click += (s, e) => SetClipboard(string.Join(", ", InstanceIds(false)));
+            var instOne = new ToolStripMenuItem(L.T("Copia ID di un'istanza per tipo"));
+            instOne.Click += (s, e) => SetClipboard(string.Join(", ", InstanceIds(true)));
+            var instSel = new ToolStripMenuItem(L.T("Seleziona tutte le istanze nel modello"));
+            instSel.Click += (s, e) =>
+            {
+                List<long> ids = InstanceIds(false);
+                if (_run == null || ids.Count == 0) return;
+                _lastSent = new HashSet<long>(ids);
+                ShowElementHandler.Request(_run.DocumentKey, ids, ShowMode.Select);
+            };
+            var instSep = new ToolStripSeparator();
             var zoomItem = new ToolStripMenuItem(L.T("Inquadra"));
             zoomItem.Click += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
-            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, new ToolStripSeparator(), zoomItem });
+            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, instSep, instAll, instOne, instSel, new ToolStripSeparator(), zoomItem });
             issueMenu.Opening += (s, e) =>
             {
                 if (_issues.SelectedItems.Count == 0) { e.Cancel = true; return; }
@@ -180,6 +194,15 @@ namespace ModelProof
                 copyCell.Enabled = many || cell.Length > 0;
                 copyInline.Text = L.F("Copia «{0}» in riga (separati da virgola)", head);
                 copyInline.Visible = many;
+                bool types = SelectedIssues().Any(i => i.InstanceIds != null);
+                instSep.Visible = instAll.Visible = instOne.Visible = instSel.Visible = types;
+                if (types)
+                {
+                    int n = InstanceIds(false).Count;
+                    instAll.Text = L.F("Copia ID di tutte le istanze ({0})", n);
+                    instOne.Text = L.F("Copia ID di un'istanza per tipo ({0})", InstanceIds(true).Count);
+                    instAll.Enabled = instOne.Enabled = instSel.Enabled = n > 0;
+                }
             };
             _issues.ContextMenuStrip = issueMenu;
             _issues.KeyDown += (s, e) =>
@@ -387,6 +410,20 @@ namespace ModelProof
         {
             var ids = SelectedIssues().Where(i => i.ElementId >= 0).Select(i => i.ElementId).Distinct().ToList();
             SetClipboard(string.Join(", ", ids));
+        }
+
+        /// <summary>Istanze dei tipi/famiglie delle righe selezionate (una per tipo o tutte), senza doppioni.</summary>
+        private List<long> InstanceIds(bool onePerType)
+        {
+            var ids = new List<long>();
+            var seen = new HashSet<long>();
+            foreach (Issue i in SelectedIssues())
+            {
+                if (i.InstanceIds == null || i.InstanceIds.Count == 0) continue;
+                IEnumerable<long> take = onePerType ? new[] { i.ShowId >= 0 && i.InstanceIds.Contains(i.ShowId) ? i.ShowId : i.InstanceIds[0] } : (IEnumerable<long>)i.InstanceIds;
+                foreach (long id in take) if (seen.Add(id)) ids.Add(id);
+            }
+            return ids;
         }
 
         /// <summary>Righe selezionate con tutte le colonne, separate da tabulazioni (si incollano in Excel).</summary>
