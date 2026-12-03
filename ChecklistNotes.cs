@@ -1,0 +1,387 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+
+namespace ModelProof
+{
+    /// <summary>Annotazione per una voce della checklist: elementi (con ID) o frase libera, sotto un tema o da sola.</summary>
+    [DataContract]
+    internal sealed class NoteEntry
+    {
+        [DataMember] public string Voce = "";       // es. 8.6
+        [DataMember] public string File = "";       // etichetta del file, es. «File ARC»; vuota = vale per la voce
+        [DataMember] public string Theme = "";      // es. «Elementi non correttamente raccordati»; vuoto = frase singola
+        [DataMember] public string Text = "";       // es. «muri ID: 440944,1636122» (modificabile)
+        [DataMember] public int Note;               // numero della nota (colonna N) del tema; 0 = nessuna
+        [DataMember] public bool Written;           // già scritta nella checklist
+        [DataMember] public long Order;
+    }
+
+    [DataContract]
+    internal sealed class FootNote
+    {
+        [DataMember] public int Number;
+        [DataMember] public string Text = "";
+    }
+
+    [DataContract]
+    internal sealed class GeneratedCell
+    {
+        [DataMember] public string Key = "";        // «8.6|M»
+        [DataMember] public string Text = "";       // testo aggiunto dal plugin l'ultima volta
+    }
+
+    [DataContract]
+    internal sealed class VoceOutcome
+    {
+        [DataMember] public string Voce = "";
+        [DataMember] public string Esito = "";      // SI, NO, PARZIALE, NA
+    }
+
+    /// <summary>
+    /// Annotazioni di una checklist (un file Excel), salvate in %LOCALAPPDATA%\ModelProof\checklist: restano finché non
+    /// si cancellano, così ci si lavora in più giorni e si riscrive la checklist quando si vuole.
+    /// </summary>
+    [DataContract]
+    internal sealed class ChecklistNotes
+    {
+        [DataMember] public string ChecklistPath = "";
+        [DataMember] public List<NoteEntry> Entries = new List<NoteEntry>();
+        [DataMember] public List<FootNote> Notes = new List<FootNote>();
+        [DataMember] public List<GeneratedCell> Generated = new List<GeneratedCell>();
+        [DataMember] public List<VoceOutcome> Outcomes = new List<VoceOutcome>();
+        [DataMember] public long NextOrder = 1;
+
+        private static string PathFor(string checklist)
+        {
+            string key = checklist ?? "";
+            string name = System.IO.Path.GetFileNameWithoutExtension(key);
+            foreach (char c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            uint h = 2166136261;
+            foreach (char c in key.ToLowerInvariant()) { h ^= c; h *= 16777619; }
+            return System.IO.Path.Combine(Log.Folder, "checklist", name + "_" + h.ToString("x8") + ".json");
+        }
+
+        public static ChecklistNotes Load(string checklist)
+        {
+            ChecklistNotes n = null;
+            try
+            {
+                string p = PathFor(checklist);
+                if (File.Exists(p))
+                    using (FileStream fs = File.OpenRead(p))
+                        n = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+            n = n ?? new ChecklistNotes();
+            n.ChecklistPath = checklist ?? "";
+            if (n.Entries == null) n.Entries = new List<NoteEntry>();
+            if (n.Notes == null) n.Notes = new List<FootNote>();
+            if (n.Generated == null) n.Generated = new List<GeneratedCell>();
+            if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
+            return n;
+        }
+
+        public void Save()
+        {
+            try
+            {
+                string p = PathFor(ChecklistPath);
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(p));
+                using (FileStream fs = File.Create(p))
+                    new DataContractJsonSerializer(typeof(ChecklistNotes)).WriteObject(fs, this);
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+        }
+
+        public NoteEntry Add(string voce, string file, string theme, string text, int note)
+        {
+            var e = new NoteEntry { Voce = voce, File = file ?? "", Theme = (theme ?? "").Trim(), Text = (text ?? "").Trim(), Note = note, Order = NextOrder++ };
+            Entries.Add(e);
+            return e;
+        }
+
+        public string Outcome(string voce)
+        {
+            VoceOutcome o = Outcomes.FirstOrDefault(x => x.Voce == voce);
+            return o == null ? "" : o.Esito;
+        }
+
+        public void SetOutcome(string voce, string esito)
+        {
+            Outcomes.RemoveAll(x => x.Voce == voce);
+            if (!string.IsNullOrEmpty(esito)) Outcomes.Add(new VoceOutcome { Voce = voce, Esito = esito });
+        }
+
+        public string NoteText(int n)
+        {
+            FootNote f = Notes.FirstOrDefault(x => x.Number == n);
+            return f == null ? "" : f.Text;
+        }
+
+        public string GetGenerated(string key)
+        {
+            GeneratedCell g = Generated.FirstOrDefault(x => x.Key == key);
+            return g == null ? "" : g.Text;
+        }
+
+        public void SetGenerated(string key, string text)
+        {
+            Generated.RemoveAll(x => x.Key == key);
+            if (!string.IsNullOrEmpty(text)) Generated.Add(new GeneratedCell { Key = key, Text = text });
+        }
+
+        public IEnumerable<string> Voci()
+        {
+            return Entries.Select(e => e.Voce).Concat(Outcomes.Select(o => o.Voce)).Distinct();
+        }
+
+        // ------------------------------------------------------------------ composizione del testo
+
+        /// <summary>Ordine dei file: architettonico, impianti, URS, poi gli altri.</summary>
+        private static int FileRank(string label)
+        {
+            string l = (label ?? "").ToUpperInvariant();
+            if (l.Length == 0) return 0;
+            if (l.Contains("ARC")) return 1;
+            if (l.Contains("MEP") || l.Contains("IMP")) return 2;
+            if (l.Contains("URS")) return 3;
+            return 4;
+        }
+
+        /// <summary>
+        /// Testo della colonna «commenti» di una voce, come lo scrive l'utente: un blocco per file («File ARC - …»),
+        /// blocchi separati da una riga vuota; nel blocco i temi con gli elementi tra parentesi («Tema (muri ID: …;
+        /// muri ID: …)¹») e le frasi singole, separati da «; ».
+        /// </summary>
+        public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null)
+        {
+            var runs = new List<TextRun>();
+            var list = Entries.Where(e => e.Voce == voce && (filter == null || filter(e))).OrderBy(e => e.Order).ToList();
+            bool firstBlock = true;
+            foreach (var byFile in list.GroupBy(e => e.File).OrderBy(g => FileRank(g.Key)).ThenBy(g => g.Min(e => e.Order)))
+            {
+                if (!firstBlock) runs.Add(new TextRun("\n\n"));
+                firstBlock = false;
+                if (byFile.Key.Length > 0) runs.Add(new TextRun(byFile.Key + " - "));
+                bool firstPart = true;
+                foreach (var byTheme in byFile.GroupBy(e => e.Theme).OrderBy(g => g.Min(e => e.Order)))
+                {
+                    if (byTheme.Key.Length == 0)
+                    {
+                        foreach (NoteEntry e in byTheme)
+                        {
+                            if (!firstPart) runs.Add(new TextRun(" "));
+                            runs.Add(new TextRun(e.Text.TrimEnd(';', ' ') + ";"));
+                            if (e.Note > 0) runs.Add(new TextRun(e.Note.ToString(CultureInfo.InvariantCulture), true));
+                            firstPart = false;
+                        }
+                        continue;
+                    }
+                    if (!firstPart) runs.Add(new TextRun(" "));
+                    runs.Add(new TextRun(byTheme.Key + " (" + string.Join("; ", byTheme.Select(e => e.Text.TrimEnd(';', ' '))) + ")"));
+                    int note = byTheme.Max(e => e.Note);
+                    if (note > 0) runs.Add(new TextRun(note.ToString(CultureInfo.InvariantCulture), true));
+                    runs.Add(new TextRun(";"));
+                    firstPart = false;
+                }
+            }
+            return runs;
+        }
+
+        /// <summary>Note (colonna N) richiamate dalle annotazioni della voce: «1 testo», separate da una riga vuota.</summary>
+        public List<TextRun> ComposeNotes(string voce, Func<NoteEntry, bool> filter = null)
+        {
+            var runs = new List<TextRun>();
+            var numbers = Entries.Where(e => e.Voce == voce && e.Note > 0 && (filter == null || filter(e))).Select(e => e.Note).Distinct().OrderBy(n => n);
+            foreach (int n in numbers)
+            {
+                string t = NoteText(n);
+                if (t.Length == 0) continue;
+                if (runs.Count > 0) runs.Add(new TextRun("\n\n"));
+                runs.Add(new TextRun(n.ToString(CultureInfo.InvariantCulture), true));
+                runs.Add(new TextRun(" " + t));
+            }
+            return runs;
+        }
+
+        public static string Plain(IEnumerable<TextRun> runs) { return string.Concat(runs.Select(r => r.Text)); }
+
+        // ------------------------------------------------------------------ scrittura nella checklist
+
+        /// <summary>
+        /// Scrive le annotazioni nella checklist: per ogni voce il testo composto va IN CODA a quello che c'è nella cella
+        /// (il testo scritto a mano resta sempre). Il testo che il plugin aveva aggiunto la volta prima, se è ancora
+        /// in fondo alla cella così com'era, si sostituisce con quello nuovo (così un elemento aggiunto dopo entra nel
+        /// suo gruppo); se l'utente l'ha modificato a mano, diventa testo suo e si aggiungono solo le annotazioni nuove.
+        /// </summary>
+        public string WriteTo(ChecklistXlsx x, out int voci)
+        {
+            voci = 0;
+            var log = new StringBuilder();
+            foreach (string voce in Voci().ToList())
+            {
+                ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == voce);
+                if (item == null) { log.AppendLine(L.F("voce {0} non trovata nel foglio", voce)); continue; }
+                bool any = false;
+                any |= WriteCell(x, item.Row, voce, "M", e => true, (f) => Compose(voce, f));
+                any |= WriteCell(x, item.Row, voce, "N", e => true, (f) => ComposeNotes(voce, f));
+                string esito = Outcome(voce);
+                if (esito.Length > 0) { x.SetText(item.Row, "K", esito); any = true; }
+                if (any)
+                {
+                    x.SetDate(item.Row, "L", DateTime.Today);
+                    voci++;
+                }
+            }
+            foreach (NoteEntry e in Entries) e.Written = true;
+            return log.ToString();
+        }
+
+        private bool WriteCell(ChecklistXlsx x, int row, string voce, string col, Func<NoteEntry, bool> all,
+            Func<Func<NoteEntry, bool>, List<TextRun>> compose)
+        {
+            string key = voce + "|" + col;
+            List<TextRun> existing = x.GetRuns(row, col);
+            string existingText = Plain(existing);
+            string previous = GetGenerated(key);
+            List<TextRun> added;
+            if (previous.Length > 0 && existingText.EndsWith(previous, StringComparison.Ordinal))
+            {
+                // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
+                existing = Cut(existing, existingText.Length - previous.Length);
+                added = compose(null);
+            }
+            else if (previous.Length > 0)
+                added = compose(e => !e.Written);   // modificato a mano: resta, si aggiunge solo il nuovo
+            else
+                added = compose(null);
+            string addedText = Plain(added);
+            if (addedText.Length == 0) return false;
+            string before = Plain(existing);
+            var result = new List<TextRun>(existing);
+            if (before.Trim().Length > 0)
+            {
+                // separatore: una riga vuota dopo il testo scritto a mano
+                string trimmed = before.TrimEnd();
+                result = Cut(existing, trimmed.Length);
+                var sep = new TextRun("\n\n");
+                result.Add(sep);
+                string generated = "\n\n" + addedText;
+                result.AddRange(added);
+                x.SetRuns(row, col, result);
+                SetGenerated(key, generated);
+                return true;
+            }
+            x.SetRuns(row, col, added);
+            SetGenerated(key, addedText);
+            return true;
+        }
+
+        /// <summary>I primi «length» caratteri dei pezzi di testo (con la loro formattazione).</summary>
+        private static List<TextRun> Cut(List<TextRun> runs, int length)
+        {
+            var res = new List<TextRun>();
+            int left = Math.Max(0, length);
+            foreach (TextRun r in runs)
+            {
+                if (left <= 0) break;
+                if (r.Text.Length <= left) { res.Add(r); left -= r.Text.Length; }
+                else { res.Add(new TextRun { Text = r.Text.Substring(0, left), Superscript = r.Superscript, RawProps = r.RawProps }); left = 0; }
+            }
+            return res;
+        }
+    }
+}
+
+namespace ModelProof
+{
+    /// <summary>Elemento scelto per la checklist: file, categoria (nome inglese di Revit) e ID.</summary>
+    internal sealed class PickedElement
+    {
+        public string File = "";       // etichetta, es. «File ARC»
+        public string Category = "";   // nome della categoria in Revit
+        public long Id;
+    }
+
+    /// <summary>Etichette dei file e nomi italiani delle categorie per il testo della checklist.</summary>
+    internal static class ChecklistNaming
+    {
+        /// <summary>«File ARC», «File MEP», «File URS» dal nome del file (ruolo dalla descrizione se c'è, poi dal codice).
+        /// Si cambiano con «etichette_file = URS: File URS ; ARC: File ARC ; IMP: File MEP» in [CHECKLIST].</summary>
+        public static string FileLabel(string fileName, ProjectConfig cfg)
+        {
+            string role = null;
+            if (cfg != null)
+            {
+                try
+                {
+                    ModelInfo info = Checker.Identify(fileName ?? "", cfg);
+                    role = info.DescriptionRole ?? info.Role;
+                }
+                catch { }
+            }
+            if (role == null) return "File " + fileName;
+            var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { "URS", "File URS" }, { "ARC", "File ARC" }, { "IMP", "File MEP" } };
+            ConfigSection s = cfg != null ? cfg.File.Find("CHECKLIST") : null;
+            if (s != null)
+                foreach (string part in s.Get("etichette_file", "").Split(';'))
+                {
+                    int i = part.IndexOf(':');
+                    if (i > 0) labels[part.Substring(0, i).Trim()] = part.Substring(i + 1).Trim();
+                }
+            string label;
+            return labels.TryGetValue(role, out label) ? label : "File " + role;
+        }
+
+        // singolari dei nomi italiani più comuni (quando c'è un solo elemento)
+        private static readonly Dictionary<string, string> Singular = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "muri", "muro" }, { "pavimenti", "pavimento" }, { "porte", "porta" }, { "finestre", "finestra" }, { "tetti", "tetto" },
+            { "controsoffitti", "controsoffitto" }, { "scale", "scala" }, { "travi", "trave" }, { "pilastri", "pilastro" },
+            { "pilastri strutturali", "pilastro strutturale" }, { "telaio strutturale", "trave" }, { "colonne", "colonna" },
+            { "ringhiere", "ringhiera" }, { "arredi", "arredo" }, { "arredi fissi", "arredo fisso" }, { "locali", "locale" },
+            { "modelli generici", "modello generico" }, { "fondazioni strutturali", "fondazione" }, { "facciate continue", "facciata continua" },
+            { "pannelli di facciata continua", "pannello di facciata" }, { "montanti di facciata continua", "montante" },
+            { "apparecchi idraulici", "apparecchio idraulico" }, { "apparecchi elettrici", "apparecchio elettrico" },
+            { "apparecchi di illuminazione", "apparecchio di illuminazione" }, { "attrezzature meccaniche", "attrezzatura meccanica" },
+            { "tubazioni", "tubazione" }, { "raccordi tubazioni", "raccordo" }, { "accessori tubazioni", "accessorio tubazione" },
+            { "condotti", "condotto" }, { "canaline", "canalina" }, { "passerelle portacavi", "passerella" },
+            { "circuiti elettrici", "circuito elettrico" }, { "bordi solaio", "bordo solaio" }, { "superfici topografiche", "superficie topografica" },
+            { "vuoti", "vuoto" }, { "aperture", "apertura" }, { "lucernari", "lucernario" }
+        };
+
+        /// <summary>Nome italiano (minuscolo) della categoria dall'elenco CATEGORIE (colonna 2 inglese, colonna 6 italiana).</summary>
+        public static string ItalianName(string category, ProjectConfig cfg, bool single)
+        {
+            string name = category ?? "";
+            CodeList list;
+            if (cfg != null && cfg.Lists.TryGetValue("CATEGORIE", out list))
+            {
+                ConfigRow row = list.Rows.FirstOrDefault(r => string.Equals(r.Cell(1).Trim(), category, StringComparison.OrdinalIgnoreCase) && r.Cell(5).Trim().Length > 0);
+                if (row != null) name = row.Cell(5).Split(';')[0].Trim();
+            }
+            name = name.ToLowerInvariant();
+            string s;
+            if (single && Singular.TryGetValue(name, out s)) return s;
+            return name;
+        }
+
+        /// <summary>«muri ID: 1,2 e pavimento ID: 3» per gli elementi di uno stesso file.</summary>
+        public static string ItemText(IEnumerable<PickedElement> items, ProjectConfig cfg)
+        {
+            var parts = new List<string>();
+            foreach (var g in items.GroupBy(i => i.Category))
+            {
+                var ids = g.Select(i => i.Id).Distinct().ToList();
+                parts.Add(ItalianName(g.Key, cfg, ids.Count == 1) + " ID: " + string.Join(",", ids));
+            }
+            return string.Join(" e ", parts);
+        }
+    }
+}

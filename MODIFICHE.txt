@@ -561,3 +561,22 @@ ModelProof – registro delle modifiche
 
 86. Barra: «Regole del progetto» spostato nel pannello «Verifica», dopo «Verifica modello» e «Ultimi risultati» (con un
    separatore); tolto il pannello «Configurazione».
+
+87. Finestra flottante «Annotazioni checklist» (pannello Strumenti) per compilare la checklist Excel lavorando in Revit:
+   - «Checklist…» sceglie il file Excel (ricordato); le voci si leggono dal foglio con «ID» in A2 (ID, ambito,
+     attività, controllo); menu Voce, Esito (SI/NO/PARZIALE/NA), Tema (proposti da [TEMI_CHECKLIST] del file regole:
+     voce, tema, numero della nota; si può scrivere un tema nuovo), File (File ARC / File MEP / File URS; etichette in
+     [CHECKLIST] «etichette_file»), Nota (numero; testi con «Note…», colonna N);
+   - la selezione di Revit (anche elementi dei collegamenti, SelectionChanged + GetReferences) diventa «muri ID: 1,2 e
+     pavimento ID: 3» (nomi italiani della colonna 6 di CATEGORIE, singolare con un solo elemento); «Aggiungi
+     selezione» crea un'annotazione per file; campo di testo libero con «Inserisci selezione nel testo»;
+   - le righe della finestra dei risultati si trascinano nella finestra (un'annotazione per file e messaggio);
+   - elenco delle annotazioni della voce modificabile (testo, tema, nota, file, ordine, elimina) e anteprima;
+   - le annotazioni restano salvate per la checklist (%LOCALAPPDATA%\ModelProof\checklist) finché non si cancellano;
+   - «Scrivi nella checklist»: per ogni voce colonna M = testo già presente + riga vuota + testo composto (blocchi per
+     file, «Tema (…; …)¹;», frasi singole), N = note richiamate, K = esito, L = data. Il testo scritto a mano resta
+     sempre; quello aggiunto dal plugin la volta prima, se è ancora in fondo uguale, si sostituisce (così un elemento
+     aggiunto dopo entra nel suo gruppo), se è stato modificato a mano resta e si aggiungono solo le annotazioni nuove.
+     Si modifica solo il foglio della checklist (testo in linea con apici per le note, formattazione dei testi già
+     presenti conservata); copia di sicurezza del file prima di ogni scrittura in %LOCALAPPDATA%\ModelProof\checklist\copie.
+     Il file deve essere chiuso in Excel.

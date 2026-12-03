@@ -58,6 +58,10 @@ namespace ModelProof
                 "Crea nel modello gli abachi di controllo descritti nel file delle regole (sezioni [ABACO nome]), per verificare a mano parametri, IFC, materiali e locali. Disponibile solo se il file delle regole contiene abachi. Si sceglie se aggiornare quelli esistenti o creare solo i mancanti; si annulla con Ctrl+Z.",
                 typeof(ScheduleAvailability)));
 
+            pTools.AddItem(Push("ChecklistNotes", "Annotazioni\nchecklist", asm, typeof(ChecklistNotesCommand), "checklistnotes",
+                "Finestra flottante per compilare la checklist Excel mentre si lavora nel modello: si sceglie la voce (es. 8.6), il tema e il file; gli elementi selezionati in Revit, anche nei collegamenti, o le righe trascinate dai risultati della verifica diventano annotazioni («muri ID: …») raggruppate per file e tema, oppure si scrive un testo libero. «Scrivi nella checklist» le aggiunge in coda alle celle: il testo scritto a mano resta.",
+                typeof(ProjectAvailability)));
+
             RibbonPanel pGeo = app.CreateRibbonPanel(tabName, L.T("Geometria"));
             pGeo.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
                 "Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z.",

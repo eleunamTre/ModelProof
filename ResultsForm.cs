@@ -141,6 +141,16 @@ namespace ModelProof
                 FillIssues();
             };
             _issues.DoubleClick += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
+            // le righe si trascinano nella finestra «Annotazioni checklist»
+            _issues.ItemDrag += (s, e) =>
+            {
+                List<Issue> sel = SelectedIssues().Where(i => !i.Ok).ToList();
+                if (sel.Count == 0) return;
+                var data = new DataObject();
+                data.SetData(ChecklistNotesForm.DragFormat, sel);
+                data.SetText(string.Join("\r\n", sel.Select(i => i.Message)));
+                _issues.DoDragDrop(data, DragDropEffects.Copy);
+            };
             // copia: clic destro su una cella → «Copia <colonna>» copia quella cella delle righe selezionate;
             // Ctrl+C copia la colonna dell'ultimo clic
             _issues.MouseDown += (s, e) =>

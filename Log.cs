@@ -82,6 +82,8 @@ namespace ModelProof
         [DataMember] public double JoinGapCm = 30;
         [DataMember] public double PerimeterTolMm = 20;
         [DataMember] public double PerimeterAllowedM = 0.20;
+        /// <summary>Ultima checklist Excel usata nella finestra «Annotazioni checklist».</summary>
+        [DataMember] public string ChecklistPath;
 
         private static Settings _current;
 

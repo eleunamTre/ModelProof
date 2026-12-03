@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Xml.Linq;
+
+namespace ModelProof
+{
+    /// <summary>Pezzo di testo di una cella con formattazione (apice per i numeri delle note).</summary>
+    internal sealed class TextRun
+    {
+        public string Text = "";
+        public bool Superscript;
+        public XElement RawProps;   // formattazione originale di un pezzo già presente nella cella (si conserva)
+        public TextRun() { }
+        public TextRun(string text, bool sup = false) { Text = text ?? ""; Superscript = sup; }
+    }
+
+    /// <summary>Riga della checklist letta dal foglio: ID (es. 8.6) e descrizione.</summary>
+    internal sealed class ChecklistItem
+    {
+        public string Id = "";
+        public int Row;
+        public string Area = "", Activity = "", Check = "";
+        public override string ToString()
+        {
+            return Id + " – " + string.Join(" – ", new[] { Area, Activity, Check }.Where(x => x.Length > 0));
+        }
+    }
+
+    /// <summary>
+    /// Lettura e scrittura della checklist Excel dell'utente SENZA librerie e senza toccare il resto del file: si
+    /// modificano solo le celle richieste del foglio della checklist (testo come «inline string», con la formattazione
+    /// dei pezzi già presenti). Il testo scritto a mano nelle celle resta: il plugin aggiunge in coda.
+    /// </summary>
+    internal sealed class ChecklistXlsx
+    {
+        private static readonly XNamespace S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        private static readonly XNamespace R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        private static readonly XNamespace PR = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+        public readonly string Path;
+        public string SheetName = "";
+        private string _sheetPart;
+        private XDocument _sheet;
+        private List<XElement> _shared = new List<XElement>();   // <si> dei testi condivisi
+        public readonly List<ChecklistItem> Items = new List<ChecklistItem>();
+
+        private ChecklistXlsx(string path) { Path = path; }
+
+        /// <summary>Apre il file in sola lettura (va bene anche se è aperto in Excel).</summary>
+        public static ChecklistXlsx Read(string path)
+        {
+            var x = new ChecklistXlsx(path);
+            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Read))
+                x.Load(zip);
+            return x;
+        }
+
+        private static XDocument Part(ZipArchive zip, string name)
+        {
+            ZipArchiveEntry e = zip.GetEntry(name);
+            if (e == null) return null;
+            using (Stream s = e.Open()) return XDocument.Load(s, LoadOptions.PreserveWhitespace);
+        }
+
+        private void Load(ZipArchive zip)
+        {
+            XDocument wb = Part(zip, "xl/workbook.xml");
+            XDocument rels = Part(zip, "xl/_rels/workbook.xml.rels");
+            if (wb == null || rels == null) throw new InvalidDataException(L.T("il file non è un Excel valido"));
+            XDocument ss = Part(zip, "xl/sharedStrings.xml");
+            if (ss != null) _shared = ss.Root.Elements(S + "si").ToList();
+
+            // foglio: quello che ha «ID» in A2 (la checklist), altrimenti il primo
+            var sheets = wb.Root.Element(S + "sheets").Elements(S + "sheet").ToList();
+            foreach (XElement sh in sheets)
+            {
+                string rid = (string)sh.Attribute(R + "id");
+                XElement rel = rels.Root.Elements(PR + "Relationship").FirstOrDefault(r => (string)r.Attribute("Id") == rid);
+                if (rel == null) continue;
+                string target = ((string)rel.Attribute("Target") ?? "").TrimStart('/');
+                string part = target.StartsWith("xl/") ? target : "xl/" + target;
+                XDocument doc = Part(zip, part);
+                if (doc == null) continue;
+                bool isChecklist = string.Equals(CellText(doc, "A2").Trim(), "ID", StringComparison.OrdinalIgnoreCase);
+                if (_sheet == null || isChecklist)
+                {
+                    _sheet = doc; _sheetPart = part; SheetName = (string)sh.Attribute("name") ?? "";
+                    if (isChecklist) break;
+                }
+            }
+            if (_sheet == null) throw new InvalidDataException(L.T("nessun foglio trovato"));
+
+            foreach (XElement row in Rows())
+            {
+                int r = (int?)row.Attribute("r") ?? 0;
+                if (r < 3) continue;
+                string id = Text(Cell(row, "A", r));
+                if (id.Trim().Length == 0) continue;
+                Items.Add(new ChecklistItem
+                {
+                    Id = NormId(id), Row = r,
+                    Area = Text(Cell(row, "C", r)).Trim(), Activity = Text(Cell(row, "D", r)).Trim(), Check = Text(Cell(row, "E", r)).Trim()
+                });
+            }
+        }
+
+        /// <summary>«8.6», anche se nella cella è un numero (8.6000000001) o ha spazi.</summary>
+        public static string NormId(string s)
+        {
+            s = (s ?? "").Trim();
+            double d;
+            if (s.Contains('.') && s.Length > 6 && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out d))
+                return Math.Round(d, 3).ToString(CultureInfo.InvariantCulture);
+            return s;
+        }
+
+        private IEnumerable<XElement> Rows()
+        {
+            XElement data = _sheet.Root.Element(S + "sheetData");
+            return data == null ? Enumerable.Empty<XElement>() : data.Elements(S + "row");
+        }
+
+        private static XElement Cell(XElement row, string col, int r)
+        {
+            string a = col + r.ToString(CultureInfo.InvariantCulture);
+            return row.Elements(S + "c").FirstOrDefault(c => (string)c.Attribute("r") == a);
+        }
+
+        private string CellText(XDocument doc, string address)
+        {
+            XElement data = doc.Root.Element(S + "sheetData");
+            if (data == null) return "";
+            XElement c = data.Descendants(S + "c").FirstOrDefault(x => (string)x.Attribute("r") == address);
+            return Text(c);
+        }
+
+        /// <summary>Testo di una cella (testo condiviso, in linea, numero).</summary>
+        private string Text(XElement c)
+        {
+            return string.Concat(Runs(c).Select(r => r.Text));
+        }
+
+        /// <summary>Pezzi di testo di una cella, con la loro formattazione.</summary>
+        private List<TextRun> Runs(XElement c)
+        {
+            var list = new List<TextRun>();
+            if (c == null) return list;
+            string t = (string)c.Attribute("t");
+            XElement container = null;
+            if (t == "s")
+            {
+                int i;
+                if (int.TryParse((string)c.Element(S + "v"), out i) && i >= 0 && i < _shared.Count) container = _shared[i];
+            }
+            else if (t == "inlineStr") container = c.Element(S + "is");
+            else
+            {
+                string v = (string)c.Element(S + "v");
+                if (v != null) list.Add(new TextRun(v));
+                return list;
+            }
+            if (container == null) return list;
+            foreach (XElement e in container.Elements())
+            {
+                if (e.Name == S + "t") list.Add(new TextRun((string)e));
+                else if (e.Name == S + "r")
+                {
+                    var run = new TextRun((string)e.Element(S + "t"));
+                    XElement rp = e.Element(S + "rPr");
+                    if (rp != null) run.RawProps = new XElement(rp);
+                    list.Add(run);
+                }
+            }
+            return list;
+        }
+
+        private XElement RowOf(int r)
+        {
+            return Rows().FirstOrDefault(x => (int?)x.Attribute("r") == r);
+        }
+
+        /// <summary>Testo attuale di una cella (per sapere cosa c'è già).</summary>
+        public string GetText(int row, string col)
+        {
+            XElement x = RowOf(row);
+            return x == null ? "" : Text(Cell(x, col, row));
+        }
+
+        public List<TextRun> GetRuns(int row, string col)
+        {
+            XElement x = RowOf(row);
+            return x == null ? new List<TextRun>() : Runs(Cell(x, col, row));
+        }
+
+        private static int ColIndex(string address)
+        {
+            int n = 0;
+            foreach (char ch in address)
+            {
+                if (ch < 'A' || ch > 'Z') break;
+                n = n * 26 + (ch - 'A' + 1);
+            }
+            return n;
+        }
+
+        /// <summary>Cella della riga (creata al posto giusto, in ordine di colonna, se non c'è).</summary>
+        private XElement EnsureCell(int r, string col)
+        {
+            XElement data = _sheet.Root.Element(S + "sheetData");
+            XElement row = RowOf(r);
+            if (row == null)
+            {
+                row = new XElement(S + "row", new XAttribute("r", r));
+                XElement after = data.Elements(S + "row").LastOrDefault(x => ((int?)x.Attribute("r") ?? 0) < r);
+                if (after != null) after.AddAfterSelf(row); else data.AddFirst(row);
+            }
+            string a = col + r.ToString(CultureInfo.InvariantCulture);
+            XElement c = Cell(row, col, r);
+            if (c != null) return c;
+            c = new XElement(S + "c", new XAttribute("r", a));
+            int ci = ColIndex(col);
+            XElement prev = row.Elements(S + "c").LastOrDefault(x => ColIndex((string)x.Attribute("r") ?? "") < ci);
+            if (prev != null) prev.AddAfterSelf(c); else row.AddFirst(c);
+            // stile della colonna nelle righe vicine (bordi, a capo, formato data)
+            string style = StyleNear(col, r);
+            if (style != null) c.SetAttributeValue("s", style);
+            return c;
+        }
+
+        private string StyleNear(string col, int r)
+        {
+            foreach (XElement row in Rows().OrderBy(x => Math.Abs(((int?)x.Attribute("r") ?? 0) - r)))
+            {
+                int rr = (int?)row.Attribute("r") ?? 0;
+                if (rr < 3 || rr == r) continue;
+                XElement c = Cell(row, col, rr);
+                if (c != null && c.Attribute("s") != null) return (string)c.Attribute("s");
+            }
+            return null;
+        }
+
+        /// <summary>Scrive pezzi di testo in una cella (testo in linea, formattazione dei pezzi conservata).</summary>
+        public void SetRuns(int r, string col, List<TextRun> runs)
+        {
+            XElement c = EnsureCell(r, col);
+            c.Elements().Remove();
+            if (runs.All(x => x.Text.Length == 0)) { c.SetAttributeValue("t", null); return; }
+            c.SetAttributeValue("t", "inlineStr");
+            var isEl = new XElement(S + "is");
+            foreach (TextRun run in runs.Where(x => x.Text.Length > 0))
+            {
+                var rEl = new XElement(S + "r");
+                if (run.RawProps != null) rEl.Add(new XElement(run.RawProps));
+                else if (run.Superscript) rEl.Add(new XElement(S + "rPr", new XElement(S + "vertAlign", new XAttribute("val", "superscript"))));
+                var t = new XElement(S + "t", run.Text);
+                t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
+                rEl.Add(t);
+                isEl.Add(rEl);
+            }
+            c.Add(isEl);
+        }
+
+        public void SetText(int r, string col, string text)
+        {
+            SetRuns(r, col, new List<TextRun> { new TextRun(text) });
+        }
+
+        /// <summary>Data come numero di Excel (stile della colonna: formato data delle righe vicine).</summary>
+        public void SetDate(int r, string col, DateTime date)
+        {
+            XElement c = EnsureCell(r, col);
+            c.Elements().Remove();
+            c.SetAttributeValue("t", null);
+            double serial = (date.Date - new DateTime(1899, 12, 30)).TotalDays;
+            c.Add(new XElement(S + "v", serial.ToString(CultureInfo.InvariantCulture)));
+            // stile con il formato data: quello di un'altra cella della colonna che contiene già una data (le celle
+            // vuote hanno spesso lo stile «generale» e la data comparirebbe come numero)
+            string dateStyle = DateStyle(col, r);
+            if (dateStyle != null) c.SetAttributeValue("s", dateStyle);
+            else SetText(r, col, date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));   // nessuna data di esempio: come testo
+        }
+
+        private string DateStyle(string col, int r)
+        {
+            foreach (XElement row in Rows())
+            {
+                int rr = (int?)row.Attribute("r") ?? 0;
+                if (rr < 3 || rr == r) continue;
+                XElement c = Cell(row, col, rr);
+                if (c == null || c.Attribute("s") == null || (string)c.Attribute("t") != null) continue;
+                double v;
+                if (double.TryParse((string)c.Element(S + "v"), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 30000 && v < 80000)
+                    return (string)c.Attribute("s");
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Salva le modifiche nel file: prima una copia di sicurezza in %LOCALAPPDATA%\ModelProof\checklist\copie, poi
+        /// si sostituisce solo la parte del foglio. Se il file è aperto in Excel non si può scrivere: eccezione IOException.
+        /// </summary>
+        public string Save()
+        {
+            string backupDir = System.IO.Path.Combine(Log.Folder, "checklist", "copie");
+            Directory.CreateDirectory(backupDir);
+            string backup = System.IO.Path.Combine(backupDir, System.IO.Path.GetFileNameWithoutExtension(Path) + "_" +
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");
+            File.Copy(Path, backup, true);
+            using (var fs = new FileStream(Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Update))
+            {
+                ZipArchiveEntry old = zip.GetEntry(_sheetPart);
+                if (old != null) old.Delete();
+                ZipArchiveEntry e = zip.CreateEntry(_sheetPart, CompressionLevel.Optimal);
+                using (Stream s = e.Open())
+                using (var w = new StreamWriter(s, new UTF8Encoding(false)))
+                    _sheet.Save(w, SaveOptions.DisableFormatting);
+            }
+            return backup;
+        }
+    }
+}

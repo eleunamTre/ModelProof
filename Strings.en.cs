@@ -539,6 +539,46 @@ namespace ModelProof
             d["Seleziona tutte le istanze nel modello"] = "Select all instances in the model";
             d["Copia ID di tutte le istanze ({0})"] = "Copy IDs of all instances ({0})";
             d["Copia ID di un'istanza per tipo ({0})"] = "Copy IDs of one instance per type ({0})";
+            d["ModelProof – Annotazioni checklist"] = "ModelProof – Checklist notes";
+            d["Checklist…"] = "Checklist…";
+            d["Voce"] = "Item";
+            d["Note…"] = "Notes…";
+            d["Tema"] = "Topic";
+            d["Aggiungi selezione"] = "Add selection";
+            d["Inserisci selezione nel testo"] = "Insert selection into text";
+            d["Aggiungi testo"] = "Add text";
+            d["Scritta"] = "Written";
+            d["Modifica testo"] = "Edit text";
+            d["Sposta nel tema scelto sopra"] = "Move to the topic chosen above";
+            d["Togli dal tema (frase singola)"] = "Remove from topic (single sentence)";
+            d["Imposta la nota scelta sopra"] = "Set the note chosen above";
+            d["Imposta il file scelto sopra"] = "Set the file chosen above";
+            d["Sposta su"] = "Move up";
+            d["Sposta giù"] = "Move down";
+            d["Elimina"] = "Delete";
+            d["Scrivi nella checklist"] = "Write to checklist";
+            d["Apri checklist"] = "Open checklist";
+            d["scegli il file Excel della checklist"] = "choose the checklist Excel file";
+            d["Excel"] = "Excel";
+            d["Checklist da compilare"] = "Checklist to fill in";
+            d["{0} voci lette dal foglio «{1}»."] = "{0} items read from sheet «{1}».";
+            d["Non riesco a leggere la checklist: {0}"] = "Cannot read the checklist: {0}";
+            d["Dai risultati: {0} righe ({1} messaggi diversi). «Aggiungi selezione» crea un'annotazione per messaggio."] = "From results: {0} rows ({1} different messages). «Add selection» creates one note per message.";
+            d["Nessun elemento selezionato in Revit (o trascina qui righe dai risultati della verifica)."] = "No element selected in Revit (or drag rows here from the check results).";
+            d["Prima scegli il file della checklist."] = "Choose the checklist file first.";
+            d["Scegli la voce della checklist."] = "Choose the checklist item.";
+            d["Seleziona prima gli elementi in Revit."] = "Select the elements in Revit first.";
+            d["Aggiunte {0} annotazioni alla voce {1}."] = "Added {0} notes to item {1}.";
+            d["Note della colonna N: una per riga, «numero = testo»"] = "Notes for column N: one per line, «number = text»";
+            d["scritte {0} voci in {1} (copia di sicurezza: {2})"] = "wrote {0} items to {1} (backup: {2})";
+            d["Scritte {0} voci. Copia del file precedente in {1}."] = "Wrote {0} items. Copy of the previous file in {1}.";
+            d["Il file è aperto in Excel (o non si può scrivere): chiudilo e riprova."] = "The file is open in Excel (or cannot be written): close it and try again.";
+            d["Errore nella scrittura: {0}"] = "Error while writing: {0}";
+            d["voce {0} non trovata nel foglio"] = "item {0} not found in the sheet";
+            d["il file non è un Excel valido"] = "the file is not a valid Excel file";
+            d["nessun foglio trovato"] = "no sheet found";
+            d["Annotazioni\nchecklist"] = "Checklist\nnotes";
+            d["Finestra flottante per compilare la checklist Excel mentre si lavora nel modello: si sceglie la voce (es. 8.6), il tema e il file; gli elementi selezionati in Revit, anche nei collegamenti, o le righe trascinate dai risultati della verifica diventano annotazioni («muri ID: …») raggruppate per file e tema, oppure si scrive un testo libero. «Scrivi nella checklist» le aggiunge in coda alle celle: il testo scritto a mano resta."] = "Floating window to fill in the Excel checklist while working in the model: choose the item (e.g. 8.6), the topic and the file; elements selected in Revit, also in links, or rows dragged from the check results become notes («walls ID: …») grouped by file and topic, or type free text. «Write to checklist» appends them to the cells: text written by hand is kept.";
         }
     }
 }
