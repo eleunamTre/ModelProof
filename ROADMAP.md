@@ -54,3 +54,6 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
    grigio, nelle verifiche successive; elenco consultabile e annullabile.
 8. Da decidere: tolleranze di coordinate e angoli, soglia dell'esito PARZIALE, parametri in lista ma assenti;
    righe OK delle regole di campi nella finestra (tenerle, metterle dietro un'opzione o toglierle dopo le prove).
+9. Icone: rifinire tutte le icone della barra (16 e 32 px) nello stile di quelle di PointDeviation (stessa palette,
+   tratto e impostazione), così si riconosce che i due plugin sono della stessa casa. Prima di disegnarle prendere
+   come modello le icone di PointDeviation (cartella Resources della sua repository).
