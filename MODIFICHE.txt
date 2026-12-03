@@ -580,3 +580,8 @@ ModelProof – registro delle modifiche
      Si modifica solo il foglio della checklist (testo in linea con apici per le note, formattazione dei testi già
      presenti conservata); copia di sicurezza del file prima di ogni scrittura in %LOCALAPPDATA%\ModelProof\checklist\copie.
      Il file deve essere chiuso in Excel.
+
+88. Annotazioni checklist, note salvate: nella finestra «Note…» «Salva queste note» le mette tra le note salvate
+   (%LOCALAPPDATA%\ModelProof\checklist\note_salvate.json, valgono per tutte le checklist; stesso numero = sostituita),
+   «Aggiungi le note salvate» aggiunge quelle con un numero non ancora usato nella checklist. Una checklist nuova parte
+   già con le note salvate.

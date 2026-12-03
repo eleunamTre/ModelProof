@@ -445,19 +445,67 @@ namespace ModelProof
             FillList();
         }
 
-        private void EditNotes()
+        private static string NotesText(IEnumerable<FootNote> notes)
         {
-            if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
-            string current = string.Join("\r\n", _notes.Notes.OrderBy(n => n.Number).Select(n => n.Number + " = " + n.Text));
-            string t = Prompt(L.T("Note della colonna N: una per riga, «numero = testo»"), current, true);
-            if (t == null) return;
-            _notes.Notes.Clear();
-            foreach (string line in t.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
+            return string.Join("\r\n", notes.OrderBy(n => n.Number).Select(n => n.Number + " = " + n.Text));
+        }
+
+        private static List<FootNote> ParseNotes(string t)
+        {
+            var list = new List<FootNote>();
+            foreach (string line in (t ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
             {
                 int i = line.IndexOf('=');
                 int n;
-                if (i > 0 && int.TryParse(line.Substring(0, i).Trim(), out n) && n > 0)
-                    _notes.Notes.Add(new FootNote { Number = n, Text = line.Substring(i + 1).Trim() });
+                if (i > 0 && int.TryParse(line.Substring(0, i).Trim(), out n) && n > 0 && !list.Any(x => x.Number == n))
+                    list.Add(new FootNote { Number = n, Text = line.Substring(i + 1).Trim() });
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// Note della colonna N di questa checklist, con le note salvate (valgono per tutte le checklist): si caricano,
+        /// si salvano quelle scritte qui; una checklist nuova parte già con le note salvate.
+        /// </summary>
+        private void EditNotes()
+        {
+            if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            using (var f = new MpForm { Text = L.T("Note della colonna N"), StartPosition = FormStartPosition.CenterParent, Size = new Size(640, 380), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            {
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 4), MaximumSize = new Size(620, 0),
+                    Text = L.T("Una nota per riga, «numero = testo». Le note salvate valgono per tutte le checklist: una checklist nuova parte con quelle.") };
+                var box = new TextBox { Text = NotesText(_notes.Notes), Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
+                var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
+                pad.Controls.Add(box);
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
+                var cancel = new Button { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
+                var load = new Button { Text = L.T("Aggiungi le note salvate"), AutoSize = true };
+                load.Click += (s, e) =>
+                {
+                    List<FootNote> cur = ParseNotes(box.Text);
+                    foreach (FootNote n in ChecklistNotes.LoadLibrary())
+                        if (!cur.Any(x => x.Number == n.Number)) cur.Add(n);   // i numeri già usati qui restano
+                    box.Text = NotesText(cur);
+                };
+                var save = new Button { Text = L.T("Salva queste note"), AutoSize = true };
+                save.Click += (s, e) =>
+                {
+                    List<FootNote> lib = ChecklistNotes.LoadLibrary();
+                    foreach (FootNote n in ParseNotes(box.Text))
+                    {
+                        lib.RemoveAll(x => x.Number == n.Number);
+                        lib.Add(n);
+                    }
+                    ChecklistNotes.SaveLibrary(lib);
+                    _status.Text = L.F("Note salvate: {0}.", lib.Count);
+                };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
+                bar.Controls.Add(cancel); bar.Controls.Add(ok); bar.Controls.Add(save); bar.Controls.Add(load);
+                f.Controls.Add(pad); f.Controls.Add(help); f.Controls.Add(bar);
+                f.CancelButton = cancel;
+                UiTheme.Apply(f, ok);
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                _notes.Notes = ParseNotes(box.Text);
             }
             _notes.Save();
             UpdatePreview();

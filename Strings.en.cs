@@ -569,7 +569,6 @@ namespace ModelProof
             d["Scegli la voce della checklist."] = "Choose the checklist item.";
             d["Seleziona prima gli elementi in Revit."] = "Select the elements in Revit first.";
             d["Aggiunte {0} annotazioni alla voce {1}."] = "Added {0} notes to item {1}.";
-            d["Note della colonna N: una per riga, «numero = testo»"] = "Notes for column N: one per line, «number = text»";
             d["scritte {0} voci in {1} (copia di sicurezza: {2})"] = "wrote {0} items to {1} (backup: {2})";
             d["Scritte {0} voci. Copia del file precedente in {1}."] = "Wrote {0} items. Copy of the previous file in {1}.";
             d["Il file è aperto in Excel (o non si può scrivere): chiudilo e riprova."] = "The file is open in Excel (or cannot be written): close it and try again.";
@@ -579,6 +578,11 @@ namespace ModelProof
             d["nessun foglio trovato"] = "no sheet found";
             d["Annotazioni\nchecklist"] = "Checklist\nnotes";
             d["Finestra flottante per compilare la checklist Excel mentre si lavora nel modello: si sceglie la voce (es. 8.6), il tema e il file; gli elementi selezionati in Revit, anche nei collegamenti, o le righe trascinate dai risultati della verifica diventano annotazioni («muri ID: …») raggruppate per file e tema, oppure si scrive un testo libero. «Scrivi nella checklist» le aggiunge in coda alle celle: il testo scritto a mano resta."] = "Floating window to fill in the Excel checklist while working in the model: choose the item (e.g. 8.6), the topic and the file; elements selected in Revit, also in links, or rows dragged from the check results become notes («walls ID: …») grouped by file and topic, or type free text. «Write to checklist» appends them to the cells: text written by hand is kept.";
+            d["Note della colonna N"] = "Notes for column N";
+            d["Una nota per riga, «numero = testo». Le note salvate valgono per tutte le checklist: una checklist nuova parte con quelle."] = "One note per line, «number = text». Saved notes apply to every checklist: a new checklist starts with them.";
+            d["Aggiungi le note salvate"] = "Add saved notes";
+            d["Salva queste note"] = "Save these notes";
+            d["Note salvate: {0}."] = "Saved notes: {0}.";
         }
     }
 }

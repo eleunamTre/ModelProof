@@ -84,6 +84,9 @@ namespace ModelProof
             if (n.Notes == null) n.Notes = new List<FootNote>();
             if (n.Generated == null) n.Generated = new List<GeneratedCell>();
             if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
+            // checklist nuova: si parte dalle note salvate
+            if (n.Notes.Count == 0 && n.Entries.Count == 0)
+                n.Notes = LoadLibrary().Select(x => new FootNote { Number = x.Number, Text = x.Text }).ToList();
             return n;
         }
 
@@ -97,6 +100,34 @@ namespace ModelProof
                     new DataContractJsonSerializer(typeof(ChecklistNotes)).WriteObject(fs, this);
             }
             catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+        }
+
+        // ------------------------------------------------------------------ note salvate (valgono per tutte le checklist)
+
+        private static string LibraryPath { get { return System.IO.Path.Combine(Log.Folder, "checklist", "note_salvate.json"); } }
+
+        /// <summary>Note salvate dall'utente per riusarle in ogni checklist (es. la nota 1 sugli ID esemplificativi).</summary>
+        public static List<FootNote> LoadLibrary()
+        {
+            try
+            {
+                if (File.Exists(LibraryPath))
+                    using (FileStream fs = File.OpenRead(LibraryPath))
+                        return ((List<FootNote>)new DataContractJsonSerializer(typeof(List<FootNote>)).ReadObject(fs)) ?? new List<FootNote>();
+            }
+            catch (Exception ex) { Log.Error("Note salvate", ex); }
+            return new List<FootNote>();
+        }
+
+        public static void SaveLibrary(List<FootNote> notes)
+        {
+            try
+            {
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LibraryPath));
+                using (FileStream fs = File.Create(LibraryPath))
+                    new DataContractJsonSerializer(typeof(List<FootNote>)).WriteObject(fs, notes.OrderBy(n => n.Number).ToList());
+            }
+            catch (Exception ex) { Log.Error("Note salvate", ex); }
         }
 
         public NoteEntry Add(string voce, string file, string theme, string text, int note)
