@@ -363,8 +363,6 @@ namespace ModelProof
             d["manca un abaco «{0}…» della categoria {1}"] = "no «{0}…» schedule of category {1}";
             d["nome costruito diversamente dagli altri abachi del file (di solito «{0}»)"] = "name built differently from the other schedules in the file (usually «{0}»)";
             d["più abachi per la stessa categoria: {0}"] = "several schedules for the same category: {0}";
-            d["in {0} gli abachi «{1}…» non hanno una struttura riconoscibile (qui «{2}»)"] = "in {0} the «{1}…» schedules have no recognizable structure (here «{2}»)";
-            d["struttura dei nomi diversa tra i file: qui «{0}», in {1} «{2}»"] = "different naming structure between files: here «{0}», in {1} «{2}»";
             d["stessa struttura dei nomi"] = "same naming structure";
             d["compresa nell'abaco multicategoria «{0}»"] = "included in the multi-category schedule «{0}»";
             d["nessun abaco «{0}…» della categoria {1}: è compresa nell'abaco multicategoria «{2}»"] = "no «{0}…» schedule of category {1}: it is included in the multi-category schedule «{2}»";
@@ -533,6 +531,10 @@ namespace ModelProof
             d["diverso da {0}: scarto {1}"] = "different from {0}: offset {1}";
             d["probabile causa: le coordinate del file verificato sono diverse da {0}"] = "likely cause: the checked file's coordinates differ from {0}";
             d["Riferimento delle coordinate"] = "Coordinates reference";
+            d["Struttura nomi abachi: confronto con {0}"] = "Schedule name structure: comparison with {0}";
+            d["qui «{0}» – {1} «{2}»"] = "here «{0}» – {1} «{2}»";
+            d["in {0} ({1}) gli abachi «{2}…» non hanno una struttura riconoscibile"] = "in {0} ({1}) the «{2}…» schedules have no recognisable structure";
+            d["i nomi degli abachi sono costruiti in modo diverso da {0} ({1})"] = "schedule names are built differently from {0} ({1})";
         }
     }
 }

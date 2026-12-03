@@ -546,3 +546,7 @@ ModelProof – registro delle modifiche
 
 82. Interroga collegamento: le nuvole di punti non si possono scegliere (filtro di selezione NoPointClouds: RCP e
    nuvole di altri plugin, accese o spente, nel modello aperto o nei collegamenti); Revit prende l'elemento sotto.
+
+83. Abachi IFC per categoria, confronto tra file più chiaro: la riga del confronto con un collegamento ha come campo
+   «Struttura nomi abachi: confronto con IMP» e come valore «qui «…» – IMP «…»» (prima il valore era il nome del file
+   collegato e sembrava il nome di un abaco); il messaggio dice il ruolo e il file.

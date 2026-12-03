@@ -628,17 +628,21 @@ namespace ModelProof
                             .Where(x => x.IndexOf("{", StringComparison.Ordinal) >= 0)
                             .GroupBy(x => x).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
                         rr.Checked++;
+                        // riga del confronto tra file: campo e valore dicono che si confrontano le strutture dei nomi
+                        // (prima il valore era il nome del file collegato e sembrava il nome di un abaco)
+                        string field = L.F("Struttura nomi abachi: confronto con {0}", l.Info.RoleText);
+                        string pair = L.F("qui «{0}» – {1} «{2}»", common, l.Info.RoleText, their ?? "?");
                         if (their == null)
                         {
                             if (theirs.Count > 0)
-                                rr.Issues.Add(ControlIssue(rule, false, L.T("Nome abaco"), l.Info.FileName,
-                                    L.F("in {0} gli abachi «{1}…» non hanno una struttura riconoscibile (qui «{2}»)", l.Info.FileName, prefix, common)));
+                                rr.Issues.Add(ControlIssue(rule, false, field, pair,
+                                    L.F("in {0} ({1}) gli abachi «{2}…» non hanno una struttura riconoscibile", l.Info.RoleText, l.Info.FileName, prefix)));
                         }
                         else if (!string.Equals(their, common, StringComparison.OrdinalIgnoreCase))
-                            rr.Issues.Add(ControlIssue(rule, false, L.T("Nome abaco"), l.Info.FileName,
-                                L.F("struttura dei nomi diversa tra i file: qui «{0}», in {1} «{2}»", common, l.Info.FileName, their)));
+                            rr.Issues.Add(ControlIssue(rule, false, field, pair,
+                                L.F("i nomi degli abachi sono costruiti in modo diverso da {0} ({1})", l.Info.RoleText, l.Info.FileName)));
                         else
-                            rr.Issues.Add(OkRow(rule, l.Info.FileName, l.Info.RoleText, L.T("Nome abaco"), their, L.T("stessa struttura dei nomi")));
+                            rr.Issues.Add(OkRow(rule, l.Info.FileName, l.Info.RoleText, field, pair, L.T("stessa struttura dei nomi")));
                     }
                     catch { }
                 }
