@@ -449,8 +449,6 @@ namespace ModelProof
             d["angolo non letto"] = "angle not read";
             d[" (scarto {0:F1} mm, rotazione {1})"] = " (offset {0:F1} mm, rotation {1})";
             d["collegamento non posizionato in coordinate condivise"] = "link not placed by shared coordinates";
-            d["diverso dal file verificato: scarto {0:F1} mm"] = "different from the checked file: offset {0:F1} mm";
-            d["diverso dal file verificato: scarto {0}"] = "different from the checked file: offset {0}";
             d["conforme"] = "compliant";
             d["{0}  –  {1} anomalie, {2} OK"] = "{0}  –  {1} issues, {2} OK";
             d["Codice edificio"] = "Building code";
@@ -531,6 +529,10 @@ namespace ModelProof
             d["Il riquadro di sezione si crea in una vista 3D: attiva la vista 3D del controllo (o un'altra vista 3D) e riprova."] = "The section box is created in a 3D view: activate the check's 3D view (or another 3D view) and try again.";
             d["In questa vista 3D il riquadro di sezione non si può cambiare (es. bloccato dal modello di vista)."] = "The section box cannot be changed in this 3D view (e.g. locked by the view template).";
             d["{0}: raccordo disattivato, si sovrappone a {1} per {2} dm³ (spessore medio {3} cm)"] = "{0}: join disallowed, overlaps {1} by {2} dm³ (average thickness {3} cm)";
+            d["diverso da {0}: scarto {1:F1} mm"] = "different from {0}: offset {1:F1} mm";
+            d["diverso da {0}: scarto {1}"] = "different from {0}: offset {1}";
+            d["probabile causa: le coordinate del file verificato sono diverse da {0}"] = "likely cause: the checked file's coordinates differ from {0}";
+            d["Riferimento delle coordinate"] = "Coordinates reference";
         }
     }
 }

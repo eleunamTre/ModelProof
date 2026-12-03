@@ -915,7 +915,7 @@ namespace ModelProof
 
         /// <summary>
         /// Dettaglio delle coordinate: il file verificato e ogni collegamento caricato, ogni aspetto conforme o no
-        /// rispetto al file verificato (tolleranze della regola «coordinate», se c'è).
+        /// rispetto al riferimento (URS) se c'è, altrimenti al file verificato (tolleranze della regola «coordinate»).
         /// </summary>
         private void BuildCoordinates(CheckRun run)
         {
@@ -932,6 +932,7 @@ namespace ModelProof
             Aspect(me, L.T("Nord reale"), Deg(me.North), !double.IsNaN(me.North), L.T("angolo non letto"));
             _coords.Add(me);
             Transform tHost = _doc.ActiveProjectLocation.GetTotalTransform();
+            var linkRows = new List<CoordinateRow>();
             foreach (LinkedModel l in _links)
             {
                 CoordinateRow row;
@@ -946,24 +947,72 @@ namespace ModelProof
                     row.LinkOffsetMm = actual.Origin.DistanceTo(expected.Origin) * FeetToMm;
                     row.LinkRotDeg = actual.BasisX.AngleTo(expected.BasisX) * 180.0 / Math.PI;
                     row.LinkShared = row.LinkOffsetMm <= tolMm && row.LinkRotDeg <= tolDeg;
-                    Aspect(row, L.T("Collegato in coordinate condivise"),
-                        (row.LinkShared.Value ? L.T("sì") : L.T("no")) + L.F(" (scarto {0:F1} mm, rotazione {1})", row.LinkOffsetMm, Deg(row.LinkRotDeg)),
-                        row.LinkShared.Value, L.T("collegamento non posizionato in coordinate condivise"), true);
                 }
                 catch { }
-                if (row.Survey != null && me.Survey != null)
-                    Aspect(row, "Survey Point", Coord(row.Survey), DistMm(row.Survey, me.Survey) <= tolMm,
-                        L.F("diverso dal file verificato: scarto {0:F1} mm", DistMm(row.Survey, me.Survey)));
-                if (row.BasePoint != null && me.BasePoint != null)
-                    Aspect(row, "Project Base Point", Coord(row.BasePoint), DistMm(row.BasePoint, me.BasePoint) <= tolMm,
-                        L.F("diverso dal file verificato: scarto {0:F1} mm", DistMm(row.BasePoint, me.BasePoint)));
-                if (!double.IsNaN(row.North) && !double.IsNaN(me.North))
+                linkRows.Add(row);
+            }
+
+            // Confronto con il riferimento (di solito l'URS): se è il file verificato o un collegamento caricato, tutti i
+            // file si confrontano con lui, compreso il file verificato. Prima si confrontava tutto con il file
+            // verificato, e verificando un file con le coordinate sbagliate risultava sbagliato l'URS.
+            string refRole = cr != null ? RefName(cr) : "URS";
+            CoordinateRow baseRow = me;
+            if (_info.Role != refRole)
+            {
+                LinkedModel refLink = cr != null ? Reference(cr) : _links.FirstOrDefault(l => l.Info.Role == refRole);
+                if (refLink != null) baseRow = linkRows.FirstOrDefault(r => r.File == refLink.Info.FileName) ?? me;
+            }
+            string baseName = baseRow == me ? L.T("file verificato") : refRole;
+            bool hostOff = false;   // il file verificato ha coordinate diverse dal riferimento
+            foreach (CoordinateRow row in new[] { me }.Concat(linkRows))
+            {
+                if (row == baseRow) continue;
+                bool bad = Compare(row, baseRow, baseName, tolMm, tolDeg);
+                if (row == me) hostOff = bad;
+            }
+            foreach (CoordinateRow row in linkRows)
+            {
+                if (row.LinkShared != null)
                 {
-                    double da = AngleDiff(row.North, me.North);
-                    Aspect(row, L.T("Nord reale"), Deg(row.North), da <= tolDeg, L.F("diverso dal file verificato: scarto {0}", Deg(da)));
+                    string msg = L.T("collegamento non posizionato in coordinate condivise");
+                    // se è il file verificato ad avere le coordinate sbagliate, la posizione dei collegamenti non torna
+                    // per colpa sua: si dice
+                    if (hostOff) msg += " – " + L.F("probabile causa: le coordinate del file verificato sono diverse da {0}", refRole);
+                    Aspect(row, L.T("Collegato in coordinate condivise"),
+                        (row.LinkShared.Value ? L.T("sì") : L.T("no")) + L.F(" (scarto {0:F1} mm, rotazione {1})", row.LinkOffsetMm, Deg(row.LinkRotDeg)),
+                        row.LinkShared.Value, msg, true);
                 }
+                if (row == baseRow && baseRow != me)
+                    Aspect(row, L.T("Riferimento delle coordinate"), refRole, true, "");
                 _coords.Add(row);
             }
+        }
+
+        /// <summary>Survey Point, Project Base Point e nord reale di un file confrontati con quelli del riferimento; true se qualcosa è diverso.</summary>
+        private static bool Compare(CoordinateRow row, CoordinateRow baseRow, string baseName, double tolMm, double tolDeg)
+        {
+            bool bad = false;
+            // il file verificato ha già le righe «punto trovato»: diventano il confronto con il riferimento
+            row.Aspects.RemoveAll(x => x.Ok && (x.Field == "Survey Point" || x.Field == "Project Base Point" || x.Field == L.T("Nord reale")));
+            if (row.Survey != null && baseRow.Survey != null)
+            {
+                double d = DistMm(row.Survey, baseRow.Survey);
+                bad |= d > tolMm;
+                Aspect(row, "Survey Point", Coord(row.Survey), d <= tolMm, L.F("diverso da {0}: scarto {1:F1} mm", baseName, d));
+            }
+            if (row.BasePoint != null && baseRow.BasePoint != null)
+            {
+                double d = DistMm(row.BasePoint, baseRow.BasePoint);
+                bad |= d > tolMm;
+                Aspect(row, "Project Base Point", Coord(row.BasePoint), d <= tolMm, L.F("diverso da {0}: scarto {1:F1} mm", baseName, d));
+            }
+            if (!double.IsNaN(row.North) && !double.IsNaN(baseRow.North))
+            {
+                double da = AngleDiff(row.North, baseRow.North);
+                bad |= da > tolDeg;
+                Aspect(row, L.T("Nord reale"), Deg(row.North), da <= tolDeg, L.F("diverso da {0}: scarto {1}", baseName, Deg(da)));
+            }
+            return bad;
         }
 
         private void CheckCoordinates(Rule rule, RuleResult rr)

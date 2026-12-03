@@ -536,3 +536,10 @@ ModelProof – registro delle modifiche
 80. Raccordi muri, sovrapposizioni sottili: oltre al volume (0,5 dm³) conta lo spessore medio della parte in comune
    (volume / faccia più grande): sotto 1 cm non si segnala. Caso visto: rivestimento quasi parallelo alla faccia
    inclinata di una spalletta, 2 dm³ ma una lama di circa 2 mm alta 2 m. Il messaggio riporta volume e spessore medio.
+
+81. Coordinate confrontate con il riferimento (URS), non con il file verificato: se l'URS è il file verificato o un
+   collegamento caricato, Survey Point, Project Base Point e nord reale di tutti i file (anche del file verificato) si
+   confrontano con i suoi («diverso da URS: scarto …»); senza URS caricato si confronta con il file verificato come
+   prima. Prima, verificando un file con le coordinate sbagliate, risultava sbagliato l'URS. Se il file verificato è
+   diverso dal riferimento, il messaggio «collegamento non posizionato in coordinate condivise» aggiunge la causa
+   probabile.
