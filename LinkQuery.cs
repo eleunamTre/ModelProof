@@ -93,6 +93,40 @@ namespace ModelProof
             try { SetForegroundWindow(app.MainWindowHandle); } catch { }
         }
 
+        /// <summary>
+        /// Filtro della scelta: niente nuvole di punti (RCP o nuvole di altri plugin, accese o spente), né nel modello
+        /// aperto né nei collegamenti. Revit passa allora all'elemento che c'è sotto.
+        /// </summary>
+        private sealed class NoPointClouds : ISelectionFilter
+        {
+            private readonly Document _doc;
+            public NoPointClouds(Document doc) { _doc = doc; }
+
+            private static bool IsCloud(Element e)
+            {
+                if (e == null) return false;
+                if (e is PointCloudInstance || e is PointCloudType) return true;
+                try { return e.Category != null && e.Category.Id.Value == (long)BuiltInCategory.OST_PointClouds; } catch { return false; }
+            }
+
+            public bool AllowElement(Element elem) { return !IsCloud(elem); }
+
+            public bool AllowReference(Reference reference, XYZ position)
+            {
+                try
+                {
+                    Element host = _doc.GetElement(reference.ElementId);
+                    if (IsCloud(host)) return false;
+                    var li = host as RevitLinkInstance;
+                    Document ld = li != null ? li.GetLinkDocument() : null;
+                    if (ld != null && reference.LinkedElementId != ElementId.InvalidElementId)
+                        return !IsCloud(ld.GetElement(reference.LinkedElementId));
+                }
+                catch { }
+                return true;
+            }
+        }
+
         /// <summary>Un elemento per clic, aggiunto subito all'elenco; Esc (o clic destro → Annulla) conclude.</summary>
         private static void PickByClick(UIApplication app, UIDocument uidoc)
         {
@@ -103,7 +137,7 @@ namespace ModelProof
                 Reference r;
                 try
                 {
-                    r = uidoc.Selection.PickObject(ObjectType.LinkedElement,
+                    r = uidoc.Selection.PickObject(ObjectType.LinkedElement, new NoPointClouds(uidoc.Document),
                         L.T("Clicca un elemento di un modello collegato (si aggiunge all'elenco) – Esc per finire"));
                 }
                 catch (Autodesk.Revit.Exceptions.OperationCanceledException) { break; }
@@ -123,7 +157,7 @@ namespace ModelProof
             IList<Reference> refs;
             try
             {
-                refs = uidoc.Selection.PickObjects(ObjectType.LinkedElement,
+                refs = uidoc.Selection.PickObjects(ObjectType.LinkedElement, new NoPointClouds(uidoc.Document),
                     L.T("Racchiudi in un riquadro gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"));
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { LinkQueryForm.PickFinished(); return; }

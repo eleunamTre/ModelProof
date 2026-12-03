@@ -543,3 +543,6 @@ ModelProof – registro delle modifiche
    prima. Prima, verificando un file con le coordinate sbagliate, risultava sbagliato l'URS. Se il file verificato è
    diverso dal riferimento, il messaggio «collegamento non posizionato in coordinate condivise» aggiunge la causa
    probabile.
+
+82. Interroga collegamento: le nuvole di punti non si possono scegliere (filtro di selezione NoPointClouds: RCP e
+   nuvole di altri plugin, accese o spente, nel modello aperto o nei collegamenti); Revit prende l'elemento sotto.
