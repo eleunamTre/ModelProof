@@ -13,7 +13,6 @@ namespace ModelProof
             d["Apri nel Blocco note"] = "Open in Notepad";
             d["CHECKLIST"] = "CHECKLIST";
             d["Chiudi"] = "Close";
-            d["Configurazione"] = "Configuration";
             d["Configurazione valida: {0} regole, {1} elenchi, {2} righe della checklist. Avvisi: {3}."] = "Valid configuration: {0} rules, {1} lists, {2} checklist rows. Warnings: {3}.";
             d["Da correggere: {0} errori, {1} avvisi. I controlli non partono finché ci sono errori."] = "To be fixed: {0} errors, {1} warnings. Checks will not run while there are errors.";
             d["ELENCHI"] = "LISTS";
