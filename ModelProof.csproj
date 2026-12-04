@@ -48,12 +48,14 @@
     <DefineConstants>$(DefineConstants);TRACE;REVIT2027;REVIT2025_OR_GREATER;REVIT2026_OR_GREATER;REVIT2027_OR_GREATER</DefineConstants>
   </PropertyGroup>
 
-  <!-- WPF serve solo per le icone della barra multifunzione (BitmapImage) -->
+  <!-- WPF serve per le icone della barra multifunzione (BitmapImage) e per il controllo ortografico del testo libero -->
   <PropertyGroup Condition="'$(TargetFramework)' != 'net48'">
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsFormsIntegration" />
     <Reference Include="WindowsBase" />
     <Reference Include="System.Xaml" />
     <Reference Include="System.Runtime.Serialization" />

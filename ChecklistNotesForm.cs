@@ -36,7 +36,8 @@ namespace ModelProof
         private readonly Button _wordFile;
         private readonly ToolTip _wordTip = new ToolTip();
         private readonly NumericUpDown _note;
-        private readonly TextBox _free, _preview;
+        private readonly FreeTextBox _free;      // testo libero con il controllo ortografico
+        private readonly TextBox _preview;
         private readonly ListView _list;
         private readonly SplitContainer _split;
         private readonly ChecklistSheetView _sheet;
@@ -205,7 +206,7 @@ namespace ModelProof
             r3.Controls.Add(_selection); r3.Controls.Add(pickLinks); r3.Controls.Add(addSel);
             WrapIn(_selection, ann, 250);
             ann.Controls.Add(r3);
-            _free = new TextBox { Multiline = true, Height = 38, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 0, 2) };
+            _free = new FreeTextBox { Height = 44, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
             ann.Controls.Add(_free);
             var r5 = Flow();
             var addText = _addText = new RoundButton { Text = L.T("Aggiungi testo"), AutoSize = true };
@@ -403,7 +404,7 @@ namespace ModelProof
             KeyPreview = true;
             KeyDown += (s, e) =>
             {
-                if (e.Control && e.KeyCode == Keys.Z && !(ActiveControl is TextBoxBase) && !(ActiveControl is ComboBox && ((ComboBox)ActiveControl).DropDownStyle == ComboBoxStyle.DropDown))
+                if (e.Control && e.KeyCode == Keys.Z && !(ActiveControl is TextBoxBase) && !(ActiveControl is FreeTextBox) && !_free.ContainsFocus && !(ActiveControl is ComboBox && ((ComboBox)ActiveControl).DropDownStyle == ComboBoxStyle.DropDown))
                 {
                     UndoLast();
                     e.Handled = e.SuppressKeyPress = true;
@@ -718,7 +719,7 @@ namespace ModelProof
             int at = _free.SelectionStart;
             _free.Text = _free.Text.Insert(at, t);
             _free.SelectionStart = at + t.Length;
-            _free.Focus();
+            _free.FocusText();
         }
 
         /// <summary>Annotazione segnata per il Word e non ancora inserita (solo con un Word scelto: senza, il report si rifà intero).</summary>
