@@ -324,7 +324,7 @@ namespace ModelProof
                 Com.Set(Com.Get(shape, "WrapFormat"), "Type", 4);         // wdWrapTopBottom
                 try { Com.Set(Com.Get(shape, "WrapFormat"), "AllowOverlap", 0); } catch { }   // non sopra altre immagini
                 Com.Set(shape, "RelativeHorizontalPosition", 2);         // colonna
-                Com.Set(shape, "Left", 0f);
+                Com.Set(shape, "Left", -999995f);                        // wdShapeCenter: centrata nella colonna
                 Com.Set(shape, "RelativeVerticalPosition", 2);           // paragrafo
                 Com.Set(shape, "Top", 0f);
             }
