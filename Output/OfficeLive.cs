@@ -134,7 +134,8 @@ namespace ModelProof
         }
 
         /// <summary>
-        /// Scrive le celle cambiate nell'Excel aperto (non salva: lo fa l'utente). Il testo già presente che resta
+        /// Scrive le celle cambiate nell'Excel aperto e salva subito (se Excel si chiudesse senza salvare, le annotazioni
+        /// risulterebbero scritte ma non ci sarebbero). Il testo già presente che resta
         /// conserva i pezzi in apice; quelli nuovi in apice (numeri delle note) si impostano.
         /// </summary>
         public static void Apply(ChecklistXlsx x)
@@ -175,6 +176,7 @@ namespace ModelProof
                     pos += r.Text.Length;
                 }
             }
+            Com.Call(wb, "Save");
         }
     }
 
@@ -384,6 +386,7 @@ namespace ModelProof
         /// <summary>
         /// Stesso ordine della scrittura nel file chiuso (DocxReport.Insert), ma nel documento aperto: la prima volta
         /// dalla prima pagina libera, poi le annotazioni nuove in fondo alla loro voce e al loro file. Un solo Ctrl+Z.
+        /// Alla fine si salva il documento (come per l'Excel: annotazioni segnate come scritte = davvero nel file).
         /// </summary>
         public static void InsertOrdered(object doc, IEnumerable<IGrouping<string, NoteEntry>> byVoce, Func<string, string> voceTitle, IList<string> voceOrder)
         {
@@ -450,6 +453,7 @@ namespace ModelProof
                 Undo(app, false);
                 try { Com.Set(bms, "ShowHidden", shown); } catch { }
             }
+            Com.Call(doc, "Save");
         }
     }
 }
