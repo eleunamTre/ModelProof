@@ -234,7 +234,16 @@ namespace ModelProof
             r5.Controls.Add(_toWord); r5.Controls.Add(_wordFile); r5.Controls.Add(atCursor);   // Word: sulla stessa riga
 
             // annotazioni della voce
-            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, AllowDrop = true, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Nonclickable };
+            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, AllowDrop = true, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Clickable };
+            // clic sul titolo di una colonna: ordina (crescente, decrescente, poi di nuovo l'ordine di scrittura).
+            // Cambia solo la vista: l'ordine con cui le annotazioni vanno nell'Excel resta quello dell'elenco
+            _list.ColumnClick += (s, e) =>
+            {
+                if (_sortCol != e.Column) { _sortCol = e.Column; _sortDir = 1; }
+                else if (_sortDir == 1) _sortDir = -1;
+                else { _sortCol = -1; _sortDir = 0; }
+                ApplySort();
+            };
             _list.SmallImageList = new ImageList { ImageSize = new Size(1, 22) };   // righe più alte
             _list.Columns.Add(L.T("File"), 70);
             _list.Columns.Add(L.T("Tema"), 160);
@@ -864,6 +873,7 @@ namespace ModelProof
                     _list.Items.Add(it);
                     if (_select != null && _select.Contains(e)) { it.Selected = true; it.EnsureVisible(); }
                 }
+            if (_sortCol >= 0 && _list.ListViewItemSorter != null) _list.Sort();
             _list.EndUpdate();
             _select = null;
             UpdateAddTextButton();
@@ -920,6 +930,37 @@ namespace ModelProof
             }
             Commit();
             VoceChanged();
+        }
+
+        private int _sortCol = -1, _sortDir;
+        private string[] _colTitles;
+
+        /// <summary>Ordine della vista dell'elenco (colonna e verso), con ▲/▼ nel titolo; -1 = ordine di scrittura.</summary>
+        private void ApplySort()
+        {
+            if (_colTitles == null) _colTitles = _list.Columns.Cast<ColumnHeader>().Select(c => c.Text).ToArray();
+            for (int i = 0; i < _list.Columns.Count; i++)
+                _list.Columns[i].Text = _colTitles[i] + (i == _sortCol ? (_sortDir > 0 ? " ▲" : " ▼") : "");
+            int col = _sortCol, dir = _sortDir;
+            _list.ListViewItemSorter = col < 0 ? null : new RowSorter(col, dir);
+            if (col < 0) FillList(); else _list.Sort();
+        }
+
+        private sealed class RowSorter : System.Collections.IComparer
+        {
+            private readonly int _col, _dir;
+            public RowSorter(int col, int dir) { _col = col; _dir = dir; }
+
+            public int Compare(object a, object b)
+            {
+                var x = (ListViewItem)a; var y = (ListViewItem)b;
+                string sx = _col < x.SubItems.Count ? x.SubItems[_col].Text : "", sy = _col < y.SubItems.Count ? y.SubItems[_col].Text : "";
+                double nx, ny;
+                int r = double.TryParse(sx, NumberStyles.Float, CultureInfo.InvariantCulture, out nx) && double.TryParse(sy, NumberStyles.Float, CultureInfo.InvariantCulture, out ny)
+                    ? nx.CompareTo(ny) : string.Compare(sx, sy, StringComparison.CurrentCultureIgnoreCase);
+                if (r == 0) r = ((NoteEntry)x.Tag).Order.CompareTo(((NoteEntry)y.Tag).Order);   // a parità, ordine di scrittura
+                return r * _dir;
+            }
         }
 
         private void Move(int dir)
