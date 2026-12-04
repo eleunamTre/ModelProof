@@ -1120,6 +1120,11 @@ namespace ModelProof
             bool error = rule.Severity == "errore";
             var outside = new HashSet<string>(ProjectConfig.SplitList(rule.Get("esterne"), ';'), StringComparer.Ordinal);
             var inside = new HashSet<string>(ProjectConfig.SplitList(rule.Get("interne"), ';'), StringComparer.Ordinal);
+            // locali che rappresentano l'esterno (es. aree esterne): ai lati del muro contano come «nessun locale»
+            // chiave «locali_esterni = nome ; nome*» (nomi dei locali, con * e ?)
+            _outdoorRooms = ProjectConfig.SplitList(rule.Get("locali_esterni"), ';')
+                .Select(n => new Regex("^" + Regex.Escape(n.Trim()).Replace(@"\*", ".*").Replace(@"\?", ".") + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                .ToList();
             if (outside.Count == 0 && inside.Count == 0)
             {
                 rr.Note = L.T("mancano «esterne» e «interne» (funzioni del nome da controllare)");
@@ -1412,6 +1417,17 @@ namespace ModelProof
         /// lunghezza) a 1 m dalla base e a metà altezza, appena oltre lo spessore, in tutte le fasi con locali.
         /// Basta un punto con un locale perché il lato conti (muri con più locali per lato). -1 se non leggibile.
         /// </summary>
+        private List<Regex> _outdoorRooms = new List<Regex>();
+
+        /// <summary>Locale che rappresenta l'esterno (nome in «locali_esterni»): ai lati di un muro non conta.</summary>
+        private bool IsOutdoor(Room r)
+        {
+            if (r == null || _outdoorRooms.Count == 0) return false;
+            string name = "";
+            try { Parameter p = r.get_Parameter(BuiltInParameter.ROOM_NAME); name = p != null ? p.AsString() ?? "" : ""; } catch { }
+            return _outdoorRooms.Any(x => x.IsMatch(name.Trim()));
+        }
+
         private int RoomSides(Wall w, Phase phase)
         {
             try
@@ -1442,8 +1458,8 @@ namespace ModelProof
                         {
                             XYZ q = new XYZ(m.X, m.Y, z) + n * (off * s);
                             bool hit = false;
-                            if (phases.Count == 0) hit = _doc.GetRoomAtPoint(q) != null;
-                            else foreach (Phase ph in phases) if (_doc.GetRoomAtPoint(q, ph) != null) { hit = true; break; }
+                            if (phases.Count == 0) { Room r = _doc.GetRoomAtPoint(q); hit = r != null && !IsOutdoor(r); }
+                            else foreach (Phase ph in phases) { Room r = _doc.GetRoomAtPoint(q, ph); if (r != null && !IsOutdoor(r)) { hit = true; break; } }
                             if (hit) { found[side] = true; break; }
                         }
                     }
