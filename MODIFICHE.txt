@@ -629,3 +629,8 @@ ModelProof – registro delle modifiche
 96. Funzione muri, locali ai lati: nuova chiave «locali_esterni = nome ; nome*» (nomi dei locali, con * e ?): i locali
    con quei nomi rappresentano l'esterno e ai lati del muro contano come «nessun locale». Prima un muro esterno con
    un'area esterna modellata come locale risultava «muro esterno con locali da entrambi i lati».
+
+97. Nuovo controllo «sistemi impiantistici» sui singoli sistemi di tubazioni e condotti (quelli del System
+   Browser; i circuiti elettrici no): «vuoti = si» segnala i sistemi senza elementi collegati, «nome_come_tipo = si»
+   quelli il cui nome non è il nome del tipo o il nome del tipo seguito da uno spazio e altro. Prima si
+   controllavano solo i tipi di sistema e il nome dei singoli sistemi non veniva letto.

@@ -895,6 +895,70 @@ namespace ModelProof
             if (inPlace + generic > 0) rr.Note = L.F("{0} famiglie in place, {1} modelli generici", inPlace, generic);
         }
 
+        // ------------------------------------------------------------------ sistemi impiantistici (istanze)
+
+        /// <summary>
+        /// Singoli sistemi di tubazioni e condotti (non i circuiti elettrici), come nel System Browser:
+        /// «vuoti = si»: sistema senza elementi collegati (né componenti né rete), di solito un residuo;
+        /// «nome_come_tipo = si»: il nome del sistema deve essere il nome del suo tipo, eventualmente seguito da uno
+        /// spazio e altro (es. tipo AA_1: «AA_1», «AA_1 2» vanno bene, «Meccanico AA_1» no).
+        /// </summary>
+        private void CheckMepSystems(Rule rule, RuleResult rr)
+        {
+            bool error = rule.Severity == "errore";
+            bool empty = Yes(rule.Get("vuoti", "si"));
+            bool naming = Yes(rule.Get("nome_come_tipo", "si"));
+            int nEmpty = 0, nName = 0;
+            foreach (Autodesk.Revit.DB.MEPSystem sys in new FilteredElementCollector(_doc)
+                         .OfClass(typeof(Autodesk.Revit.DB.MEPSystem)).Cast<Autodesk.Revit.DB.MEPSystem>())
+            {
+                try
+                {
+                    if (sys is Autodesk.Revit.DB.Electrical.ElectricalSystem) continue;
+                    rr.Checked++;
+                    string name = sys.Name ?? "";
+                    Element st = _doc.GetElement(sys.GetTypeId());
+                    string typeName = st != null ? st.Name ?? "" : "";
+                    if (empty && IsEmptySystem(sys))
+                    {
+                        Issue i = ControlIssue(rule, error, L.T("Sistema"), name, L.T("sistema vuoto: nessun elemento collegato"), sys);
+                        i.FamilyType = typeName + " : " + name;
+                        rr.Issues.Add(i);
+                        nEmpty++;
+                    }
+                    if (naming && typeName.Length > 0
+                        && !(name == typeName || name.StartsWith(typeName + " ", StringComparison.Ordinal)))
+                    {
+                        Issue i = ControlIssue(rule, error, L.T("Sistema"), name,
+                            L.F("il nome del sistema non inizia con il nome del suo tipo «{0}»", typeName), sys);
+                        i.FamilyType = typeName + " : " + name;
+                        rr.Issues.Add(i);
+                        nName++;
+                    }
+                }
+                catch { }
+            }
+            if (nEmpty + nName > 0) rr.Note = L.F("{0} sistemi vuoti, {1} sistemi con un nome diverso dal tipo", nEmpty, nName);
+        }
+
+        private static bool Yes(string v)
+        {
+            v = (v ?? "").Trim().ToLowerInvariant();
+            return v == "si" || v == "sì" || v == "yes" || v == "true";
+        }
+
+        private static bool IsEmptySystem(Autodesk.Revit.DB.MEPSystem sys)
+        {
+            ElementSet comps = sys.Elements;
+            if (comps != null && !comps.IsEmpty) return false;
+            ElementSet net = null;
+            var ms = sys as Autodesk.Revit.DB.Mechanical.MechanicalSystem;
+            if (ms != null) net = ms.DuctNetwork;
+            var ps = sys as Autodesk.Revit.DB.Plumbing.PipingSystem;
+            if (ps != null) net = ps.PipingNetwork;
+            return net == null || net.IsEmpty;
+        }
+
         // ------------------------------------------------------------------ sistema IFC dei sistemi impiantistici
 
         /// <summary>

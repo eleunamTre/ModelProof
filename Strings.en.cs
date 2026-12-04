@@ -273,6 +273,10 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Sistema"] = "System";
+            d["sistema vuoto: nessun elemento collegato"] = "empty system: no connected elements";
+            d["il nome del sistema non inizia con il nome del suo tipo «{0}»"] = "the system name does not start with its type name «{0}»";
+            d["{0} sistemi vuoti, {1} sistemi con un nome diverso dal tipo"] = "{0} empty systems, {1} systems named differently from their type";
             d["opzione di progetto «{0}»"] = "design option «{0}»";
             d["{0} famiglie in place, {1} modelli generici"] = "{0} in-place families, {1} generic models";
             d["Famiglia"] = "Family";
