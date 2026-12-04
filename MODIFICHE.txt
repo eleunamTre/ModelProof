@@ -789,3 +789,6 @@ ModelProof – registro delle modifiche
 
 132. Elenco delle annotazioni con i colori della vista a destra: righe blu = da scrivere; colonna Scritta «sì» verde /
    «da scrivere» blu; colonna Word «inserita» verde / «da inserire» blu.
+
+133. Word: immagini di nuovo in linea, da sole nel loro paragrafo (a vista come «sopra e sotto»): le immagini mobili
+   «sopra e sotto» si sovrapponevano al testo e tra loro quando si aggiungevano annotazioni.
