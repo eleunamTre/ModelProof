@@ -18,7 +18,28 @@ namespace ModelProof
     internal static class DocxReport
     {
         private const long MaxWidthEmu = 5940000;    // circa 16,5 cm
-        private const long MaxHeightEmu = 6120000;   // circa 17 cm: annotazione e immagine stanno nella stessa pagina
+        // altezza massima delle immagini: due annotazioni (testo + immagine) per pagina. Si calcola dalla pagina del
+        // documento (altezza meno margini, metà, meno lo spazio per la riga di testo); questo è il valore per A4 con
+        // margini di 2 cm (circa 11 cm).
+        private const long TextRoomEmu = 635000;   // circa 1,8 cm per la riga dell'annotazione e gli spazi
+        private static long MaxHeightEmu = 3990000;
+
+        /// <summary>Altezza massima delle immagini dalla pagina del documento (twip: 1 twip = 635 EMU).</summary>
+        private static long HalfPage(XElement body)
+        {
+            try
+            {
+                XElement sect = body.Elements(W + "sectPr").LastOrDefault() ?? body.Descendants(W + "sectPr").LastOrDefault();
+                XElement sz = sect != null ? sect.Element(W + "pgSz") : null, mar = sect != null ? sect.Element(W + "pgMar") : null;
+                long h = sz != null ? (long)(double)sz.Attribute(W + "h") : 16838;
+                long top = mar != null ? Math.Abs((long)(double)mar.Attribute(W + "top")) : 1134;
+                long bottom = mar != null ? Math.Abs((long)(double)mar.Attribute(W + "bottom")) : 1134;
+                long usable = (h - top - bottom) * 635;
+                if (usable > 2000000) return Math.Max(1500000, usable / 2 - TextRoomEmu);
+            }
+            catch { }
+            return 3990000;
+        }
 
         private static string X(string s) { return SecurityElement.Escape(s ?? "") ?? ""; }
 
@@ -27,6 +48,7 @@ namespace ModelProof
             var body = new StringBuilder();
             var images = new List<string>();
             int docPr = 1, bm = 1;
+            MaxHeightEmu = (16838 - 2 * 1134) * 635L / 2 - TextRoomEmu;   // A4, margini 2 cm: due annotazioni per pagina
             // per file come nei report dell'utente: «File ARC», sotto le sue annotazioni in ordine di checklist
             foreach (var file in byFile)
             {
@@ -192,6 +214,7 @@ namespace ModelProof
                            lp = StyleId(styles, "List Paragraph", "ListParagraph");
                     int numId = AddBulletNumbering(zip, rels, types);
                     var ids = new Counters(doc);
+                    MaxHeightEmu = HalfPage(body);   // due annotazioni per pagina
 
                     foreach (var file in byFile)
                     {
