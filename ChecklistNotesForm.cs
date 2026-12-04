@@ -188,17 +188,28 @@ namespace ModelProof
             var open = new Button { Text = L.T("Apri checklist"), AutoSize = true };
             open.Click += (s, e) => { try { if (_notes != null && File.Exists(_notes.ChecklistPath)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_notes.ChecklistPath) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Apri checklist", ex); } };
             _status = new Label { AutoSize = true, Margin = new Padding(6, 8, 0, 0), ForeColor = Color.DimGray, MaximumSize = new Size(380, 0) };
-            var copies = new Button { Text = L.T("Copie di sicurezza"), AutoSize = true };
-            new ToolTip().SetToolTip(copies, L.T("Cartella con le copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome)."));
-            copies.Click += (s, e) =>
+            var copies = new Button { Text = L.T("Copie di sicurezza ▾"), AutoSize = true };
+            new ToolTip().SetToolTip(copies, L.T("Copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome): apri la cartella o scegline un'altra per questa checklist."));
+            var copiesMenu = new ContextMenuStrip();
+            copiesMenu.Items.Add(L.T("Apri la cartella delle copie"), null, (s, e) =>
             {
                 try
                 {
-                    Directory.CreateDirectory(ChecklistXlsx.BackupFolder);
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ChecklistXlsx.BackupFolder) { UseShellExecute = true });
+                    string dir = ChecklistXlsx.FolderOrDefault(_notes != null ? _notes.BackupDir : "");
+                    Directory.CreateDirectory(dir);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
                 }
                 catch (Exception ex) { Log.Error("Copie di sicurezza", ex); }
-            };
+            });
+            copiesMenu.Items.Add(L.T("Scegli la cartella delle copie…"), null, (s, e) => ChooseBackupDir());
+            copiesMenu.Items.Add(L.T("Usa la cartella del plugin"), null, (s, e) =>
+            {
+                if (_notes == null) return;
+                _notes.BackupDir = "";
+                _notes.Save();
+                _status.Text = L.F("Copie di sicurezza in {0}.", ChecklistXlsx.BackupFolder);
+            });
+            copies.Click += (s, e) => copiesMenu.Show(copies, new Point(0, copies.Height));
             r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(_status);
             root.Controls.Add(r8);
 
@@ -805,6 +816,21 @@ namespace ModelProof
             Put("\n", null, text);
         }
 
+        // ------------------------------------------------------------------ copie di sicurezza
+
+        private void ChooseBackupDir()
+        {
+            if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            using (var d = new FolderBrowserDialog { Description = L.T("Cartella delle copie di sicurezza di questa checklist"), ShowNewFolderButton = true })
+            {
+                d.SelectedPath = _notes.BackupDir.Length > 0 ? _notes.BackupDir : Path.GetDirectoryName(_notes.ChecklistPath);
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                _notes.BackupDir = d.SelectedPath;
+            }
+            _notes.Save();
+            _status.Text = L.F("Copie di sicurezza in {0}.", _notes.BackupDir);
+        }
+
         // ------------------------------------------------------------------ Word dell'utente
 
         /// <summary>Annotazioni selezionate nell'elenco → Word aperto, dove c'è il cursore.</summary>
@@ -866,6 +892,7 @@ namespace ModelProof
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);
                 string backup;
+                x.BackupDir = _notes.BackupDir;
                 if (live) { backup = x.Backup(); ExcelLive.Apply(x); }
                 else backup = x.Save();
                 try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); } catch (Exception ex) { Log.Error("Checklist", ex); }

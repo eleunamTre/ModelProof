@@ -273,9 +273,14 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Copie di sicurezza ▾"] = "Backups ▾";
+            d["Copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome): apri la cartella o scegline un'altra per questa checklist."] = "Excel and Word copies made before each write (date and time in the name): open the folder or choose another one for this checklist.";
+            d["Apri la cartella delle copie"] = "Open the backup folder";
+            d["Scegli la cartella delle copie…"] = "Choose the backup folder…";
+            d["Usa la cartella del plugin"] = "Use the plugin folder";
+            d["Copie di sicurezza in {0}."] = "Backups in {0}.";
+            d["Cartella delle copie di sicurezza di questa checklist"] = "Backup folder for this checklist";
             d["Copie di sicurezza per file (checklist, Word)"] = "Backups per file (checklist, Word)";
-            d["Copie di sicurezza"] = "Backups";
-            d["Cartella con le copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome)."] = "Folder with the Excel and Word copies made before each write (date and time in the name).";
             d["La checklist non è più aperta in Excel."] = "The checklist is no longer open in Excel.";
             d["Excel è occupato (una cella in modifica?): premi Invio o Esc in Excel e riprova."] = "Excel is busy (a cell being edited?): press Enter or Esc in Excel and try again.";
             d["Word è occupato (una finestra aperta in Word?): chiudila e riprova."] = "Word is busy (a dialog open in Word?): close it and try again.";

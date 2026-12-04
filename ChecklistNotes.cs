@@ -62,6 +62,7 @@ namespace ModelProof
         [DataMember] public string WordPath = "";       // ultimo report Word scritto
         [DataMember] public DateTime WordWritten;       // quando (per non sovrascrivere un Word modificato a mano)
         [DataMember] public string WordTarget = "";     // Word scelto dall'utente in cui aggiungere le annotazioni
+        [DataMember] public string BackupDir = "";      // cartella delle copie di sicurezza (vuota = quella del plugin)
         [DataMember] public List<string> Replace = new List<string>();   // voci il cui contenuto si sostituisce alla prossima scrittura
 
         public bool IsReplace(string voce) { return Replace != null && Replace.Contains(voce); }
@@ -109,7 +110,7 @@ namespace ModelProof
                     return it != null ? it.ToString() : v;
                 };
                 // copia del Word com'è salvato, poi: aperto in Word → nel documento aperto (e si salva); altrimenti nel file
-                WordBackup = ChecklistXlsx.BackupFile(WordTarget);
+                WordBackup = ChecklistXlsx.BackupFile(WordTarget, BackupDir);
                 object doc = WordLive.Document(WordTarget);
                 WordWasOpen = doc != null;
                 if (doc != null) WordLive.InsertOrdered(doc, byVoce, title, voci);
@@ -164,6 +165,7 @@ namespace ModelProof
             if (n.Generated == null) n.Generated = new List<GeneratedCell>();
             if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
             if (n.Replace == null) n.Replace = new List<string>();
+            if (n.BackupDir == null) n.BackupDir = "";
             // checklist nuova: si parte dalle note salvate
             if (n.Notes.Count == 0 && n.Entries.Count == 0)
                 n.Notes = LoadLibrary().Select(x => new FootNote { Number = x.Number, Text = x.Text }).ToList();

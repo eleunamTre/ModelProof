@@ -665,3 +665,6 @@ ModelProof – registro delle modifiche
 
 102. Copie di sicurezza: si tengono le ultime 20 per ogni file (checklist Excel, Word); le più vecchie si cancellano.
    Il numero si cambia in Impostazioni («Copie di sicurezza per file»).
+
+103. Copie di sicurezza: cartella sceglibile per ogni checklist (pulsante «Copie di sicurezza ▾»: apri, scegli, torna a
+   quella del plugin); vale per le copie dell'Excel e del Word di quella checklist, con il limite di copie per file.
