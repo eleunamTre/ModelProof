@@ -867,23 +867,32 @@ namespace ModelProof
                 catch (Exception ex) { Log.Error("Report Word", ex); wordError = L.F("Word: {0}", ex.Message); }
                 _notes.Save();
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
-                _status.Text = (live ? L.F("Scritte {0} voci nell'Excel aperto: salvalo in Excel. Copia del file com'era in {1}.", voci, Path.GetDirectoryName(backup))
+                _status.Text = (live ? L.F("Scritte e salvate {0} voci nell'Excel aperto. Copia del file com'era in {1}.", voci, Path.GetDirectoryName(backup))
                                      : L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup))) +
-                    (word != null ? " " + (_notes.WordWasOpen ? L.F("Word aperto aggiornato ({0}): salvalo in Word.", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
+                    (word != null ? " " + (_notes.WordWasOpen ? L.F("Word aperto aggiornato e salvato ({0}).", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
                     (wordError != null ? " " + wordError : "") + (problems.Length > 0 ? " " + problems.Trim() : "");
                 FillList();
             }
-            catch (OfficeBusyException ex) { _status.Text = ex.Message; }
+            catch (OfficeBusyException ex) { DiscardUnsaved(); _status.Text = ex.Message; }
             catch (IOException ex)
             {
                 Log.Error("Checklist", ex);
+                DiscardUnsaved();
                 _status.Text = L.T("Il file è aperto in Excel (o non si può scrivere): chiudilo e riprova.");
             }
             catch (Exception ex)
             {
                 Log.Error("Checklist", ex);
-                _status.Text = L.F("Errore nella scrittura: {0}", ex.Message);
+                DiscardUnsaved();
+                _status.Text = L.F("Errore nella scrittura: {0}", ex.InnerException != null ? ex.InnerException.Message : ex.Message);
             }
+        }
+
+        /// <summary>Scrittura non riuscita: le annotazioni tornano come salvate prima (non risultano scritte).</summary>
+        private void DiscardUnsaved()
+        {
+            try { if (_notes != null) _notes = ChecklistNotes.Load(_notes.ChecklistPath); FillList(); }
+            catch (Exception ex) { Log.Error("Checklist", ex); }
         }
     }
 }

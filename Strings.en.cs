@@ -277,8 +277,8 @@ namespace ModelProof
             d["Excel è occupato (una cella in modifica?): premi Invio o Esc in Excel e riprova."] = "Excel is busy (a cell being edited?): press Enter or Esc in Excel and try again.";
             d["Word è occupato (una finestra aperta in Word?): chiudila e riprova."] = "Word is busy (a dialog open in Word?): close it and try again.";
             d["Word: {0}"] = "Word: {0}";
-            d["Scritte {0} voci nell'Excel aperto: salvalo in Excel. Copia del file com'era in {1}."] = "{0} items written to the open Excel: save it in Excel. Copy of the file as it was in {1}.";
-            d["Word aperto aggiornato ({0}): salvalo in Word."] = "Open Word updated ({0}): save it in Word.";
+            d["Scritte e salvate {0} voci nell'Excel aperto. Copia del file com'era in {1}."] = "{0} items written and saved in the open Excel. Copy of the file as it was in {1}.";
+            d["Word aperto aggiornato e salvato ({0})."] = "Open Word updated and saved ({0}).";
             d["dall'Excel aperto"] = "from the open Excel";
             d["dal file salvato"] = "from the saved file";
             d["Checklist ricaricata."] = "Checklist reloaded.";
