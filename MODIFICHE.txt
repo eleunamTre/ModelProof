@@ -797,3 +797,6 @@ ModelProof – registro delle modifiche
    nell'Excel.
 
 136. Word: immagini centrate nella colonna.
+
+137. Elenco delle annotazioni: clic sul titolo di una colonna per ordinare (crescente ▲, decrescente ▼, poi di nuovo
+   l'ordine di scrittura). Cambia solo la vista: nell'Excel l'ordine resta quello di scrittura («Sposta su/giù»).
