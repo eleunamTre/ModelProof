@@ -850,8 +850,8 @@ namespace ModelProof
             if (_notes != null && voce != null)
                 foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce).OrderBy(x => x.Order))
                 {
-                    bool forWord = WaitsForWord(e);
-                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : forWord ? (e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
+                    bool waits = WaitsForWord(e);
+                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
                         : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
                     var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, e.Note > 0 ? e.Note.ToString(CultureInfo.InvariantCulture) : "", e.Written ? L.T("sì") : L.T("da scrivere"), word }) { Tag = e };
                     // colori come nella vista a destra: blu = ancora da scrivere, verde = già nel file
@@ -860,7 +860,7 @@ namespace ModelProof
                     Color rowColor = e.Written ? UiTheme.Ink : pendingBlue;
                     for (int c = 0; c < 4; c++) it.SubItems[c].ForeColor = rowColor;
                     it.SubItems[4].ForeColor = e.Written ? doneGreen : pendingBlue;
-                    it.SubItems[5].ForeColor = e.InWord ? doneGreen : forWord ? pendingBlue : UiTheme.Muted;
+                    it.SubItems[5].ForeColor = e.InWord ? doneGreen : waits ? pendingBlue : UiTheme.Muted;
                     _list.Items.Add(it);
                     if (_select != null && _select.Contains(e)) { it.Selected = true; it.EnsureVisible(); }
                 }
