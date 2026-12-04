@@ -740,3 +740,5 @@ ModelProof – registro delle modifiche
 
 119. Checklist a destra: i numeri delle note sono in apice e rossi anche nella vista (dopo «)» nei commenti, all'inizio
    delle note), come nell'Excel; testo a capo parola per parola, elenchi di ID lunghi spezzati alla larghezza.
+
+120. Cattura per il Word: la barra spaziatrice conferma come Invio.

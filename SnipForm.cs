@@ -7,7 +7,7 @@ namespace ModelProof
 {
     /// <summary>
     /// Strumento di cattura: l'immagine dello schermo appena presa occupa tutto lo schermo, scurita; si trascina un
-    /// riquadro per scegliere la parte da tenere. Proposta iniziale: la vista attiva di Revit. Invio o doppio clic =
+    /// riquadro per scegliere la parte da tenere. Proposta iniziale: la vista attiva di Revit. Invio, barra spaziatrice o doppio clic =
     /// conferma, Esc = annulla, clic destro = tutta la vista proposta.
     /// </summary>
     internal sealed class SnipForm : Form
@@ -56,7 +56,7 @@ namespace ModelProof
             KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); }
-                else if (e.KeyCode == Keys.Enter && _sel.Width > 4) { DialogResult = DialogResult.OK; Close(); }
+                else if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) && _sel.Width > 4) { DialogResult = DialogResult.OK; Close(); }
             };
             MouseDown += (s, e) =>
             {
@@ -87,7 +87,7 @@ namespace ModelProof
                 using (var pen = new Pen(Color.FromArgb(230, 40, 40), 2) { DashStyle = DashStyle.Dash })
                     g.DrawRectangle(pen, _sel);
             }
-            string hint = L.T("Trascina per scegliere la parte da tenere · Invio o doppio clic: conferma · clic destro: tutta la vista · Esc: annulla");
+            string hint = L.T("Trascina per scegliere la parte da tenere · Invio, barra spaziatrice o doppio clic: conferma · clic destro: tutta la vista · Esc: annulla");
             using (var font = new Font("Segoe UI", 11f))
             {
                 SizeF sz = g.MeasureString(hint, font);
