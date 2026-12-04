@@ -75,7 +75,7 @@ namespace ModelProof
                             string fn = RevitUtil.FileName(ld), label;
                             if (!labels.TryGetValue(fn, out label)) labels[fn] = label = ChecklistNaming.FileLabel(fn, cfg);
                             if (seen.Add(fn + "|" + el.Id.Value))
-                                list.Add(new PickedElement { File = label, Category = el.Category != null ? el.Category.Name : "", Id = el.Id.Value });
+                                list.Add(new PickedElement { File = label, Category = CategoryOf(el), Id = el.Id.Value });
                         }
                         else Add(list, seen, hostLabel, host);
                     }
@@ -94,7 +94,19 @@ namespace ModelProof
         {
             if (el is RevitLinkInstance) return;
             if (seen.Add("|" + el.Id.Value))
-                list.Add(new PickedElement { File = label, Category = el.Category != null ? el.Category.Name : "", Id = el.Id.Value });
+                list.Add(new PickedElement { File = label, Category = CategoryOf(el), Id = el.Id.Value });
+        }
+
+        /// <summary>Categoria per il testo dell'annotazione: le facciate continue (muri di tipo «facciata continua») a parte.</summary>
+        private static string CategoryOf(Element el)
+        {
+            try
+            {
+                var w = el as Wall;
+                if (w != null && w.WallType != null && w.WallType.Kind == WallKind.Curtain) return ChecklistNaming.CurtainWalls;
+            }
+            catch { }
+            return el.Category != null ? el.Category.Name : "";
         }
     }
 

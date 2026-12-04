@@ -592,10 +592,35 @@ namespace ModelProof
         }
 
         /// <summary>Note (colonna N) richiamate dalle annotazioni della voce: «1 testo», separate da una riga vuota.</summary>
-        public List<TextRun> ComposeNotes(string voce, Func<NoteEntry, bool> filter = null)
+        /// <summary>Numeri delle note già scritti all'inizio di una riga del testo («1 Gli ID…»): non si ripetono.</summary>
+        public static HashSet<int> NotesIn(string text)
+        {
+            var set = new HashSet<int>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text ?? "", @"(?m)^\s*(\d{1,2})\s+\S"))
+                set.Add(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture));
+            return set;
+        }
+
+        /// <summary>Testo della nota «n» scritto nella cella delle note («n testo»), o vuoto.</summary>
+        public static string NoteTextIn(string cell, int n)
+        {
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(cell ?? "",
+                @"(?m)^\s*" + n.ToString(CultureInfo.InvariantCulture) + @"\s+(.+?)\s*$");
+            return m.Success ? m.Groups[1].Value.Trim() : "";
+        }
+
+        /// <summary>Numero e testo di una nota (aggiunta o sostituita).</summary>
+        public void SetNoteText(int n, string text)
+        {
+            Notes.RemoveAll(x => x.Number == n);
+            Notes.Add(new FootNote { Number = n, Text = text ?? "" });
+        }
+
+        public List<TextRun> ComposeNotes(string voce, Func<NoteEntry, bool> filter = null, HashSet<int> already = null)
         {
             var runs = new List<TextRun>();
-            var numbers = Entries.Where(e => e.Voce == voce && e.Note > 0 && (filter == null || filter(e))).Select(e => e.Note).Distinct().OrderBy(n => n);
+            var numbers = Entries.Where(e => e.Voce == voce && e.Note > 0 && (filter == null || filter(e))).Select(e => e.Note).Distinct()
+                .Where(n => already == null || !already.Contains(n)).OrderBy(n => n);
             foreach (int n in numbers)
             {
                 string t = NoteText(n);
@@ -627,8 +652,8 @@ namespace ModelProof
                 if (item == null) { log.AppendLine(L.F("voce {0} non trovata nel foglio", voce)); continue; }
                 bool any = false;
                 bool replace = IsReplace(voce);
-                any |= WriteCell(x, item.Row, voce, "M", replace, (f) => Compose(voce, f));
-                any |= WriteCell(x, item.Row, voce, "N", replace, (f) => ComposeNotes(voce, f));
+                any |= WriteCell(x, item.Row, voce, "M", replace, (f, kept) => Compose(voce, f));
+                any |= WriteCell(x, item.Row, voce, "N", replace, (f, kept) => ComposeNotes(voce, f, NotesIn(kept)));
                 string esito = Outcome(voce);
                 if (esito.Length > 0) { x.SetText(item.Row, "K", esito); any = true; }
                 if (any)
@@ -643,13 +668,13 @@ namespace ModelProof
         }
 
         private bool WriteCell(ChecklistXlsx x, int row, string voce, string col, bool replace,
-            Func<Func<NoteEntry, bool>, List<TextRun>> compose)
+            Func<Func<NoteEntry, bool>, string, List<TextRun>> compose)
         {
             string key = voce + "|" + col;
             if (replace)
             {
                 // «sostituisci»: la cella diventa solo il testo delle annotazioni (quello che c'era si perde)
-                List<TextRun> all = compose(null);
+                List<TextRun> all = compose(null, "");
                 string allText = Plain(all);
                 if (allText.Length == 0) return false;
                 x.SetRuns(row, col, all);
@@ -664,12 +689,12 @@ namespace ModelProof
             {
                 // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
                 existing = Cut(existing, existingText.Length - previous.Length);
-                added = compose(null);
+                added = compose(null, Plain(existing));
             }
             else if (previous.Length > 0)
-                added = compose(e => !e.Written);   // modificato a mano: resta, si aggiunge solo il nuovo
+                added = compose(e => !e.Written, existingText);   // modificato a mano: resta, si aggiunge solo il nuovo
             else
-                added = compose(null);
+                added = compose(null, existingText);
             string addedText = Plain(added);
             if (addedText.Length == 0) return false;
             string before = Plain(existing);
@@ -699,13 +724,14 @@ namespace ModelProof
         /// </summary>
         public void PreviewCell(ChecklistXlsx x, int row, string voce, string col, out string kept, out string added, out bool changed, out string lost)
         {
-            Func<Func<NoteEntry, bool>, List<TextRun>> compose = col == "N" ? (Func<Func<NoteEntry, bool>, List<TextRun>>)(f => ComposeNotes(voce, f)) : (f => Compose(voce, f));
+            Func<Func<NoteEntry, bool>, string, List<TextRun>> compose = col == "N"
+                ? (Func<Func<NoteEntry, bool>, string, List<TextRun>>)((f, k) => ComposeNotes(voce, f, NotesIn(k))) : ((f, k) => Compose(voce, f));
             string existing = Plain(x.GetRuns(row, col));
             string previous = GetGenerated(voce + "|" + col);
             lost = "";
             if (IsReplace(voce))
             {
-                added = Plain(compose(null));
+                added = Plain(compose(null, ""));
                 kept = added.Length > 0 ? "" : existing;
                 lost = added.Length > 0 ? existing : "";
                 changed = added.Length > 0 && added != existing;
@@ -714,13 +740,13 @@ namespace ModelProof
             if (previous.Length > 0 && existing.EndsWith(previous, StringComparison.Ordinal))
             {
                 kept = existing.Substring(0, existing.Length - previous.Length);
-                added = Plain(compose(null));
+                added = Plain(compose(null, kept));
                 changed = added.Length > 0 && (kept.Trim().Length > 0 ? "\n\n" + added : added) != previous;
             }
             else
             {
                 kept = existing;
-                added = Plain(previous.Length > 0 ? compose(e => !e.Written) : compose(null));
+                added = Plain(previous.Length > 0 ? compose(e => !e.Written, existing) : compose(null, existing));
                 changed = added.Length > 0;
             }
             if (added.Length == 0) { kept = existing; changed = false; }
@@ -800,8 +826,12 @@ namespace ModelProof
         };
 
         /// <summary>Nome italiano (minuscolo) della categoria dall'elenco CATEGORIE (colonna 2 inglese, colonna 6 italiana).</summary>
+        /// <summary>Categoria «finta» per i muri di tipo facciata continua: nel testo «facciata continua ID: …».</summary>
+        public const string CurtainWalls = "Curtain Walls";
+
         public static string ItalianName(string category, ProjectConfig cfg, bool single)
         {
+            if (category == CurtainWalls) return single ? "facciata continua" : "facciate continue";
             string name = category ?? "";
             CodeList list;
             if (cfg != null && cfg.Lists.TryGetValue("CATEGORIE", out list))
