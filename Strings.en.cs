@@ -273,6 +273,16 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["＋ Nuova annotazione"] = "＋ New annotation";
+            d["Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."] = "Creates an annotation with the elements selected in Revit (if any) and the text in the box (if any). If the IDs are already written in the text they are not repeated.";
+            d["Inserisci ID nel testo"] = "Insert IDs into text";
+            d["Scrive gli elementi selezionati (es. «muro ID: 123») nel riquadro, dove hai il cursore: per comporre la frase."] = "Writes the selected elements (e.g. «wall ID: 123») into the box at the cursor: to compose the sentence.";
+            d["Aggiungi alla riga selezionata"] = "Add to the selected row";
+            d["Aggiunge il testo del riquadro in coda all'annotazione selezionata nell'elenco (un commento a quegli ID)."] = "Appends the text in the box to the annotation selected in the list (a comment to those IDs).";
+            d["Seleziona gli elementi in Revit (o trascina righe dai risultati), scrivi se vuoi un commento, poi «Nuova annotazione»."] = "Select the elements in Revit (or drag rows from the results), write a comment if you like, then «New annotation».";
+            d["Seleziona elementi in Revit o scrivi un testo, poi «Nuova annotazione»."] = "Select elements in Revit or write a text, then «New annotation».";
+            d["Seleziona nell'elenco l'annotazione a cui aggiungere il testo."] = "Select in the list the annotation to add the text to.";
+            d["Scrivi nel riquadro il testo da aggiungere."] = "Write the text to add in the box.";
             d["Niente da annullare (dopo «Scrivi nella checklist» non si torna indietro)."] = "Nothing to undo (you can't go back past «Write to checklist»).";
             d["Annullata l'ultima modifica ({0} passi ancora annullabili)."] = "Last change undone ({0} more steps can be undone).";
             d["↶ Annulla"] = "↶ Undo";
