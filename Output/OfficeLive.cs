@@ -315,6 +315,27 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Immagine nel Word", ex); }   // resta in linea
         }
 
+        /// <summary>
+        /// Paragrafo del cursore puntato o no. Puntato: se non è già in un elenco (es. dopo «File ARC»), stile Paragrafo
+        /// elenco e punto; se il cursore era in un elenco dell'utente si resta in quello. Non puntato: tolto il punto.
+        /// </summary>
+        private static void Bulleted(object sel, bool bullet)
+        {
+            try
+            {
+                object r = Com.Get(Com.Call(Com.Get(sel, "Paragraphs"), "Item", 1), "Range");
+                object lf = Com.Get(r, "ListFormat");
+                int listType = Com.Int(Com.Get(lf, "ListType"));
+                if (bullet && listType == 0)
+                {
+                    Com.Set(r, "Style", StyleListParagraph);
+                    Com.Call(Com.Get(r, "ListFormat"), "ApplyBulletDefault");
+                }
+                else if (!bullet && listType != 0) Com.Call(lf, "RemoveNumbers");
+            }
+            catch (Exception ex) { Log.Error("Word al cursore", ex); }
+        }
+
         /// <summary>Il paragrafo che contiene «pos» resta nella stessa pagina del successivo.</summary>
         private static void KeepWithNext(object doc, int pos)
         {
@@ -370,15 +391,18 @@ namespace ModelProof
                     if (file.Key.Length > 0 && have.Add(file.Key))
                     {
                         Com.Call(sel, "TypeText", file.Key);
+                        Bulleted(sel, false);   // titolo del file: paragrafo normale
                         Com.Call(sel, "TypeParagraph");
                     }
                     foreach (NoteEntry e in file)
                     {
                         Com.Call(sel, "TypeText", EntryText(e));
+                        Bulleted(sel, true);    // annotazione: elenco puntato (anche dopo il titolo del file)
                         if (e.Image.Length > 0 && File.Exists(e.Image)) KeepWithNext(doc, Com.Int(Com.Get(sel, "Start")) - 1);
                         Com.Call(sel, "TypeParagraph");
                         if (e.Image.Length > 0 && File.Exists(e.Image))
                         {
+                            Bulleted(sel, false);   // il paragrafo dell'immagine senza punto
                             object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", e.Image, false, true);
                             TopAndBottom(shape);
                             Com.Call(sel, "TypeParagraph");

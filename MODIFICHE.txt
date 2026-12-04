@@ -761,3 +761,6 @@ ModelProof – registro delle modifiche
    nei file). Nei campi di testo Ctrl+Z resta quello normale.
    Word: l'annotazione resta nella pagina della sua immagine (mantieni con il successivo) e le immagini sono al massimo
    alte circa 17 cm (proporzioni mantenute), così testo e immagine stanno nella stessa pagina.
+
+125. Word «Al cursore»: formato impostato dal plugin invece di quello del punto del cursore: titolo del file senza punto,
+   annotazioni con l'elenco puntato (anche la prima dopo «File ARC»), paragrafo dell'immagine senza punto.
