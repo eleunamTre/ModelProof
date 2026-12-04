@@ -154,6 +154,68 @@ namespace ModelProof
             return System.IO.Path.Combine(Log.Folder, "checklist", name + "_" + h.ToString("x8") + ".json");
         }
 
+        /// <summary>La checklist ha già annotazioni salvate dal plugin (per quel percorso).</summary>
+        public static bool HasSaved(string checklist)
+        {
+            string p = PathFor(checklist);
+            return File.Exists(p) || File.Exists(p + ".bak");
+        }
+
+        /// <summary>Annotazioni salvate di un'altra checklist con lo stesso nome (file spostato o copiato).</summary>
+        internal sealed class Candidate
+        {
+            public string NotesFile = "", OldPath = "";
+            public int Entries;
+            public DateTime Modified;
+        }
+
+        /// <summary>
+        /// Annotazioni di checklist con lo stesso nome di file ma in un altro percorso, la più recente prima. Non si
+        /// riprendono da sole: due progetti possono avere checklist con lo stesso nome, quindi decide l'utente.
+        /// </summary>
+        public static List<Candidate> SameName(string checklist)
+        {
+            var list = new List<Candidate>();
+            try
+            {
+                string mine = PathFor(checklist);
+                string dir = System.IO.Path.GetDirectoryName(mine);
+                if (!Directory.Exists(dir)) return list;
+                string stem = System.IO.Path.GetFileNameWithoutExtension(mine);
+                string prefix = stem.Substring(0, stem.Length - 8);   // «nome_» (senza il codice del percorso)
+                foreach (string f in Directory.GetFiles(dir, "*.json"))
+                {
+                    string n = System.IO.Path.GetFileNameWithoutExtension(f);
+                    if (string.Equals(f, mine, StringComparison.OrdinalIgnoreCase) || n.Length != stem.Length ||
+                        !n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        ChecklistNotes c;
+                        using (FileStream fs = File.OpenRead(f))
+                            c = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+                        if (c == null || c.Entries == null || c.Entries.Count == 0) continue;
+                        if (string.Equals(System.IO.Path.GetFileName(c.ChecklistPath ?? ""), System.IO.Path.GetFileName(checklist), StringComparison.OrdinalIgnoreCase))
+                            list.Add(new Candidate { NotesFile = f, OldPath = c.ChecklistPath ?? "", Entries = c.Entries.Count, Modified = File.GetLastWriteTime(f) });
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+            return list.OrderByDescending(c => c.Modified).ToList();
+        }
+
+        /// <summary>Riprende le annotazioni di un'altra posizione per questa checklist (le copia: l'originale resta).</summary>
+        public static ChecklistNotes Adopt(Candidate c, string checklist)
+        {
+            ChecklistNotes n;
+            using (FileStream fs = File.OpenRead(c.NotesFile))
+                n = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+            n.ChecklistPath = checklist;
+            n.Save();
+            Log.Write("Annotazioni checklist", "riprese le annotazioni di " + c.OldPath + " per " + checklist);
+            return Load(checklist);
+        }
+
         public static ChecklistNotes Load(string checklist)
         {
             ChecklistNotes n = null;

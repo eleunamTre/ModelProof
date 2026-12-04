@@ -64,6 +64,30 @@ namespace ModelProof
             _instance.Activate();
         }
 
+        /// <summary>
+        /// Checklist senza annotazioni: se ce ne sono di una checklist con lo stesso nome in un'altra cartella (file
+        /// spostato o copiato), si chiede se riprenderle. Solo con il sì: lo stesso nome può essere di un altro progetto.
+        /// </summary>
+        private void OfferSameName(string path)
+        {
+            List<ChecklistNotes.Candidate> found = ChecklistNotes.SameName(path);
+            if (found.Count == 0) return;
+            ChecklistNotes.Candidate c = found[0];
+            string msg = L.F("Questa checklist non ha annotazioni, ma ce ne sono {0} di una checklist con lo stesso nome in un'altra cartella:\n\n{1}\n(ultima modifica {2})\n\nÈ lo stesso file, spostato o copiato? Riprendo quelle annotazioni?",
+                c.Entries, c.OldPath, c.Modified.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+            if (MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                _notes.Save();   // risposta ricordata: questa checklist parte da zero, non lo si richiede più
+                return;
+            }
+            try
+            {
+                _notes = ChecklistNotes.Adopt(c, path);
+                _status.Text = L.F("Riprese {0} annotazioni da {1}.", c.Entries, c.OldPath);
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); _status.Text = L.F("Non riesco a riprendere le annotazioni: {0}", ex.Message); }
+        }
+
         /// <summary>Dopo una scelta in Revit: la finestra torna davanti.</summary>
         public static void BringBack()
         {
@@ -488,6 +512,7 @@ namespace ModelProof
                 ChecklistXlsx x = ChecklistXlsx.Read(path);
                 _items = x.Items;
                 _notes = ChecklistNotes.Load(path);
+                if (!ChecklistNotes.HasSaved(path)) OfferSameName(path);
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
                 _path.Text = Path.GetFileName(path);

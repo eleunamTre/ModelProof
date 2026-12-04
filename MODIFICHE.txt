@@ -712,3 +712,7 @@ ModelProof – registro delle modifiche
    non legge un file aperto in scrittura da Excel; ora la copia legge con condivisione. Riconoscimento del file aperto
    più sicuro: si cerca per percorso tra i file aperti registrati da Windows (qualunque istanza di Excel o Word), poi
    come prima nel programma attivo.
+
+113. Annotazioni checklist legate al percorso del file: se si apre una checklist senza annotazioni e ce ne sono di una
+   checklist con lo stesso nome in un'altra cartella (file spostato o copiato), si chiede se riprenderle (percorso,
+   numero di annotazioni e data); con il sì si copiano, l'originale resta. Con il no non lo si richiede più.
