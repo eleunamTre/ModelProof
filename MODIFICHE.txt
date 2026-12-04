@@ -579,3 +579,7 @@ ModelProof – registro delle modifiche
    - porte e finestre: se il numero corrisponde a un locale trovato dal plugin ma non a From Room / To Room di Revit,
      avviso «Revit non lo associa all'elemento: il punto di calcolo non arriva al locale».
    - porte e finestre in un muro hanno sempre i due lati, anche con telai o controtelai più profondi di 60 cm.
+
+95. Avvisi sul locale (94): la riga tiene gli ID dei locali citati (quelli trovati per l'elemento e quello con il
+   numero cercato). Clic destro nella finestra dei risultati: «Copia ID dei locali citati (n)» e «Seleziona i locali
+   citati nel modello».
