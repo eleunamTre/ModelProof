@@ -391,6 +391,31 @@ namespace ModelProof
             return n;
         }
 
+        /// <summary>Stato completo delle annotazioni come testo (per Ctrl+Z).</summary>
+        public string Snapshot()
+        {
+            using (var ms = new MemoryStream())
+            {
+                new DataContractJsonSerializer(typeof(ChecklistNotes)).WriteObject(ms, this);
+                return Encoding.UTF8.GetString(ms.ToArray());
+            }
+        }
+
+        public static ChecklistNotes FromSnapshot(string state, string checklist)
+        {
+            ChecklistNotes n;
+            using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(state)))
+                n = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(ms);
+            n.ChecklistPath = checklist ?? n.ChecklistPath;
+            if (n.Entries == null) n.Entries = new List<NoteEntry>();
+            if (n.Notes == null) n.Notes = new List<FootNote>();
+            if (n.Generated == null) n.Generated = new List<GeneratedCell>();
+            if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
+            if (n.Replace == null) n.Replace = new List<string>();
+            if (n.BackupDir == null) n.BackupDir = "";
+            return n;
+        }
+
         public void Save()
         {
             try
