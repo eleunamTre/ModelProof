@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security;
 using System.Text;
+using System.Xml.Linq;
 
 namespace ModelProof
 {
@@ -105,9 +106,18 @@ namespace ModelProof
             return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr>" + Run(text) + "</w:p>";
         }
 
-        private static string Bullet(string text)
+        private static string Bullet(string text, string style = "ListParagraph", int numId = 1)
         {
-            return "<w:p><w:pPr><w:pStyle w:val=\"ListParagraph\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:before=\"240\" w:after=\"120\"/></w:pPr>" + Run(text) + "</w:p>";
+            return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"" + numId.ToString(CultureInfo.InvariantCulture) +
+                "\"/></w:numPr><w:spacing w:before=\"240\" w:after=\"120\"/></w:pPr>" + Run(text) + "</w:p>";
+        }
+
+        /// <summary>Titolo con un segnalibro nascosto («_MP…»), per ritrovare la sezione alle scritture successive.</summary>
+        private static string MarkedPara(string text, string style, string bookmark, int bmId)
+        {
+            string id = bmId.ToString(CultureInfo.InvariantCulture);
+            return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr><w:bookmarkStart w:id=\"" + id + "\" w:name=\"" + bookmark + "\"/>" +
+                Run(text) + "<w:bookmarkEnd w:id=\"" + id + "\"/></w:p>";
         }
 
         private static string Picture(string file, string rid, int id)
@@ -133,6 +143,323 @@ namespace ModelProof
                 "<pic:blipFill><a:blip r:embed=\"" + rid + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
                 "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + cx + "\" cy=\"" + cy + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>" +
                 "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
+        }
+
+        // ================================================================== scrittura in un Word dell'utente
+
+        private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        private static readonly XNamespace R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        private static readonly XNamespace PR = "http://schemas.openxmlformats.org/package/2006/relationships";
+        private static readonly XNamespace CT = "http://schemas.openxmlformats.org/package/2006/content-types";
+        private static readonly XNamespace WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+        private const string NsDecl = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
+            "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" " +
+            "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
+            "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " +
+            "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
+
+        /// <summary>
+        /// Aggiunge le annotazioni a un Word scelto dall'utente, senza toccare il resto del documento. La prima volta si
+        /// parte dalla prima pagina libera (dopo l'ultimo contenuto: testo, immagini, tabelle; se dopo c'è già un'interruzione
+        /// di pagina si usa quella pagina, altrimenti se ne aggiunge una). Ogni voce e ogni file hanno un titolo con un
+        /// segnalibro nascosto: le volte successive le nuove annotazioni vanno in fondo alla loro voce/file, le voci nuove
+        /// al loro posto nell'ordine della checklist. Si scrive su una copia, poi la copia sostituisce il file.
+        /// </summary>
+        public static void Insert(string path, IEnumerable<IGrouping<string, NoteEntry>> byVoce, Func<string, string> voceTitle, IList<string> voceOrder)
+        {
+            string tmp = path + ".tmp";
+            if (File.Exists(tmp)) File.Delete(tmp);
+            File.Copy(path, tmp);
+            try
+            {
+                using (var fs = new FileStream(tmp, FileMode.Open, FileAccess.ReadWrite))
+                using (var zip = new ZipArchive(fs, ZipArchiveMode.Update))
+                {
+                    XDocument doc = Load(zip, "word/document.xml");
+                    XElement body = doc.Root.Element(W + "body");
+                    XDocument rels = Load(zip, "word/_rels/document.xml.rels");
+                    XDocument types = Load(zip, "[Content_Types].xml");
+
+                    // stili: Word in italiano li chiama «Titolo1», «Paragrafoelenco»… si cercano per nome
+                    XDocument styles = zip.GetEntry("word/styles.xml") != null ? Load(zip, "word/styles.xml") : null;
+                    string h1 = StyleId(styles, "heading 1", "Heading1"), h2 = StyleId(styles, "heading 2", "Heading2"),
+                           lp = StyleId(styles, "List Paragraph", "ListParagraph");
+                    int numId = AddBulletNumbering(zip, rels, types);
+
+                    var ids = new Counters(doc);
+                    string voceOf(XElement e) { return BookmarkName(e, "_MPv"); }
+
+                    foreach (var voce in byVoce)
+                    {
+                        string vMark = "_MPv" + Hash(voce.Key);
+                        List<XElement> items = body.Elements().Where(e => e.Name != W + "sectPr").ToList();
+                        int vAt = items.FindIndex(e => BookmarkName(e, "_MPv") == vMark);
+                        if (vAt < 0)
+                        {
+                            // voce nuova: prima della prima voce che nella checklist viene dopo, altrimenti in fondo al blocco
+                            int myPos = voceOrder.IndexOf(voce.Key);
+                            XElement before = null;
+                            foreach (XElement e in items)
+                            {
+                                string other = voceOf(e);
+                                if (other == null) continue;
+                                string key = voceOrder.FirstOrDefault(v => "_MPv" + Hash(v) == other);
+                                if (key != null && myPos >= 0 && voceOrder.IndexOf(key) > myPos) { before = e; break; }
+                            }
+                            XElement heading = Parse(MarkedPara(voceTitle(voce.Key), h1, vMark, ids.Bookmark++)).Single();
+                            if (before != null) before.AddBeforeSelf(heading);
+                            else
+                            {
+                                XElement last = items.LastOrDefault(e => voceOf(e) != null);
+                                if (last != null) SectionEnd(items, items.IndexOf(last), h1, null).AddAfterSelf(heading);
+                                else StartPoint(body, items, heading);
+                            }
+                            items = body.Elements().Where(e => e.Name != W + "sectPr").ToList();
+                            vAt = items.IndexOf(heading);
+                        }
+
+                        foreach (var file in voce.GroupBy(e => e.File).OrderBy(g => g.Min(e => e.Order)))
+                        {
+                            items = body.Elements().Where(e => e.Name != W + "sectPr").ToList();
+                            vAt = items.FindIndex(e => BookmarkName(e, "_MPv") == vMark);
+                            XElement vEnd = SectionEnd(items, vAt, h1, null);
+                            XElement anchor;
+                            if (file.Key.Length == 0) anchor = vEnd;
+                            else
+                            {
+                                string fMark = "_MPf" + Hash(voce.Key + "|" + file.Key);
+                                int fAt = items.FindIndex(vAt, e => BookmarkName(e, "_MPf") == fMark);
+                                if (fAt >= 0 && fAt <= items.IndexOf(vEnd)) anchor = SectionEnd(items, fAt, h1, h2);
+                                else
+                                {
+                                    XElement fh = Parse(MarkedPara(file.Key, h2, fMark, ids.Bookmark++)).Single();
+                                    vEnd.AddAfterSelf(fh);
+                                    anchor = fh;
+                                }
+                            }
+                            foreach (NoteEntry e in file.OrderBy(x => x.Order))
+                            {
+                                string text = e.Theme.Length > 0 ? e.Theme + " (" + e.Text.TrimEnd(';', ' ') + ")" : e.Text;
+                                var xml = new StringBuilder(Bullet(text, lp, numId));
+                                if (e.Image.Length > 0 && File.Exists(e.Image))
+                                    xml.Append(Picture(e.Image, AddImage(zip, rels, types, e.Image), ids.DocPr++));
+                                foreach (XElement p in Parse(xml.ToString())) { anchor.AddAfterSelf(p); anchor = p; }
+                            }
+                        }
+                    }
+
+                    if (styles != null) { AddMissingStyles(styles, h1, h2, lp); Save(zip, "word/styles.xml", styles); }
+                    Save(zip, "word/document.xml", doc);
+                    Save(zip, "word/_rels/document.xml.rels", rels);
+                    Save(zip, "[Content_Types].xml", types);
+                }
+                File.Copy(tmp, path, true);
+            }
+            finally { try { File.Delete(tmp); } catch { } }
+        }
+
+        /// <summary>Contatori per ID univoci nel documento (segnalibri, immagini).</summary>
+        private sealed class Counters
+        {
+            public int Bookmark, DocPr;
+            public Counters(XDocument doc)
+            {
+                Bookmark = MaxInt(doc.Descendants(W + "bookmarkStart").Select(e => (string)e.Attribute(W + "id"))) + 1;
+                DocPr = MaxInt(doc.Descendants(WP + "docPr").Select(e => (string)e.Attribute("id"))) + 1;
+            }
+        }
+
+        private static int MaxInt(IEnumerable<string> values)
+        {
+            int max = 0, v;
+            foreach (string s in values) if (int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v > max) max = v;
+            return max;
+        }
+
+        private static string Hash(string s)
+        {
+            uint h = 2166136261;
+            foreach (char c in s ?? "") { h ^= c; h *= 16777619; }
+            return h.ToString("x8", CultureInfo.InvariantCulture);
+        }
+
+        private static string BookmarkName(XElement e, string prefix)
+        {
+            foreach (XElement b in e.Descendants(W + "bookmarkStart"))
+            {
+                string n = (string)b.Attribute(W + "name") ?? "";
+                if (n.StartsWith(prefix, StringComparison.Ordinal)) return n;
+            }
+            return null;
+        }
+
+        private static string StyleOf(XElement e)
+        {
+            XElement ps = e.Element(W + "pPr") != null ? e.Element(W + "pPr").Element(W + "pStyle") : null;
+            return ps != null ? (string)ps.Attribute(W + "val") : null;
+        }
+
+        /// <summary>
+        /// Ultimo elemento della sezione che parte all'indice «at»: prima del titolo successivo (segnalibro di una voce o
+        /// di un file, oppure stile titolo 1, o titolo 2 se «h2» è dato), altrimenti l'ultimo elemento non vuoto.
+        /// </summary>
+        private static XElement SectionEnd(List<XElement> items, int at, string h1, string h2)
+        {
+            int last = at;
+            for (int i = at + 1; i < items.Count; i++)
+            {
+                XElement e = items[i];
+                string st = StyleOf(e);
+                if (BookmarkName(e, "_MPv") != null || st == h1) break;
+                if (h2 != null && (BookmarkName(e, "_MPf") != null || st == h2)) break;
+                if (HasContent(e)) last = i;
+            }
+            return items[last];
+        }
+
+        private static bool HasContent(XElement e)
+        {
+            if (e.Name == W + "tbl" || e.Name == W + "sdt") return true;
+            if (e.Name != W + "p") return false;
+            if (e.Descendants(W + "t").Any(t => ((string)t).Trim().Length > 0)) return true;
+            if (e.Descendants(W + "drawing").Any() || e.Descendants(W + "pict").Any() || e.Descendants(W + "object").Any()) return true;
+            XElement ppr = e.Element(W + "pPr");
+            return ppr != null && ppr.Element(W + "sectPr") != null;     // interruzione di sezione: fa parte della struttura
+        }
+
+        private static bool HasPageBreak(XElement e)
+        {
+            if (e.Descendants(W + "br").Any(b => (string)b.Attribute(W + "type") == "page")) return true;
+            XElement ppr = e.Element(W + "pPr");
+            return ppr != null && ppr.Element(W + "pageBreakBefore") != null;
+        }
+
+        /// <summary>Prima scrittura: dalla prima pagina libera dopo l'ultimo contenuto del documento.</summary>
+        private static void StartPoint(XElement body, List<XElement> items, XElement first)
+        {
+            int last = -1;
+            for (int i = 0; i < items.Count; i++) if (HasContent(items[i])) last = i;
+            if (last < 0)
+            {
+                if (items.Count > 0) items[0].AddBeforeSelf(first); else body.AddFirst(first);
+                return;
+            }
+            // pagina libera già pronta (interruzione di pagina dopo l'ultimo contenuto)
+            for (int i = last + 1; i < items.Count; i++)
+                if (HasPageBreak(items[i]))
+                {
+                    if (items[i].Element(W + "pPr") != null && items[i].Element(W + "pPr").Element(W + "pageBreakBefore") != null) items[i].AddBeforeSelf(first);
+                    else items[i].AddAfterSelf(first);
+                    return;
+                }
+            XElement lastEl = items[last];
+            XElement ppr = lastEl.Element(W + "pPr");
+            XElement sect = ppr != null ? ppr.Element(W + "sectPr") : null;
+            string type = sect != null && sect.Element(W + "type") != null ? (string)sect.Element(W + "type").Attribute(W + "val") : "nextPage";
+            if (sect != null && (type == "nextPage" || type == "oddPage" || type == "evenPage")) { lastEl.AddAfterSelf(first); return; }
+            XElement br = Parse("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>").Single();
+            lastEl.AddAfterSelf(br);
+            br.AddAfterSelf(first);
+        }
+
+        private static IEnumerable<XElement> Parse(string xml)
+        {
+            return XElement.Parse("<root " + NsDecl + ">" + xml + "</root>").Elements().ToList();
+        }
+
+        private static XDocument Load(ZipArchive zip, string name)
+        {
+            ZipArchiveEntry e = zip.GetEntry(name);
+            if (e == null) throw new InvalidDataException(L.F("parte «{0}» mancante nel Word", name));
+            using (Stream s = e.Open()) return XDocument.Load(s, LoadOptions.PreserveWhitespace);
+        }
+
+        private static void Save(ZipArchive zip, string name, XDocument x)
+        {
+            ZipArchiveEntry old = zip.GetEntry(name);
+            if (old != null) old.Delete();
+            ZipArchiveEntry e = zip.CreateEntry(name, CompressionLevel.Optimal);
+            using (Stream s = e.Open())
+            using (var w = System.Xml.XmlWriter.Create(s, new System.Xml.XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = false }))
+                x.Save(w);
+        }
+
+        private static string StyleId(XDocument styles, string name, string fallback)
+        {
+            if (styles == null) return fallback;
+            XElement st = styles.Root.Elements(W + "style").FirstOrDefault(e =>
+                string.Equals((string)e.Element(W + "name")?.Attribute(W + "val"), name, StringComparison.OrdinalIgnoreCase));
+            return st != null ? (string)st.Attribute(W + "styleId") : fallback;
+        }
+
+        /// <summary>Stili che il Word non ha: si aggiungono con l'aspetto del report creato dal plugin.</summary>
+        private static void AddMissingStyles(XDocument styles, string h1, string h2, string lp)
+        {
+            XElement mine = XElement.Parse(Styles.Substring(Styles.IndexOf("<w:styles", StringComparison.Ordinal)));
+            var want = new Dictionary<string, string> { { "Heading1", h1 }, { "Heading2", h2 }, { "ListParagraph", lp } };
+            foreach (var kv in want)
+            {
+                if (styles.Root.Elements(W + "style").Any(e => (string)e.Attribute(W + "styleId") == kv.Value)) continue;
+                XElement st = mine.Elements(W + "style").FirstOrDefault(e => (string)e.Attribute(W + "styleId") == kv.Key);
+                if (st == null) continue;
+                st = new XElement(st);
+                st.SetAttributeValue(W + "styleId", kv.Value);
+                XElement bo = st.Element(W + "basedOn");
+                if (bo != null) bo.Remove();
+                styles.Root.Add(st);
+            }
+        }
+
+        /// <summary>Elenco puntato nuovo (ID mai usati nel documento): restituisce il numId.</summary>
+        private static int AddBulletNumbering(ZipArchive zip, XDocument rels, XDocument types)
+        {
+            XDocument num;
+            if (zip.GetEntry("word/numbering.xml") != null) num = Load(zip, "word/numbering.xml");
+            else
+            {
+                num = XDocument.Parse("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:numbering xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"/>");
+                string rid = NewRelId(rels);
+                rels.Root.Add(new XElement(PR + "Relationship", new XAttribute("Id", rid),
+                    new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering"), new XAttribute("Target", "numbering.xml")));
+                types.Root.Add(new XElement(CT + "Override", new XAttribute("PartName", "/word/numbering.xml"),
+                    new XAttribute("ContentType", "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml")));
+            }
+            int absId = MaxInt(num.Root.Elements(W + "abstractNum").Select(e => (string)e.Attribute(W + "abstractNumId"))) + 1;
+            int numId = MaxInt(num.Root.Elements(W + "num").Select(e => (string)e.Attribute(W + "numId"))) + 1;
+            XElement mine = XElement.Parse(Numbering.Substring(Numbering.IndexOf("<w:numbering", StringComparison.Ordinal)));
+            XElement abs = new XElement(mine.Element(W + "abstractNum"));
+            abs.SetAttributeValue(W + "abstractNumId", absId);
+            XElement n = new XElement(W + "num", new XAttribute(W + "numId", numId), new XElement(W + "abstractNumId", new XAttribute(W + "val", absId)));
+            XElement lastAbs = num.Root.Elements(W + "abstractNum").LastOrDefault();
+            if (lastAbs != null) lastAbs.AddAfterSelf(abs); else num.Root.AddFirst(abs);
+            XElement lastNum = num.Root.Elements(W + "num").LastOrDefault();
+            if (lastNum != null) lastNum.AddAfterSelf(n); else abs.AddAfterSelf(n);
+            Save(zip, "word/numbering.xml", num);
+            return numId;
+        }
+
+        private static string NewRelId(XDocument rels)
+        {
+            var used = new HashSet<string>(rels.Root.Elements(PR + "Relationship").Select(e => (string)e.Attribute("Id")));
+            int i = 1;
+            while (used.Contains("rIdMP" + i)) i++;
+            return "rIdMP" + i;
+        }
+
+        private static string AddImage(ZipArchive zip, XDocument rels, XDocument types, string file)
+        {
+            int i = 1;
+            while (zip.GetEntry("word/media/modelproof" + i + ".png") != null) i++;
+            string name = "media/modelproof" + i + ".png";
+            ZipArchiveEntry ze = zip.CreateEntry("word/" + name, CompressionLevel.NoCompression);
+            using (Stream s = ze.Open())
+            using (FileStream src = File.OpenRead(file)) src.CopyTo(s);
+            string rid = NewRelId(rels);
+            rels.Root.Add(new XElement(PR + "Relationship", new XAttribute("Id", rid),
+                new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"), new XAttribute("Target", name)));
+            if (!types.Root.Elements(CT + "Default").Any(e => string.Equals((string)e.Attribute("Extension"), "png", StringComparison.OrdinalIgnoreCase)))
+                types.Root.AddFirst(new XElement(CT + "Default", new XAttribute("Extension", "png"), new XAttribute("ContentType", "image/png")));
+            return rid;
         }
 
         private const string Styles =

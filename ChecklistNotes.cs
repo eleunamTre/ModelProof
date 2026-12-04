@@ -22,6 +22,7 @@ namespace ModelProof
         [DataMember] public long Order;
         [DataMember] public bool ToWord;            // va anche nel report Word
         [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
+        [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
     }
 
     [DataContract]
@@ -60,6 +61,16 @@ namespace ModelProof
         [DataMember] public long NextOrder = 1;
         [DataMember] public string WordPath = "";       // ultimo report Word scritto
         [DataMember] public DateTime WordWritten;       // quando (per non sovrascrivere un Word modificato a mano)
+        [DataMember] public string WordTarget = "";     // Word scelto dall'utente in cui aggiungere le annotazioni
+
+        /// <summary>Cambia il Word in cui scrivere: le annotazioni «Invia al Word» andranno tutte nel nuovo file.</summary>
+        public void SetWordTarget(string path)
+        {
+            path = path ?? "";
+            if (string.Equals(path, WordTarget, StringComparison.OrdinalIgnoreCase)) return;
+            WordTarget = path;
+            foreach (NoteEntry e in Entries) e.InWord = false;
+        }
 
         public static string ImageFolder { get { return System.IO.Path.Combine(Log.Folder, "checklist", "immagini"); } }
 
@@ -69,6 +80,21 @@ namespace ModelProof
         /// </summary>
         public string WriteWord(List<ChecklistItem> items)
         {
+            if (WordTarget.Length > 0)
+            {
+                if (!File.Exists(WordTarget)) throw new FileNotFoundException(L.F("Word non trovato: {0}", WordTarget));
+                var news = Entries.Where(e => e.ToWord && !e.InWord).ToList();
+                if (news.Count == 0) return null;
+                var voci = items.Select(i => i.Id).ToList();
+                var byVoce = news.GroupBy(e => e.Voce).OrderBy(g => voci.IndexOf(g.Key) < 0 ? int.MaxValue : voci.IndexOf(g.Key)).ToList();
+                DocxReport.Insert(WordTarget, byVoce, v =>
+                {
+                    ChecklistItem it = items.FirstOrDefault(i => i.Id == v);
+                    return it != null ? it.ToString() : v;
+                }, voci);
+                foreach (NoteEntry e in news) e.InWord = true;
+                return WordTarget;
+            }
             var entries = Entries.Where(e => e.ToWord).ToList();
             if (entries.Count == 0) return null;
             string dir = System.IO.Path.GetDirectoryName(ChecklistPath) ?? "";
