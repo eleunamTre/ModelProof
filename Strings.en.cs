@@ -273,6 +273,8 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Voce {0} scelta dalla regola delle righe trascinate."] = "Item {0} chosen from the rule of the dragged rows.";
+            d["Voce {0} scelta dalla regola più frequente tra le righe trascinate (ne corrispondono {1})."] = "Item {0} chosen from the most frequent rule among the dragged rows ({1} match).";
             d["da inserire"] = "to insert";
             d["da inserire, con immagine"] = "to insert, with image";
             d["da scrivere"] = "to write";
