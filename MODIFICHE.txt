@@ -795,3 +795,5 @@ ModelProof – registro delle modifiche
 
 135. Annotazioni: un testo modificato torna «da scrivere» (blu), così si vede che la correzione deve ancora andare
    nell'Excel.
+
+136. Word: immagini centrate nella colonna.

@@ -159,7 +159,7 @@ namespace ModelProof
             return "<w:p><w:pPr><w:keepLines/><w:spacing w:after=\"120\"/></w:pPr><w:r><w:drawing>" +
                 "<wp:anchor distT=\"0\" distB=\"114300\" distL=\"114300\" distR=\"114300\" simplePos=\"0\" relativeHeight=\"" + (251659264 + id) +
                 "\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"0\"><wp:simplePos x=\"0\" y=\"0\"/>" +
-                "<wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH>" +
+                "<wp:positionH relativeFrom=\"column\"><wp:align>center</wp:align></wp:positionH>" +   // centrata nella colonna
                 "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
                 "<wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/>" +
                 "<wp:docPr id=\"" + id + "\" name=\"" + name + "\"/>" +
