@@ -196,6 +196,25 @@ namespace ModelProof
             return gone.Count;
         }
 
+        /// <summary>
+        /// Toglie le immagini (le annotazioni restano). Quelle già nel Word ci restano; le annotazioni non ancora
+        /// mandate al Word ci andranno senza immagine. Salva e cancella i file non più usati. Restituisce quante.
+        /// </summary>
+        public int RemoveImages()
+        {
+            var imgs = Entries.Where(e => !string.IsNullOrEmpty(e.Image)).Select(e => e.Image).Distinct().ToList();
+            foreach (NoteEntry e in Entries) e.Image = "";
+            Save();
+            DeleteImages(imgs);
+            return imgs.Count;
+        }
+
+        /// <summary>Annotazioni che devono ancora andare nel Word con la loro immagine (per avvisare prima di toglierle).</summary>
+        public int ImagesNotInWord()
+        {
+            return Entries.Count(e => e.ToWord && !e.InWord && !string.IsNullOrEmpty(e.Image) && (WordTarget.Length > 0 || !e.Written));
+        }
+
         /// <summary>Checklist di cui il plugin tiene dati (per la finestra di gestione).</summary>
         internal sealed class SavedInfo
         {

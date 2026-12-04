@@ -273,6 +273,11 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Elimina le immagini"] = "Delete images";
+            d["Toglie solo le immagini salvate dal plugin: annotazioni, temi e note restano. Le immagini già nel Word ci restano."] = "Removes only the images saved by the plugin: annotations, topics and notes stay. Images already in Word stay there.";
+            d["Elimino le immagini salvate dal plugin per {0} checklist? Annotazioni, temi e note restano."] = "Delete the images saved by the plugin for {0} checklists? Annotations, topics and notes stay.";
+            d["Attenzione: {0} annotazioni non sono ancora nel Word e ci andranno senza immagine."] = "Note: {0} annotations are not in Word yet and will go there without an image.";
+            d["Eliminate {0} immagini."] = "Deleted {0} images.";
             d["Salva il tema scritto (con la nota) per questa voce: lo ritrovi nell'elenco dei temi in ogni checklist. Tasto destro per toglierlo."] = "Save the written topic (with the note) for this item: you'll find it in the topic list in every checklist. Right-click to remove it.";
             d["Togli il tema scritto dai temi salvati"] = "Remove the written topic from the saved topics";
             d["Scrivi prima il tema da salvare."] = "Write the topic to save first.";

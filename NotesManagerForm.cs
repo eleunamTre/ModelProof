@@ -53,6 +53,9 @@ namespace ModelProof
             var removeWritten = new RoundButton { Text = L.T("Togli quelle già scritte"), AutoSize = true };
             new ToolTip().SetToolTip(removeWritten, L.T("Toglie dal plugin le annotazioni già scritte nell'Excel (restano nel file); restano quelle ancora da scrivere."));
             removeWritten.Click += (s, e) => RemoveWritten();
+            var images = new RoundButton { Text = L.T("Elimina le immagini"), AutoSize = true };
+            new ToolTip().SetToolTip(images, L.T("Toglie solo le immagini salvate dal plugin: annotazioni, temi e note restano. Le immagini già nel Word ci restano."));
+            images.Click += (s, e) => RemoveImages();
             var delete = new RoundButton { Text = L.T("Elimina tutto"), AutoSize = true };
             delete.Click += (s, e) => DeleteSelected();
             var folder = new RoundButton { Text = L.T("Apri cartella"), AutoSize = true };
@@ -63,7 +66,7 @@ namespace ModelProof
             };
             var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true, DialogResult = DialogResult.OK };
             _total = new Label { AutoSize = true, Margin = new Padding(12, 8, 0, 0), ForeColor = UiTheme.Muted };
-            bar.Controls.Add(removeWritten); bar.Controls.Add(delete); bar.Controls.Add(folder); bar.Controls.Add(close); bar.Controls.Add(_total);
+            bar.Controls.Add(removeWritten); bar.Controls.Add(images); bar.Controls.Add(delete); bar.Controls.Add(folder); bar.Controls.Add(close); bar.Controls.Add(_total);
             root.Controls.Add(bar);
             Controls.Add(root);
             CancelButton = close;
@@ -114,6 +117,25 @@ namespace ModelProof
             foreach (var i in sel) ChecklistNotes.DeleteSaved(i);
             Changed = true;
             Fill();
+        }
+
+        private void RemoveImages()
+        {
+            var sel = Selected().Where(i => i.Images > 0).ToList();
+            if (sel.Count == 0) return;
+            int pending = 0;
+            var loaded = new List<ChecklistNotes>();
+            foreach (var i in sel)
+                try { ChecklistNotes n = ChecklistNotes.Load(i.ChecklistPath); loaded.Add(n); pending += n.ImagesNotInWord(); }
+                catch (Exception ex) { Log.Error("Gestione annotazioni", ex); }
+            string msg = L.F("Elimino le immagini salvate dal plugin per {0} checklist? Annotazioni, temi e note restano.", sel.Count);
+            if (pending > 0) msg += "\n\n" + L.F("Attenzione: {0} annotazioni non sono ancora nel Word e ci andranno senza immagine.", pending);
+            if (MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, pending > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            int n2 = 0;
+            foreach (ChecklistNotes n in loaded) n2 += n.RemoveImages();
+            Changed = true;
+            Fill();
+            _total.Text = L.F("Eliminate {0} immagini.", n2) + "  " + _total.Text;
         }
 
         private void RemoveWritten()
