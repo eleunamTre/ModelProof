@@ -675,3 +675,7 @@ ModelProof – registro delle modifiche
    suggerimento). Checklist a destra a blocchi: voce scelta in blu, esito come etichetta colorata, testo diviso per
    gruppo e per file (solo nella vista), aggiunte in blu con «+», pallino verde se legge dall'Excel aperto.
    Ridimensionamento: le due parti si dividono lo spazio in proporzione, i pulsanti vanno a capo, i testi si adattano.
+
+105. Annotazioni: «Aggiungi selezione» con del testo nel riquadro crea una sola annotazione (elementi + testo, es.
+   «muri ID: … non correttamente allineati;») invece di due frasi separate. Nuovo «Unisci in una frase» nel menu
+   dell'elenco per unire annotazioni già create.

@@ -273,9 +273,12 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Unisci in una frase"] = "Merge into one sentence";
+            d["Seleziona almeno due annotazioni da unire."] = "Select at least two annotations to merge.";
+            d["{0} annotazioni unite in una."] = "{0} annotations merged into one.";
             d["Annotazione"] = "Annotation";
             d["Annotazioni della voce"] = "Annotations of the item";
-            d["Scegli tema, file e nota, poi aggiungi gli elementi selezionati in Revit (o trascina righe dai risultati), oppure scrivi una frase."] = "Choose topic, file and note, then add the elements selected in Revit (or drag rows from the results), or write a sentence.";
+            d["Scegli tema, file e nota, poi aggiungi gli elementi selezionati in Revit (o trascinati dai risultati): se nel riquadro c'è un testo, elementi e testo diventano una sola frase."] = "Choose topic, file and note, then add the elements selected in Revit (or dragged from the results): if there is text in the box, elements and text become one sentence.";
             d["Quello che hai aggiunto per questa voce: va nella checklist con «Scrivi nella checklist». Doppio clic per correggere il testo, tasto destro per le altre azioni."] = "What you added for this item: it goes into the checklist with «Write to checklist». Double-click to correct the text, right-click for other actions.";
             d["1 annotazione da scrivere"] = "1 annotation to write";
             d["{0} annotazioni da scrivere"] = "{0} annotations to write";
