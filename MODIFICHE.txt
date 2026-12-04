@@ -693,3 +693,6 @@ ModelProof – registro delle modifiche
 108. Annotazioni checklist: pulsante «Dai collegamenti…» per scegliere in Revit elementi dei modelli collegati (riquadro
    o clic, poi «Fine»; nuvole di punti escluse), come in «Interroga modelli collegati». Diventano la selezione di Revit
    (evidenziati) e quella della finestra, con il file del collegamento, pronti per «Aggiungi selezione».
+
+109. Checklist a destra: scorrendo, i testi restavano fermi e si staccavano dai riquadri (il disegno del testo non
+   segue lo spostamento della vista): ora ogni posizione tiene conto dello scorrimento e la vista si ridisegna intera.

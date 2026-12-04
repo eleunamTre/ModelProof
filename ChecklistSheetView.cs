@@ -143,23 +143,24 @@ namespace ModelProof
                 return;
             }
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TranslateTransform(AutoScrollPosition.X, AutoScrollPosition.Y);
-            int top = -AutoScrollPosition.Y, bottom = top + ClientSize.Height;
+            // niente TranslateTransform: TextRenderer (testo) non ne tiene conto e il testo resterebbe fermo mentre i
+            // riquadri scorrono. Ogni posizione si sposta a mano dello scorrimento.
+            int dy = AutoScrollPosition.Y, top = -dy, bottom = top + ClientSize.Height;
             foreach (SheetBlock b in _blocks)
             {
                 if (b.Bounds.Bottom < top || b.Bounds.Top > bottom) continue;
+                Rectangle r = new Rectangle(b.Bounds.X, b.Bounds.Y + dy, b.Bounds.Width, b.Bounds.Height);
                 if (!b.Filled && !b.Current)
                 {
-                    TextRenderer.DrawText(g, b.Title, _small, new Rectangle(b.Bounds.X + Pad, b.Bounds.Y + 2, b.Bounds.Width - 2 * Pad, b.Bounds.Height), UiTheme.Muted, Wrap);
+                    TextRenderer.DrawText(g, b.Title, _small, new Rectangle(r.X + Pad, r.Y + 2, r.Width - 2 * Pad, r.Height), UiTheme.Muted, Wrap);
                     continue;
                 }
-                DrawBlock(g, b);
+                DrawBlock(g, b, r);
             }
         }
 
-        private void DrawBlock(Graphics g, SheetBlock b)
+        private void DrawBlock(Graphics g, SheetBlock b, Rectangle r)
         {
-            Rectangle r = b.Bounds;
             using (GraphicsPath path = RoundPaint.Path(new Rectangle(r.X, r.Y, r.Width - 1, r.Height - 1), 12))
             {
                 using (var fill = new SolidBrush(Color.White)) g.FillPath(fill, path);
@@ -236,12 +237,14 @@ namespace ModelProof
         {
             base.OnMouseWheel(e);
             Invalidate();
+            Update();
         }
 
         protected override void OnScroll(ScrollEventArgs se)
         {
             base.OnScroll(se);
             Invalidate();
+            Update();
         }
 
         protected override void OnMouseEnter(EventArgs e)
