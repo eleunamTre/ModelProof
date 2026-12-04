@@ -273,6 +273,13 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["parte «{0}» mancante nel Word"] = "part «{0}» missing in the Word file";
+            d["Word non trovato: {0}"] = "Word file not found: {0}";
+            d["Word…"] = "Word…";
+            d["Word in cui aggiungere le annotazioni"] = "Word file to add the annotations to";
+            d["Le annotazioni «Invia al Word» si aggiungono a {0}, dalla prima pagina libera, con «Scrivi nella checklist»."] = "«Send to Word» annotations are added to {0}, from the first free page, with «Write to checklist».";
+            d["Nessun Word scelto: con «Scrivi nella checklist» si crea un report Word accanto alla checklist."] = "No Word file chosen: «Write to checklist» creates a Word report next to the checklist.";
+            d["Il Word scelto non si riesce a leggere: è un .docx valido?"] = "The chosen Word file cannot be read: is it a valid .docx?";
             d["Sistema"] = "System";
             d["sistema vuoto: nessun elemento collegato"] = "empty system: no connected elements";
             d["il nome del sistema non inizia con il nome del suo tipo «{0}»"] = "the system name does not start with its type name «{0}»";

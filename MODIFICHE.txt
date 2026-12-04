@@ -634,3 +634,10 @@ ModelProof – registro delle modifiche
    Browser; i circuiti elettrici no): «vuoti = si» segnala i sistemi senza elementi collegati, «nome_come_tipo = si»
    quelli il cui nome non è il nome del tipo o il nome del tipo seguito da uno spazio e altro. Prima si
    controllavano solo i tipi di sistema e il nome dei singoli sistemi non veniva letto.
+
+98. Annotazioni checklist, Word: pulsante «Word…» per scegliere un proprio Word in cui aggiungere le annotazioni
+   «Invia al Word». La prima volta si parte dalla prima pagina libera dopo l'ultimo contenuto (una pagina vuota già
+   pronta viene usata, altrimenti si aggiunge un'interruzione di pagina); il resto del documento non si tocca. Le
+   scritture successive aggiungono solo le annotazioni nuove, in fondo alla loro voce e al loro file (titoli con un
+   segnalibro nascosto), le voci nuove nell'ordine della checklist. Si usano gli stili del documento (titolo 1 e 2,
+   paragrafo elenco). Senza Word scelto resta il report creato accanto alla checklist.

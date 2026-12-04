@@ -33,6 +33,8 @@ namespace ModelProof
         private readonly Label _path, _selection, _status;
         private readonly ComboBox _voce, _esito, _theme, _file;
         private readonly CheckBox _toWord;
+        private readonly Button _wordFile;
+        private readonly ToolTip _wordTip = new ToolTip();
         private readonly NumericUpDown _note;
         private readonly TextBox _free, _preview;
         private readonly ListView _list;
@@ -102,7 +104,7 @@ namespace ModelProof
             root.Controls.Add(r2);
 
             // selezione
-            var r3 = Grid(3, 0);
+            var r3 = Grid(4, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(470, 0), Margin = new Padding(0, 6, 6, 0) };
             var addSel = new Button { Text = L.T("Aggiungi selezione"), AutoSize = true };
             addSel.Click += (s, e) => AddSelection();
@@ -110,7 +112,9 @@ namespace ModelProof
             new ToolTip().SetToolTip(_toWord, L.T("Le annotazioni aggiunte vanno anche nel report Word, con l'immagine della vista di Revit come la vedi in quel momento (con la selezione evidenziata). Il Word si crea con «Scrivi nella checklist»."));
             _toWord.Checked = Settings.Current.ChecklistToWord;
             _toWord.CheckedChanged += (s, e) => { Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
-            r3.Controls.Add(_selection); r3.Controls.Add(addSel); r3.Controls.Add(_toWord);
+            _wordFile = new Button { Text = L.T("Word…"), AutoSize = true, Margin = new Padding(4, 2, 0, 0) };
+            _wordFile.Click += (s, e) => ChooseWord();
+            r3.Controls.Add(_selection); r3.Controls.Add(addSel); r3.Controls.Add(_toWord); r3.Controls.Add(_wordFile);
             root.Controls.Add(r3);
 
             // testo libero
@@ -239,6 +243,7 @@ namespace ModelProof
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
                 _path.Text = Path.GetFileName(path);
+                ShowWordTarget();
                 string keep = CurrentVoce;
                 _filling = true;
                 _voce.Items.Clear();
@@ -585,6 +590,33 @@ namespace ModelProof
             }
         }
 
+        // ------------------------------------------------------------------ Word dell'utente
+
+        /// <summary>Sceglie il Word in cui aggiungere le annotazioni (dalla prima pagina libera); annulla = report creato dal plugin.</summary>
+        private void ChooseWord()
+        {
+            if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            using (var d = new OpenFileDialog { Filter = "Word (*.docx)|*.docx", Title = L.T("Word in cui aggiungere le annotazioni") })
+            {
+                if (_notes.WordTarget.Length > 0) { d.InitialDirectory = Path.GetDirectoryName(_notes.WordTarget); d.FileName = Path.GetFileName(_notes.WordTarget); }
+                else d.InitialDirectory = Path.GetDirectoryName(_notes.ChecklistPath);
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                _notes.SetWordTarget(d.FileName);
+            }
+            _notes.Save();
+            ShowWordTarget();
+            FillList();
+        }
+
+        private void ShowWordTarget()
+        {
+            string t = _notes != null && _notes.WordTarget.Length > 0
+                ? L.F("Le annotazioni «Invia al Word» si aggiungono a {0}, dalla prima pagina libera, con «Scrivi nella checklist».", _notes.WordTarget)
+                : L.T("Nessun Word scelto: con «Scrivi nella checklist» si crea un report Word accanto alla checklist.");
+            _wordTip.SetToolTip(_wordFile, t);
+            _wordFile.Text = _notes != null && _notes.WordTarget.Length > 0 ? "Word: " + Path.GetFileName(_notes.WordTarget) : L.T("Word…");
+        }
+
         // ------------------------------------------------------------------ scrittura
 
         private void Write()
@@ -598,7 +630,9 @@ namespace ModelProof
                 string backup = x.Save();
                 string word = null;
                 try { word = _notes.WriteWord(_items); }
+                catch (FileNotFoundException ex) { Log.Error("Report Word", ex); _status.Text = ex.Message; }
                 catch (IOException ex) { Log.Error("Report Word", ex); _status.Text = L.T("Il Word è aperto: chiudilo e riprova."); }
+                catch (Exception ex) when (ex is InvalidDataException || ex is System.Xml.XmlException) { Log.Error("Report Word", ex); _status.Text = L.T("Il Word scelto non si riesce a leggere: è un .docx valido?"); }
                 _notes.Save();
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
                 _status.Text = L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup)) +
