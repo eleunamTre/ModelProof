@@ -569,3 +569,13 @@ ModelProof – registro delle modifiche
    Per ogni tipo escluso che usa un numero del gruppo c'è un avviso («il numero 1 del gruppo XX.yy è usato da un tipo di
    Stairs: Supports, categoria esclusa dal controllo: la progressione lo conta»), perché è strano che un componente
    abbia la numerazione della scala.
+
+94. Coerenza con il locale (es. ZBS), casi dovuti al modello dei locali, come AVVISI con la spiegazione:
+   - se il numero non è tra i locali trovati e da un lato dell'elemento non c'era nessun locale (30 cm oltre la
+     faccia), si cerca da quel lato un locale CON QUEL NUMERO: alla stessa posizione in pianta ma a un'altra quota
+     («il locale è dall'altro lato ma a una quota diversa»), oppure alla stessa quota fino a 1,5 m («a circa N cm
+     dalla faccia, es. sguincio»). Se c'è: avviso; se no resta l'errore. Il locale più lontano non entra mai tra quelli
+     validi: serve solo a spiegare.
+   - porte e finestre: se il numero corrisponde a un locale trovato dal plugin ma non a From Room / To Room di Revit,
+     avviso «Revit non lo associa all'elemento: il punto di calcolo non arriva al locale».
+   - porte e finestre in un muro hanno sempre i due lati, anche con telai o controtelai più profondi di 60 cm.
