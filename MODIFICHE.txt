@@ -696,3 +696,6 @@ ModelProof – registro delle modifiche
 
 109. Checklist a destra: scorrendo, i testi restavano fermi e si staccavano dai riquadri (il disegno del testo non
    segue lo spostamento della vista): ora ogni posizione tiene conto dello scorrimento e la vista si ridisegna intera.
+
+110. Annotazioni checklist: nel menu delle voci un pallino segna le voci con annotazioni (● da scrivere, ○ già scritte);
+   clic su «N annotazioni da scrivere» porta alla prossima voce con annotazioni non ancora scritte.
