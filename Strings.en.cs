@@ -273,6 +273,9 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Questa checklist non ha annotazioni, ma ce ne sono {0} di una checklist con lo stesso nome in un'altra cartella:\n\n{1}\n(ultima modifica {2})\n\nÈ lo stesso file, spostato o copiato? Riprendo quelle annotazioni?"] = "This checklist has no annotations, but there are {0} of a checklist with the same name in another folder:\n\n{1}\n(last modified {2})\n\nIs it the same file, moved or copied? Take those annotations?";
+            d["Riprese {0} annotazioni da {1}."] = "Took {0} annotations from {1}.";
+            d["Non riesco a riprendere le annotazioni: {0}"] = "Can't take the annotations: {0}";
             d["Word ✓"] = "Word ✓";
             d["Vai alla prossima voce con annotazioni da scrivere"] = "Go to the next item with annotations to write";
             d["Dai collegamenti…"] = "From links…";
