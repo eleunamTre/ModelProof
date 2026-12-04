@@ -668,3 +668,10 @@ ModelProof – registro delle modifiche
 
 103. Copie di sicurezza: cartella sceglibile per ogni checklist (pulsante «Copie di sicurezza ▾»: apri, scegli, torna a
    quella del plugin); vale per le copie dell'Excel e del Word di quella checklist, con il limite di copie per file.
+
+104. Finestra delle annotazioni rifatta graficamente: sezioni in riquadri con titolo e una riga di spiegazione (Voce,
+   Annotazione, Word, Annotazioni della voce), esito con pulsanti colorati (SI verde, NO rosso, PARZIALE ambra, NA grigio),
+   un solo pulsante principale, conteggio delle annotazioni da scrivere, messaggi su una riga (testo intero nel
+   suggerimento). Checklist a destra a blocchi: voce scelta in blu, esito come etichetta colorata, testo diviso per
+   gruppo e per file (solo nella vista), aggiunte in blu con «+», pallino verde se legge dall'Excel aperto.
+   Ridimensionamento: le due parti si dividono lo spazio in proporzione, i pulsanti vanno a capo, i testi si adattano.
