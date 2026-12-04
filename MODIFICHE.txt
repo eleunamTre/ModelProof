@@ -679,3 +679,7 @@ ModelProof – registro delle modifiche
 105. Annotazioni: «Aggiungi selezione» con del testo nel riquadro crea una sola annotazione (elementi + testo, es.
    «muri ID: … non correttamente allineati;») invece di due frasi separate. Nuovo «Unisci in una frase» nel menu
    dell'elenco per unire annotazioni già create.
+
+106. Annotazioni: dopo «Aggiungi selezione» le nuove restano selezionate nell'elenco; con una sola annotazione
+   selezionata il pulsante diventa «Aggiungi testo all'annotazione» e il testo va in coda a quella (commento agli ID).
+   Senza selezione crea una frase nuova come prima.

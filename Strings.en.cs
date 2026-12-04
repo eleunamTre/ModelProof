@@ -273,6 +273,8 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Aggiungi testo all'annotazione"] = "Add text to the annotation";
+            d["Testo aggiunto all'annotazione selezionata."] = "Text added to the selected annotation.";
             d["Unisci in una frase"] = "Merge into one sentence";
             d["Seleziona almeno due annotazioni da unire."] = "Select at least two annotations to merge.";
             d["{0} annotazioni unite in una."] = "{0} annotations merged into one.";
