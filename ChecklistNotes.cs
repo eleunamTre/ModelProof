@@ -88,8 +88,12 @@ namespace ModelProof
         /// Report Word con le annotazioni «Invia al Word»: accanto alla checklist («…_Report.docx»). Se quello scritto la
         /// volta prima è stato modificato a mano dopo, non si tocca e se ne crea uno nuovo con data e ora.
         /// </summary>
+        /// <summary>L'ultima WriteWord ha scritto nel Word aperto (da salvare in Word).</summary>
+        public bool WordWasOpen;
+
         public string WriteWord(List<ChecklistItem> items)
         {
+            WordWasOpen = false;
             if (WordTarget.Length > 0)
             {
                 if (!File.Exists(WordTarget)) throw new FileNotFoundException(L.F("Word non trovato: {0}", WordTarget));
@@ -97,11 +101,16 @@ namespace ModelProof
                 if (news.Count == 0) return null;
                 var voci = items.Select(i => i.Id).ToList();
                 var byVoce = news.GroupBy(e => e.Voce).OrderBy(g => voci.IndexOf(g.Key) < 0 ? int.MaxValue : voci.IndexOf(g.Key)).ToList();
-                DocxReport.Insert(WordTarget, byVoce, v =>
+                Func<string, string> title = v =>
                 {
                     ChecklistItem it = items.FirstOrDefault(i => i.Id == v);
                     return it != null ? it.ToString() : v;
-                }, voci);
+                };
+                // aperto in Word: si scrive nel documento aperto (l'utente lo salva); altrimenti nel file
+                object doc = WordLive.Document(WordTarget);
+                WordWasOpen = doc != null;
+                if (doc != null) WordLive.InsertOrdered(doc, byVoce, title, voci);
+                else DocxReport.Insert(WordTarget, byVoce, title, voci);
                 foreach (NoteEntry e in news) e.InWord = true;
                 return WordTarget;
             }

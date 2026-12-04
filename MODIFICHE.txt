@@ -648,3 +648,13 @@ ModelProof – registro delle modifiche
    voce a destra la sceglie a sinistra. «Ricarica» rilegge il file, «Solo voci compilate» nasconde le altre.
    «Sostituisci il contenuto della voce»: alla prossima scrittura le celle della voce diventano solo il testo delle
    annotazioni (vale una volta sola, poi il testo corretto a mano torna a restare).
+
+100. Annotazioni checklist con Excel e Word aperti (collegamento COM, senza riferimenti a Office):
+   - checklist aperta in Excel: «Scrivi nella checklist» scrive nelle celle del file aperto (copia di sicurezza del file
+     salvato prima; poi si salva in Excel), con la stessa logica e gli apici delle note; la vista a destra legge le celle
+     dall'Excel aperto, comprese le modifiche non salvate. Excel chiuso: come prima, sul file.
+   - Word scelto aperto: le annotazioni in ordine (voce → file, dalla prima pagina libera) vanno nel documento aperto,
+     con gli stessi segnalibri della scrittura su file; un solo Ctrl+Z in Word le toglie. Word chiuso: sul file.
+   - «Al cursore» (e menu «Inserisci nel Word al cursore»): le annotazioni selezionate vanno dove c'è il cursore nel
+     Word aperto, con l'immagine; segnate come inserite, la scrittura in ordine non le ripete.
+   - Programma occupato (cella in modifica, finestra aperta): messaggio con cosa fare.

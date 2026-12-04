@@ -49,6 +49,11 @@ namespace ModelProof
         private List<XElement> _shared = new List<XElement>();   // <si> dei testi condivisi
         public readonly List<ChecklistItem> Items = new List<ChecklistItem>();
 
+        /// <summary>Testo delle celle letto dall'Excel aperto («riga|colonna»): ha la precedenza su quello del file.</summary>
+        public Dictionary<string, string> Live;
+        /// <summary>Celle cambiate (per scriverle anche nell'Excel aperto).</summary>
+        public readonly List<CellChange> Changes = new List<CellChange>();
+
         private ChecklistXlsx(string path) { Path = path; }
 
         /// <summary>Apre il file in sola lettura (va bene anche se è aperto in Excel).</summary>
@@ -188,12 +193,17 @@ namespace ModelProof
         /// <summary>Testo attuale di una cella (per sapere cosa c'è già).</summary>
         public string GetText(int row, string col)
         {
+            string live;
+            if (Live != null && Live.TryGetValue(row.ToString(CultureInfo.InvariantCulture) + "|" + col, out live)) return live;
             XElement x = RowOf(row);
             return x == null ? "" : Text(Cell(x, col, row));
         }
 
         public List<TextRun> GetRuns(int row, string col)
         {
+            string live;
+            if (Live != null && Live.TryGetValue(row.ToString(CultureInfo.InvariantCulture) + "|" + col, out live))
+                return live.Length > 0 ? new List<TextRun> { new TextRun(live) } : new List<TextRun>();
             XElement x = RowOf(row);
             return x == null ? new List<TextRun>() : Runs(Cell(x, col, row));
         }
@@ -248,6 +258,18 @@ namespace ModelProof
         /// <summary>Scrive pezzi di testo in una cella (testo in linea, formattazione dei pezzi conservata).</summary>
         public void SetRuns(int r, string col, List<TextRun> runs)
         {
+            Changes.Add(new CellChange { Row = r, Col = col, Runs = runs.Select(x => new TextRun { Text = x.Text, Superscript = x.Superscript || IsSuperscript(x.RawProps) }).ToList() });
+            SetRunsXml(r, col, runs);
+        }
+
+        private static bool IsSuperscript(XElement rPr)
+        {
+            XElement va = rPr != null ? rPr.Element(S + "vertAlign") : null;
+            return va != null && (string)va.Attribute("val") == "superscript";
+        }
+
+        private void SetRunsXml(int r, string col, List<TextRun> runs)
+        {
             XElement c = EnsureCell(r, col);
             c.Elements().Remove();
             if (runs.All(x => x.Text.Length == 0)) { c.SetAttributeValue("t", null); return; }
@@ -274,6 +296,7 @@ namespace ModelProof
         /// <summary>Data come numero di Excel (stile della colonna: formato data delle righe vicine).</summary>
         public void SetDate(int r, string col, DateTime date)
         {
+            Changes.Add(new CellChange { Row = r, Col = col, Date = date.Date });
             XElement c = EnsureCell(r, col);
             c.Elements().Remove();
             c.SetAttributeValue("t", null);
@@ -283,7 +306,7 @@ namespace ModelProof
             // vuote hanno spesso lo stile «generale» e la data comparirebbe come numero)
             string dateStyle = DateStyle(col, r);
             if (dateStyle != null) c.SetAttributeValue("s", dateStyle);
-            else SetText(r, col, date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));   // nessuna data di esempio: come testo
+            else SetRunsXml(r, col, new List<TextRun> { new TextRun(date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)) });   // nessuna data di esempio: come testo
         }
 
         private string DateStyle(string col, int r)
@@ -307,11 +330,7 @@ namespace ModelProof
         /// </summary>
         public string Save()
         {
-            string backupDir = System.IO.Path.Combine(Log.Folder, "checklist", "copie");
-            Directory.CreateDirectory(backupDir);
-            string backup = System.IO.Path.Combine(backupDir, System.IO.Path.GetFileNameWithoutExtension(Path) + "_" +
-                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");
-            File.Copy(Path, backup, true);
+            string backup = Backup();
             using (var fs = new FileStream(Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             using (var zip = new ZipArchive(fs, ZipArchiveMode.Update))
             {
@@ -324,5 +343,25 @@ namespace ModelProof
             }
             return backup;
         }
+
+        /// <summary>Copia di sicurezza del file (com'è salvato su disco) in %LOCALAPPDATA%\ModelProof\checklist\copie.</summary>
+        public string Backup()
+        {
+            string backupDir = System.IO.Path.Combine(Log.Folder, "checklist", "copie");
+            Directory.CreateDirectory(backupDir);
+            string backup = System.IO.Path.Combine(backupDir, System.IO.Path.GetFileNameWithoutExtension(Path) + "_" +
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");
+            File.Copy(Path, backup, true);
+            return backup;
+        }
+    }
+
+    /// <summary>Cella cambiata: testo (con i pezzi in apice) oppure data.</summary>
+    internal sealed class CellChange
+    {
+        public int Row;
+        public string Col = "";
+        public List<TextRun> Runs;
+        public DateTime? Date;
     }
 }
