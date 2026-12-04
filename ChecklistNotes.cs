@@ -110,6 +110,20 @@ namespace ModelProof
         /// <summary>Copia del Word fatta prima dell'ultima scrittura.</summary>
         public string WordBackup;
 
+        /// <summary>
+        /// Annotazioni per il Word raggruppate per file (ARC, MEP, URS, altri), ognuno con le sue annotazioni in ordine
+        /// di checklist (voce, poi ordine di inserimento): come nei report dell'utente.
+        /// </summary>
+        internal static List<IGrouping<string, NoteEntry>> ByFile(IEnumerable<NoteEntry> entries, List<ChecklistItem> items)
+        {
+            var voci = items.Select(i => i.Id).ToList();
+            Func<string, int> pos = v => { int i = voci.IndexOf(v); return i < 0 ? int.MaxValue : i; };
+            return entries.OrderBy(e => pos(e.Voce)).ThenBy(e => e.Order)
+                .GroupBy(e => e.File ?? "")
+                .OrderBy(g => FileRank(g.Key)).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
         public string WriteWord(List<ChecklistItem> items)
         {
             WordWasOpen = false;
@@ -118,19 +132,13 @@ namespace ModelProof
                 if (!File.Exists(WordTarget)) throw new FileNotFoundException(L.F("Word non trovato: {0}", WordTarget));
                 var news = Entries.Where(e => e.ToWord && !e.InWord).ToList();
                 if (news.Count == 0) return null;
-                var voci = items.Select(i => i.Id).ToList();
-                var byVoce = news.GroupBy(e => e.Voce).OrderBy(g => voci.IndexOf(g.Key) < 0 ? int.MaxValue : voci.IndexOf(g.Key)).ToList();
-                Func<string, string> title = v =>
-                {
-                    ChecklistItem it = items.FirstOrDefault(i => i.Id == v);
-                    return it != null ? it.ToString() : v;
-                };
+                var byFile = ByFile(news, items);
                 // copia del Word com'è salvato, poi: aperto in Word → nel documento aperto (e si salva); altrimenti nel file
                 WordBackup = ChecklistXlsx.BackupFile(WordTarget, BackupDir);
                 object doc = WordLive.Document(WordTarget);
                 WordWasOpen = doc != null;
-                if (doc != null) WordLive.InsertOrdered(doc, byVoce, title, voci);
-                else DocxReport.Insert(WordTarget, byVoce, title, voci);
+                if (doc != null) WordLive.InsertOrdered(doc, byFile);
+                else DocxReport.Insert(WordTarget, byFile);
                 foreach (NoteEntry e in news) e.InWord = true;
                 return WordTarget;
             }
@@ -141,13 +149,7 @@ namespace ModelProof
             if (File.Exists(path) && (WordPath != path || File.GetLastWriteTime(path) > WordWritten.AddSeconds(5)))
                 path = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(ChecklistPath) + "_Report_" +
                     DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture) + ".docx");
-            var order = items.Select(i => i.Id).ToList();
-            var groups = entries.GroupBy(e => e.Voce).OrderBy(g => order.IndexOf(g.Key) < 0 ? int.MaxValue : order.IndexOf(g.Key)).ToList();
-            DocxReport.Write(path, groups, v =>
-            {
-                ChecklistItem it = items.FirstOrDefault(i => i.Id == v);
-                return it != null ? it.ToString() : v;
-            });
+            DocxReport.Write(path, ByFile(entries, items));
             WordPath = path;
             WordWritten = File.GetLastWriteTime(path);
             return path;
@@ -514,7 +516,7 @@ namespace ModelProof
         // ------------------------------------------------------------------ composizione del testo
 
         /// <summary>Ordine dei file: architettonico, impianti, URS, poi gli altri.</summary>
-        private static int FileRank(string label)
+        internal static int FileRank(string label)
         {
             string l = (label ?? "").ToUpperInvariant();
             if (l.Length == 0) return 0;

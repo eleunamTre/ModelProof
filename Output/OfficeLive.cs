@@ -283,10 +283,7 @@ namespace ModelProof
             catch { }
         }
 
-        public static string EntryText(NoteEntry e)
-        {
-            return e.Theme.Length > 0 ? e.Theme + " (" + e.Text.TrimEnd(';', ' ') + ")" : e.Text;
-        }
+        public static string EntryText(NoteEntry e) { return DocxReport.EntryText(e); }
 
         private static void FitPicture(object shape)
         {
@@ -299,27 +296,78 @@ namespace ModelProof
             catch { }
         }
 
+        /// <summary>Immagine «sopra e sotto» (come nei report dell'utente), ancorata al suo paragrafo, a sinistra.</summary>
+        private static void TopAndBottom(object inlineShape)
+        {
+            FitPicture(inlineShape);
+            try
+            {
+                object shape = Com.Call(inlineShape, "ConvertToShape");
+                Com.Set(Com.Get(shape, "WrapFormat"), "Type", 4);         // wdWrapTopBottom
+                Com.Set(shape, "RelativeHorizontalPosition", 2);         // colonna
+                Com.Set(shape, "Left", 0f);
+                Com.Set(shape, "RelativeVerticalPosition", 2);           // paragrafo
+                Com.Set(shape, "Top", 0f);
+            }
+            catch (Exception ex) { Log.Error("Immagine nel Word", ex); }   // resta in linea
+        }
+
+        private sealed class Head { public int Start, End; public string Label; }
+
+        private static readonly System.Text.RegularExpressions.Regex RxFileTitle =
+            new System.Text.RegularExpressions.Regex(@"^File [A-Za-z0-9_.\-]{1,20}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
         /// <summary>
-        /// Inserisce le annotazioni dove c'è il cursore nel Word attivo (un paragrafo per annotazione, l'immagine
-        /// sotto). Un solo Ctrl+Z in Word le toglie tutte. false = Word non aperto.
+        /// Titoli di file nel documento («File ARC»…): paragrafi brevi con quel testo (scritti dal plugin o a mano),
+        /// in ordine di posizione.
+        /// </summary>
+        private static List<Head> FileHeads(object doc)
+        {
+            var list = new List<Head>();
+            object paras = Com.Get(doc, "Paragraphs");
+            int n = Com.Int(Com.Get(paras, "Count"));
+            for (int i = 1; i <= n; i++)
+            {
+                object r = Com.Get(Com.Call(paras, "Item", i), "Range");
+                string t = (Com.Get(r, "Text") as string ?? "").Trim('\r', '\n', '\a', ' ', '\t');
+                if (t.Length == 0 || t.Length > 30 || !RxFileTitle.IsMatch(t)) continue;
+                list.Add(new Head { Start = Com.Int(Com.Get(r, "Start")), End = Com.Int(Com.Get(r, "End")), Label = t });
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// Inserisce le annotazioni dove c'è il cursore nel Word attivo. Per file come nei report: se nel documento non
+        /// c'è ancora il titolo del file («File ARC»), lo scrive prima. Un paragrafo per annotazione, l'immagine sotto
+        /// («sopra e sotto»). Un solo Ctrl+Z in Word le toglie tutte. false = Word non aperto.
         /// </summary>
         public static bool InsertAtCursor(IEnumerable<NoteEntry> entries)
         {
             object app = App();
             if (app == null || Com.Int(Com.Get(Com.Get(app, "Documents"), "Count")) == 0) return false;
+            object doc = Com.Get(app, "ActiveDocument");
             object sel = Com.Get(app, "Selection");
+            var have = new HashSet<string>(FileHeads(doc).Select(h => h.Label), StringComparer.OrdinalIgnoreCase);
             Undo(app, true);
             try
             {
-                foreach (NoteEntry e in entries)
+                foreach (var file in entries.GroupBy(e => e.File ?? "").OrderBy(g => ChecklistNotes.FileRank(g.Key)))
                 {
-                    Com.Call(sel, "TypeText", EntryText(e));
-                    Com.Call(sel, "TypeParagraph");
-                    if (e.Image.Length > 0 && File.Exists(e.Image))
+                    if (file.Key.Length > 0 && have.Add(file.Key))
                     {
-                        object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", e.Image, false, true);
-                        FitPicture(shape);
+                        Com.Call(sel, "TypeText", file.Key);
                         Com.Call(sel, "TypeParagraph");
+                    }
+                    foreach (NoteEntry e in file)
+                    {
+                        Com.Call(sel, "TypeText", EntryText(e));
+                        Com.Call(sel, "TypeParagraph");
+                        if (e.Image.Length > 0 && File.Exists(e.Image))
+                        {
+                            object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", e.Image, false, true);
+                            TopAndBottom(shape);
+                            Com.Call(sel, "TypeParagraph");
+                        }
                     }
                 }
             }
@@ -328,36 +376,6 @@ namespace ModelProof
         }
 
         // ------------------------------------------------------------------ in ordine, nel documento aperto
-
-        private sealed class Mark { public string Name; public int Start; }
-
-        private static bool IsMine(string name, string kind)
-        {
-            return name.StartsWith("_MP" + kind, StringComparison.Ordinal) || name.StartsWith("MP" + kind + "_", StringComparison.Ordinal);
-        }
-
-        /// <summary>Segnalibri del plugin (titoli di voce «v» e file «f»), ordinati per posizione (inizio del paragrafo).</summary>
-        private static List<Mark> Marks(object doc)
-        {
-            var list = new List<Mark>();
-            object bms = Com.Get(doc, "Bookmarks");
-            int n = Com.Int(Com.Get(bms, "Count"));
-            for (int i = 1; i <= n; i++)
-            {
-                object b = Com.Call(bms, "Item", i);
-                string name = (string)Com.Get(b, "Name");
-                if (!IsMine(name, "v") && !IsMine(name, "f")) continue;
-                object para = Com.Call(Com.Get(Com.Get(b, "Range"), "Paragraphs"), "Item", 1);
-                list.Add(new Mark { Name = name, Start = Com.Int(Com.Get(Com.Get(para, "Range"), "Start")) });
-            }
-            return list.OrderBy(m => m.Start).ToList();
-        }
-
-        private static Mark Find(List<Mark> marks, string hiddenName)
-        {
-            string alt = "MP" + hiddenName.Substring(3, 1) + "_" + hiddenName.Substring(4);
-            return marks.FirstOrDefault(m => m.Name == hiddenName || m.Name == alt);
-        }
 
         private static bool IsEmptyPara(object para)
         {
@@ -430,49 +448,43 @@ namespace ModelProof
             object lf = Com.Get(pr, "ListFormat");
             if (Com.Int(Com.Get(lf, "ListType")) != 0) Com.Call(lf, "RemoveNumbers");
             object shape = Com.Call(Com.Get(doc, "InlineShapes"), "AddPicture", file, false, true, at);
-            FitPicture(shape);
+            TopAndBottom(shape);
             return Com.Int(Com.Get(Com.Get(Com.Call(Com.Get(Com.Call(doc, "Range", pos, pos), "Paragraphs"), "Item", 1), "Range"), "End"));
         }
 
-        /// <summary>Fine della sezione che inizia a «start»: inizio del titolo successivo del plugin (dei tipi dati), altrimenti dopo l'ultimo contenuto.</summary>
-        private static int SectionEnd(object doc, List<Mark> marks, int start, int limit, params string[] kinds)
+        /// <summary>Fine della parte del file che inizia al titolo «h»: inizio del titolo di file successivo, altrimenti dopo l'ultimo contenuto.</summary>
+        private static int FileEnd(object doc, List<Head> heads, Head h)
         {
-            Mark next = marks.FirstOrDefault(m => m.Start > start && kinds.Any(k => IsMine(m.Name, k)));
-            if (next != null && next.Start < limit) return next.Start;
-            if (limit < int.MaxValue) return limit;
+            Head next = heads.FirstOrDefault(x => x.Start > h.Start);
+            if (next != null) return next.Start;
             bool pb, any;
             return AfterContent(doc, out pb, out any);
         }
 
         /// <summary>
-        /// Stesso ordine della scrittura nel file chiuso (DocxReport.Insert), ma nel documento aperto: la prima volta
-        /// dalla prima pagina libera, poi le annotazioni nuove in fondo alla loro voce e al loro file. Un solo Ctrl+Z.
-        /// Alla fine si salva il documento (come per l'Excel: annotazioni segnate come scritte = davvero nel file).
+        /// Come la scrittura nel file chiuso (DocxReport.Insert), ma nel documento aperto: per file («File ARC», sotto le
+        /// sue annotazioni), la prima volta dalla prima pagina libera, poi le annotazioni nuove in fondo alla parte del
+        /// loro file; un file nuovo al suo posto (ARC, MEP, URS, altri). Un solo Ctrl+Z. Alla fine si salva il documento
+        /// (come per l'Excel: annotazioni segnate come scritte = davvero nel file).
         /// </summary>
-        public static void InsertOrdered(object doc, IEnumerable<IGrouping<string, NoteEntry>> byVoce, Func<string, string> voceTitle, IList<string> voceOrder)
+        public static void InsertOrdered(object doc, List<IGrouping<string, NoteEntry>> byFile)
         {
             object app = Com.Get(doc, "Application");
-            object bms = Com.Get(doc, "Bookmarks");
-            object shown = Com.Get(bms, "ShowHidden");
-            Com.Set(bms, "ShowHidden", true);
             Undo(app, true);
             try
             {
-                foreach (var voce in byVoce)
+                foreach (var file in byFile)
                 {
-                    string vMark = "_MPv" + DocxReport.Hash(voce.Key);
-                    List<Mark> marks = Marks(doc);
-                    if (Find(marks, vMark) == null)
+                    List<Head> heads = FileHeads(doc);
+                    Head mine = file.Key.Length > 0 ? heads.FirstOrDefault(h => string.Equals(h.Label, file.Key, StringComparison.OrdinalIgnoreCase)) : null;
+                    int pos;
+                    if (mine != null) pos = FileEnd(doc, heads, mine);
+                    else
                     {
-                        int myPos = voceOrder.IndexOf(voce.Key);
-                        Mark before = marks.Where(m => IsMine(m.Name, "v")).FirstOrDefault(m =>
-                        {
-                            string key = voceOrder.FirstOrDefault(v => Find(new List<Mark> { m }, "_MPv" + DocxReport.Hash(v)) != null);
-                            return key != null && myPos >= 0 && voceOrder.IndexOf(key) > myPos;
-                        });
-                        int pos;
+                        int rank = ChecklistNotes.FileRank(file.Key);
+                        Head before = file.Key.Length == 0 ? null : heads.FirstOrDefault(h => ChecklistNotes.FileRank(h.Label) > rank);
                         if (before != null) pos = before.Start;
-                        else if (marks.Any(m => IsMine(m.Name, "v"))) pos = SectionEnd(doc, marks, marks.Last(m => IsMine(m.Name, "v")).Start, int.MaxValue, "v");
+                        else if (heads.Count > 0) pos = FileEnd(doc, heads, heads[heads.Count - 1]);
                         else
                         {
                             bool pb, any;
@@ -484,36 +496,16 @@ namespace ModelProof
                                 pos = AfterContent(doc, out pb, out any);
                             }
                         }
-                        Para(doc, pos, voceTitle(voce.Key), StyleHeading1, false, vMark);
+                        if (file.Key.Length > 0) pos = Para(doc, pos, file.Key, StyleNormal, false, null);
                     }
-
-                    foreach (var file in voce.GroupBy(e => e.File).OrderBy(g => g.Min(e => e.Order)))
+                    foreach (NoteEntry e in file)
                     {
-                        marks = Marks(doc);
-                        int vStart = Find(marks, vMark).Start;
-                        int vEnd = SectionEnd(doc, marks, vStart, int.MaxValue, "v");
-                        int pos;
-                        if (file.Key.Length == 0) pos = vEnd;
-                        else
-                        {
-                            string fMark = "_MPf" + DocxReport.Hash(voce.Key + "|" + file.Key);
-                            Mark f = Find(marks, fMark);
-                            if (f != null && f.Start > vStart && f.Start < vEnd) pos = SectionEnd(doc, marks, f.Start, vEnd, "v", "f");
-                            else pos = Para(doc, vEnd, file.Key, StyleHeading2, false, fMark);
-                        }
-                        foreach (NoteEntry e in file.OrderBy(x => x.Order))
-                        {
-                            pos = Para(doc, pos, EntryText(e), StyleListParagraph, true, null);
-                            if (e.Image.Length > 0 && File.Exists(e.Image)) pos = Picture(doc, pos, e.Image);
-                        }
+                        pos = Para(doc, pos, EntryText(e), StyleListParagraph, true, null);
+                        if (e.Image.Length > 0 && File.Exists(e.Image)) pos = Picture(doc, pos, e.Image);
                     }
                 }
             }
-            finally
-            {
-                Undo(app, false);
-                try { Com.Set(bms, "ShowHidden", shown); } catch { }
-            }
+            finally { Undo(app, false); }
             Com.Call(doc, "Save");
         }
     }

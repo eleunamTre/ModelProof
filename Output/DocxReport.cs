@@ -22,26 +22,22 @@ namespace ModelProof
 
         private static string X(string s) { return SecurityElement.Escape(s ?? "") ?? ""; }
 
-        public static void Write(string path, IEnumerable<IGrouping<string, NoteEntry>> byVoce, Func<string, string> voceTitle)
+        public static void Write(string path, List<IGrouping<string, NoteEntry>> byFile)
         {
             var body = new StringBuilder();
             var images = new List<string>();
-            int docPr = 1;
-            foreach (var voce in byVoce)
+            int docPr = 1, bm = 1;
+            // per file come nei report dell'utente: «File ARC», sotto le sue annotazioni in ordine di checklist
+            foreach (var file in byFile)
             {
-                body.Append(Para(voceTitle(voce.Key), "Heading1"));
-                foreach (var file in voce.GroupBy(e => e.File).OrderBy(g => g.Min(e => e.Order)))
+                if (file.Key.Length > 0) body.Append(MarkedPara(file.Key, null, "_MPf" + Hash(file.Key), bm++));
+                foreach (NoteEntry e in file)
                 {
-                    if (file.Key.Length > 0) body.Append(Para(file.Key, "Heading2"));
-                    foreach (NoteEntry e in file.OrderBy(x => x.Order))
+                    body.Append(Bullet(EntryText(e)));
+                    if (e.Image.Length > 0 && File.Exists(e.Image))
                     {
-                        string text = e.Theme.Length > 0 ? e.Theme + " (" + e.Text.TrimEnd(';', ' ') + ")" : e.Text;
-                        body.Append(Bullet(text));
-                        if (e.Image.Length > 0 && File.Exists(e.Image))
-                        {
-                            images.Add(e.Image);
-                            body.Append(Picture(e.Image, "rIdImg" + images.Count, docPr++));
-                        }
+                        images.Add(e.Image);
+                        body.Append(Picture(e.Image, "rIdImg" + images.Count, docPr++));
                     }
                 }
             }
@@ -116,7 +112,7 @@ namespace ModelProof
         private static string MarkedPara(string text, string style, string bookmark, int bmId)
         {
             string id = bmId.ToString(CultureInfo.InvariantCulture);
-            return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr><w:bookmarkStart w:id=\"" + id + "\" w:name=\"" + bookmark + "\"/>" +
+            return "<w:p>" + (style != null ? "<w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr>" : "") + "<w:bookmarkStart w:id=\"" + id + "\" w:name=\"" + bookmark + "\"/>" +
                 Run(text) + "<w:bookmarkEnd w:id=\"" + id + "\"/></w:p>";
         }
 
@@ -135,14 +131,20 @@ namespace ModelProof
             }
             catch { }
             string name = "Immagine " + id.ToString(CultureInfo.InvariantCulture);
-            return "<w:p><w:pPr><w:keepLines/><w:spacing w:after=\"120\"/></w:pPr><w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
-                "<wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/><wp:docPr id=\"" + id + "\" name=\"" + name + "\"/>" +
+            // disposizione «sopra e sotto» (come nei report dell'utente): immagine ancorata al suo paragrafo, a sinistra
+            return "<w:p><w:pPr><w:keepLines/><w:spacing w:after=\"120\"/></w:pPr><w:r><w:drawing>" +
+                "<wp:anchor distT=\"0\" distB=\"114300\" distL=\"114300\" distR=\"114300\" simplePos=\"0\" relativeHeight=\"" + (251659264 + id) +
+                "\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
+                "<wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH>" +
+                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
+                "<wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/>" +
+                "<wp:docPr id=\"" + id + "\" name=\"" + name + "\"/>" +
                 "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>" +
                 "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic>" +
                 "<pic:nvPicPr><pic:cNvPr id=\"" + id + "\" name=\"" + name + "\"/><pic:cNvPicPr/></pic:nvPicPr>" +
                 "<pic:blipFill><a:blip r:embed=\"" + rid + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
                 "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + cx + "\" cy=\"" + cy + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>" +
-                "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
+                "</pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>";
         }
 
         // ================================================================== scrittura in un Word dell'utente
@@ -159,13 +161,15 @@ namespace ModelProof
             "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
 
         /// <summary>
-        /// Aggiunge le annotazioni a un Word scelto dall'utente, senza toccare il resto del documento. La prima volta si
-        /// parte dalla prima pagina libera (dopo l'ultimo contenuto: testo, immagini, tabelle; se dopo c'è già un'interruzione
-        /// di pagina si usa quella pagina, altrimenti se ne aggiunge una). Ogni voce e ogni file hanno un titolo con un
-        /// segnalibro nascosto: le volte successive le nuove annotazioni vanno in fondo alla loro voce/file, le voci nuove
-        /// al loro posto nell'ordine della checklist. Si scrive su una copia, poi la copia sostituisce il file.
+        /// Aggiunge le annotazioni a un Word scelto dall'utente, senza toccare il resto del documento, organizzate per file
+        /// come nei report dell'utente: «File ARC» una volta, sotto le sue annotazioni (in ordine di checklist), poi «File
+        /// MEP»… La prima volta si parte dalla prima pagina libera (dopo l'ultimo contenuto; se dopo c'è già
+        /// un'interruzione di pagina si usa quella pagina, altrimenti se ne aggiunge una). Le annotazioni nuove vanno in
+        /// fondo alla parte del loro file; un file nuovo al suo posto (ARC, MEP, URS, altri). Il titolo del file si
+        /// riconosce dal segnalibro nascosto del plugin o dal testo («File ARC» scritto a mano). Si scrive su una copia,
+        /// poi la copia sostituisce il file.
         /// </summary>
-        public static void Insert(string path, IEnumerable<IGrouping<string, NoteEntry>> byVoce, Func<string, string> voceTitle, IList<string> voceOrder)
+        public static void Insert(string path, List<IGrouping<string, NoteEntry>> byFile)
         {
             string tmp = path + ".tmp";
             if (File.Exists(tmp)) File.Delete(tmp);
@@ -185,67 +189,48 @@ namespace ModelProof
                     string h1 = StyleId(styles, "heading 1", "Heading1"), h2 = StyleId(styles, "heading 2", "Heading2"),
                            lp = StyleId(styles, "List Paragraph", "ListParagraph");
                     int numId = AddBulletNumbering(zip, rels, types);
-
                     var ids = new Counters(doc);
-                    string voceOf(XElement e) { return BookmarkName(e, "_MPv"); }
 
-                    foreach (var voce in byVoce)
+                    foreach (var file in byFile)
                     {
-                        string vMark = "_MPv" + Hash(voce.Key);
                         List<XElement> items = body.Elements().Where(e => e.Name != W + "sectPr").ToList();
-                        int vAt = items.FindIndex(e => BookmarkName(e, "_MPv") == vMark);
-                        if (vAt < 0)
+                        var paras = new List<XElement>();
+                        foreach (NoteEntry e in file)
                         {
-                            // voce nuova: prima della prima voce che nella checklist viene dopo, altrimenti in fondo al blocco
-                            int myPos = voceOrder.IndexOf(voce.Key);
-                            XElement before = null;
-                            foreach (XElement e in items)
-                            {
-                                string other = voceOf(e);
-                                if (other == null) continue;
-                                string key = voceOrder.FirstOrDefault(v => "_MPv" + Hash(v) == other);
-                                if (key != null && myPos >= 0 && voceOrder.IndexOf(key) > myPos) { before = e; break; }
-                            }
-                            XElement heading = Parse(MarkedPara(voceTitle(voce.Key), h1, vMark, ids.Bookmark++)).Single();
-                            if (before != null) before.AddBeforeSelf(heading);
-                            else
-                            {
-                                XElement last = items.LastOrDefault(e => voceOf(e) != null);
-                                if (last != null) SectionEnd(items, items.IndexOf(last), h1, null).AddAfterSelf(heading);
-                                else StartPoint(body, items, heading);
-                            }
-                            items = body.Elements().Where(e => e.Name != W + "sectPr").ToList();
-                            vAt = items.IndexOf(heading);
+                            var xml = new StringBuilder(Bullet(EntryText(e), lp, numId));
+                            if (e.Image.Length > 0 && File.Exists(e.Image))
+                                xml.Append(Picture(e.Image, AddImage(zip, rels, types, e.Image), ids.DocPr++));
+                            paras.AddRange(Parse(xml.ToString()));
                         }
+                        if (paras.Count == 0) continue;
 
-                        foreach (var file in voce.GroupBy(e => e.File).OrderBy(g => g.Min(e => e.Order)))
+                        int fAt = file.Key.Length == 0 ? -1 : items.FindIndex(e => FileHeading(e) == file.Key);
+                        XElement anchor;
+                        if (fAt >= 0) anchor = SectionEnd(items, fAt, h1);
+                        else
                         {
-                            items = body.Elements().Where(e => e.Name != W + "sectPr").ToList();
-                            vAt = items.FindIndex(e => BookmarkName(e, "_MPv") == vMark);
-                            XElement vEnd = SectionEnd(items, vAt, h1, null);
-                            XElement anchor;
-                            if (file.Key.Length == 0) anchor = vEnd;
-                            else
+                            XElement first;
+                            if (file.Key.Length > 0)
                             {
-                                string fMark = "_MPf" + Hash(voce.Key + "|" + file.Key);
-                                int fAt = items.FindIndex(vAt, e => BookmarkName(e, "_MPf") == fMark);
-                                if (fAt >= 0 && fAt <= items.IndexOf(vEnd)) anchor = SectionEnd(items, fAt, h1, h2);
-                                else
-                                {
-                                    XElement fh = Parse(MarkedPara(file.Key, h2, fMark, ids.Bookmark++)).Single();
-                                    vEnd.AddAfterSelf(fh);
-                                    anchor = fh;
-                                }
+                                first = Parse(MarkedPara(file.Key, null, "_MPf" + Hash(file.Key), ids.Bookmark++)).Single();
+                                paras.Insert(0, first);
                             }
-                            foreach (NoteEntry e in file.OrderBy(x => x.Order))
+                            else first = paras[0];
+                            // posizione: prima del primo file che viene dopo (ARC, MEP, URS, altri), altrimenti dopo l'ultimo
+                            int rank = ChecklistNotes.FileRank(file.Key);
+                            XElement before = file.Key.Length == 0 ? null : items.FirstOrDefault(e =>
                             {
-                                string text = e.Theme.Length > 0 ? e.Theme + " (" + e.Text.TrimEnd(';', ' ') + ")" : e.Text;
-                                var xml = new StringBuilder(Bullet(text, lp, numId));
-                                if (e.Image.Length > 0 && File.Exists(e.Image))
-                                    xml.Append(Picture(e.Image, AddImage(zip, rels, types, e.Image), ids.DocPr++));
-                                foreach (XElement p in Parse(xml.ToString())) { anchor.AddAfterSelf(p); anchor = p; }
-                            }
+                                string other = FileHeading(e);
+                                return other != null && ChecklistNotes.FileRank(other) > rank;
+                            });
+                            int last = items.FindLastIndex(e => FileHeading(e) != null);
+                            if (before != null) before.AddBeforeSelf(first);
+                            else if (last >= 0) SectionEnd(items, last, h1).AddAfterSelf(first);
+                            else StartPoint(body, items, first);
+                            paras.RemoveAt(0);
+                            anchor = first;
                         }
+                        foreach (XElement p in paras) { anchor.AddAfterSelf(p); anchor = p; }
                     }
 
                     if (styles != null) { AddMissingStyles(styles, h1, h2, lp); Save(zip, "word/styles.xml", styles); }
@@ -256,6 +241,24 @@ namespace ModelProof
                 File.Copy(tmp, path, true);
             }
             finally { try { File.Delete(tmp); } catch { } }
+        }
+
+        internal static string EntryText(NoteEntry e)
+        {
+            return e.Theme.Length > 0 ? e.Theme + " (" + e.Text.TrimEnd(';', ' ') + ")" : e.Text;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxFileTitle =
+            new System.Text.RegularExpressions.Regex(@"^File [A-Za-z0-9_.\-]{1,20}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>Titolo di file del paragrafo («File ARC»): dal segnalibro del plugin o dal testo; altrimenti null.</summary>
+        private static string FileHeading(XElement e)
+        {
+            if (e.Name != W + "p") return null;
+            string text = string.Concat(e.Descendants(W + "t").Select(t => (string)t)).Trim();
+            if (text.Length == 0 || text.Length > 30) return null;
+            if (BookmarkName(e, "_MPf") != null || RxFileTitle.IsMatch(text)) return text;
+            return null;
         }
 
         /// <summary>Contatori per ID univoci nel documento (segnalibri, immagini).</summary>
@@ -302,18 +305,16 @@ namespace ModelProof
         }
 
         /// <summary>
-        /// Ultimo elemento della sezione che parte all'indice «at»: prima del titolo successivo (segnalibro di una voce o
-        /// di un file, oppure stile titolo 1, o titolo 2 se «h2» è dato), altrimenti l'ultimo elemento non vuoto.
+        /// Ultimo elemento con contenuto della parte di un file che inizia all'indice «at»: si ferma al titolo di file
+        /// successivo o a un titolo 1 dell'utente.
         /// </summary>
-        private static XElement SectionEnd(List<XElement> items, int at, string h1, string h2)
+        private static XElement SectionEnd(List<XElement> items, int at, string h1)
         {
             int last = at;
             for (int i = at + 1; i < items.Count; i++)
             {
                 XElement e = items[i];
-                string st = StyleOf(e);
-                if (BookmarkName(e, "_MPv") != null || st == h1) break;
-                if (h2 != null && (BookmarkName(e, "_MPf") != null || st == h2)) break;
+                if (FileHeading(e) != null || StyleOf(e) == h1) break;
                 if (HasContent(e)) last = i;
             }
             return items[last];
