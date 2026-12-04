@@ -244,7 +244,22 @@ namespace ModelProof
     {
         private const int StyleNormal = -1, StyleHeading1 = -2, StyleHeading2 = -3, StyleListParagraph = -180, PageBreak = 7;
         private const float MaxWidthPt = 467f;    // circa 16,5 cm
-        private const float MaxHeightPt = 482f;   // circa 17 cm: annotazione e immagine stanno nella stessa pagina
+        private static float MaxHeightPt = 314f;  // due annotazioni per pagina (A4, margini 2 cm); si ricalcola dal documento
+
+        /// <summary>Altezza massima delle immagini: metà della pagina utile del documento, meno lo spazio per il testo.</summary>
+        private static void SetHalfPage(object doc)
+        {
+            try
+            {
+                object ps = Com.Get(doc, "PageSetup");
+                float h = Convert.ToSingle(Com.Get(ps, "PageHeight"), CultureInfo.InvariantCulture);
+                float top = Math.Abs(Convert.ToSingle(Com.Get(ps, "TopMargin"), CultureInfo.InvariantCulture));
+                float bottom = Math.Abs(Convert.ToSingle(Com.Get(ps, "BottomMargin"), CultureInfo.InvariantCulture));
+                float usable = h - top - bottom;
+                if (usable > 150) MaxHeightPt = Math.Max(120f, usable / 2 - 50f);
+            }
+            catch { }
+        }
 
         public static object App() { return Com.Active("Word.Application"); }
 
@@ -382,6 +397,7 @@ namespace ModelProof
             if (app == null || Com.Int(Com.Get(Com.Get(app, "Documents"), "Count")) == 0) return false;
             object doc = Com.Get(app, "ActiveDocument");
             object sel = Com.Get(app, "Selection");
+            SetHalfPage(doc);   // due annotazioni per pagina
             var have = new HashSet<string>(FileHeads(doc).Select(h => h.Label), StringComparer.OrdinalIgnoreCase);
             Undo(app, true);
             try
@@ -511,6 +527,7 @@ namespace ModelProof
         public static void InsertOrdered(object doc, List<IGrouping<string, NoteEntry>> byFile)
         {
             object app = Com.Get(doc, "Application");
+            SetHalfPage(doc);   // due annotazioni per pagina
             Undo(app, true);
             try
             {

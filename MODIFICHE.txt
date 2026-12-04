@@ -776,3 +776,7 @@ ModelProof – registro delle modifiche
 128. Word aperto, inserimento in ordine: il paragrafo di un'immagine «sopra e sotto» risultava vuoto e l'annotazione
    nuova finiva tra l'annotazione precedente e la sua immagine (Word «scombinato» a ogni inserimento): ora conta come
    contenuto.
+
+129. Word: immagini più piccole, due annotazioni (testo + immagine) per pagina: altezza massima = metà della pagina utile
+   del documento (altezza meno margini) meno lo spazio per la riga di testo; calcolata dal Word scelto (aperto o
+   chiuso), per il report nuovo A4 con margini di 2 cm (circa 11 cm).
