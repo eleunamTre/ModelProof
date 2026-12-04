@@ -42,6 +42,7 @@ namespace ModelProof
         private readonly RichTextBox _sheet;
         private readonly CheckBox _onlyFilled, _replace;
         private readonly Button _pane;
+        private readonly Label _source;
         private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
         private readonly List<KeyValuePair<int, string>> _blocks = new List<KeyValuePair<int, string>>();   // inizio testo → voce
         private const int LeftWidth = 620, RightWidth = 560;
@@ -113,7 +114,7 @@ namespace ModelProof
             root.Controls.Add(r2);
 
             // selezione
-            var r3 = Grid(4, 0);
+            var r3 = Grid(5, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(470, 0), Margin = new Padding(0, 6, 6, 0) };
             var addSel = new Button { Text = L.T("Aggiungi selezione"), AutoSize = true };
             addSel.Click += (s, e) => AddSelection();
@@ -123,7 +124,10 @@ namespace ModelProof
             _toWord.CheckedChanged += (s, e) => { Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
             _wordFile = new Button { Text = L.T("Word…"), AutoSize = true, Margin = new Padding(4, 2, 0, 0) };
             _wordFile.Click += (s, e) => ChooseWord();
-            r3.Controls.Add(_selection); r3.Controls.Add(addSel); r3.Controls.Add(_toWord); r3.Controls.Add(_wordFile);
+            var atCursor = new Button { Text = L.T("Al cursore"), AutoSize = true, Margin = new Padding(4, 2, 0, 0) };
+            new ToolTip().SetToolTip(atCursor, L.T("Inserisce le annotazioni selezionate nell'elenco dove hai il cursore nel Word aperto (con l'immagine, se c'è). Ctrl+Z in Word le toglie."));
+            atCursor.Click += (s, e) => InsertAtCursor();
+            r3.Controls.Add(_selection); r3.Controls.Add(addSel); r3.Controls.Add(_toWord); r3.Controls.Add(_wordFile); r3.Controls.Add(atCursor);
             root.Controls.Add(r3);
 
             // testo libero
@@ -156,6 +160,7 @@ namespace ModelProof
             menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => x.File = _file.Text.Trim()));
             menu.Items.Add(L.T("Invia al Word (senza nuova immagine)"), null, (s, e) => ForSelected(x => x.ToWord = true));
             menu.Items.Add(L.T("Togli dal Word"), null, (s, e) => ForSelected(x => x.ToWord = false));
+            menu.Items.Add(L.T("Inserisci nel Word al cursore"), null, (s, e) => InsertAtCursor());
             menu.Items.Add(L.T("Nuova immagine della vista"), null, (s, e) =>
             {
                 var sel = SelectedEntries();
@@ -206,7 +211,8 @@ namespace ModelProof
                 _notes.Save();
                 RenderSheet();
             };
-            bar.Controls.Add(reload); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace);
+            _source = new Label { AutoSize = true, Margin = new Padding(8, 8, 0, 0), ForeColor = Color.DimGray };
+            bar.Controls.Add(reload); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = SystemColors.Window, DetectUrls = false, WordWrap = true, HideSelection = true };
             _sheet.MouseUp += (s, e) => { if (e.Button == MouseButtons.Left && _sheet.SelectionLength == 0) PickVoceAt(_sheet.GetCharIndexFromPosition(e.Location)); };
@@ -488,7 +494,7 @@ namespace ModelProof
             if (_notes != null && voce != null)
                 foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce).OrderBy(x => x.Order))
                 {
-                    string word = !e.ToWord ? "" : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
+                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
                     var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, e.Note > 0 ? e.Note.ToString(CultureInfo.InvariantCulture) : "", e.Written ? L.T("sì") : "", word }) { Tag = e };
                     _list.Items.Add(it);
                 }
@@ -664,7 +670,7 @@ namespace ModelProof
         private void ReloadSheet()
         {
             if (_notes == null) return;
-            try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); _status.Text = L.T("Checklist ricaricata dal file (le modifiche non salvate in Excel non si vedono)."); }
+            try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); _status.Text = L.T("Checklist ricaricata."); }
             catch (Exception ex) { Log.Error("Checklist", ex); _status.Text = L.F("Non riesco a leggere la checklist: {0}", ex.Message); }
             RenderSheet();
         }
@@ -719,7 +725,10 @@ namespace ModelProof
             {
                 _sheet.Clear();
                 _blocks.Clear();
-                if (_xlsx == null || _notes == null) { Put(L.T("Scegli il file Excel della checklist."), _small, label); return; }
+                if (_xlsx == null || _notes == null) { Put(L.T("Scegli il file Excel della checklist."), _small, label); _source.Text = ""; return; }
+                bool live;
+                try { live = ExcelLive.FillLive(_xlsx); } catch (Exception) { _xlsx.Live = null; live = false; }
+                _source.Text = live ? L.T("dall'Excel aperto") : L.T("dal file salvato");
                 string cur = CurrentVoce;
                 int curStart = -1, curEnd = -1;
                 foreach (ChecklistItem item in _xlsx.Items)
@@ -787,6 +796,27 @@ namespace ModelProof
 
         // ------------------------------------------------------------------ Word dell'utente
 
+        /// <summary>Annotazioni selezionate nell'elenco → Word aperto, dove c'è il cursore.</summary>
+        private void InsertAtCursor()
+        {
+            var sel = SelectedEntries();
+            if (sel.Count == 0) { _status.Text = L.T("Seleziona nell'elenco le annotazioni da inserire."); return; }
+            try
+            {
+                if (!WordLive.InsertAtCursor(sel)) { _status.Text = L.T("Word non è aperto (o non ha documenti aperti)."); return; }
+                foreach (NoteEntry e in sel) { e.ToWord = true; e.InWord = true; }   // la scrittura in ordine non le ripete
+                _notes.Save();
+                FillList();
+                _status.Text = L.F("{0} annotazioni inserite nel Word al cursore (Ctrl+Z in Word per toglierle).", sel.Count);
+            }
+            catch (Exception ex)
+            {
+                if (Com.IsBusy(ex) || ex is OfficeBusyException) { _status.Text = L.T("Word è occupato (una finestra aperta in Word?): chiudila e riprova."); return; }
+                Log.Error("Word al cursore", ex);
+                _status.Text = L.F("Word: {0}", ex.InnerException != null ? ex.InnerException.Message : ex.Message);
+            }
+        }
+
         /// <summary>Sceglie il Word in cui aggiungere le annotazioni (dalla prima pagina libera); annulla = report creato dal plugin.</summary>
         private void ChooseWord()
         {
@@ -820,21 +850,30 @@ namespace ModelProof
             try
             {
                 ChecklistXlsx x = ChecklistXlsx.Read(_notes.ChecklistPath);
+                // aperto in Excel: si legge e si scrive lì (l'utente salva); altrimenti nel file
+                bool live = ExcelLive.FillLive(x);
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);
-                string backup = x.Save();
+                string backup;
+                if (live) { backup = x.Backup(); ExcelLive.Apply(x); }
+                else backup = x.Save();
                 try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); } catch (Exception ex) { Log.Error("Checklist", ex); }
-                string word = null;
+                string word = null, wordError = null;
                 try { word = _notes.WriteWord(_items); }
-                catch (FileNotFoundException ex) { Log.Error("Report Word", ex); _status.Text = ex.Message; }
-                catch (IOException ex) { Log.Error("Report Word", ex); _status.Text = L.T("Il Word è aperto: chiudilo e riprova."); }
-                catch (Exception ex) when (ex is InvalidDataException || ex is System.Xml.XmlException) { Log.Error("Report Word", ex); _status.Text = L.T("Il Word scelto non si riesce a leggere: è un .docx valido?"); }
+                catch (OfficeBusyException ex) { wordError = ex.Message; }
+                catch (FileNotFoundException ex) { Log.Error("Report Word", ex); wordError = ex.Message; }
+                catch (IOException ex) { Log.Error("Report Word", ex); wordError = L.T("Il Word è aperto: chiudilo e riprova."); }
+                catch (Exception ex) when (ex is InvalidDataException || ex is System.Xml.XmlException) { Log.Error("Report Word", ex); wordError = L.T("Il Word scelto non si riesce a leggere: è un .docx valido?"); }
+                catch (Exception ex) { Log.Error("Report Word", ex); wordError = L.F("Word: {0}", ex.Message); }
                 _notes.Save();
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
-                _status.Text = L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup)) +
-                    (word != null ? " " + L.F("Report Word: {0}", Path.GetFileName(word)) : "") + (problems.Length > 0 ? " " + problems.Trim() : "");
+                _status.Text = (live ? L.F("Scritte {0} voci nell'Excel aperto: salvalo in Excel. Copia del file com'era in {1}.", voci, Path.GetDirectoryName(backup))
+                                     : L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup))) +
+                    (word != null ? " " + (_notes.WordWasOpen ? L.F("Word aperto aggiornato ({0}): salvalo in Word.", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
+                    (wordError != null ? " " + wordError : "") + (problems.Length > 0 ? " " + problems.Trim() : "");
                 FillList();
             }
+            catch (OfficeBusyException ex) { _status.Text = ex.Message; }
             catch (IOException ex)
             {
                 Log.Error("Checklist", ex);

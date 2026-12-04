@@ -276,7 +276,7 @@ namespace ModelProof
             return max;
         }
 
-        private static string Hash(string s)
+        internal static string Hash(string s)
         {
             uint h = 2166136261;
             foreach (char c in s ?? "") { h ^= c; h *= 16777619; }
@@ -288,6 +288,8 @@ namespace ModelProof
             foreach (XElement b in e.Descendants(W + "bookmarkStart"))
             {
                 string n = (string)b.Attribute(W + "name") ?? "";
+                // «MPv_…»: segnalibro creato nel Word aperto quando Word non accetta i nomi nascosti («_MPv…»)
+                if (n.Length > 4 && n.StartsWith("MP", StringComparison.Ordinal) && n[3] == '_') n = "_MP" + n[2] + n.Substring(4);
                 if (n.StartsWith(prefix, StringComparison.Ordinal)) return n;
             }
             return null;
