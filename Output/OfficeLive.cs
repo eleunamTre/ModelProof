@@ -153,6 +153,13 @@ namespace ModelProof
             try { Com.Get(o, name); return true; } catch { return false; }
         }
 
+        /// <summary>Numero della nota: in apice e rosso (Color di Excel è BGR: 255 = rosso).</summary>
+        private static void NoteNumber(object font)
+        {
+            Com.Set(font, "Superscript", true);
+            Com.Set(font, "Color", 255);
+        }
+
         private static object Sheet(object wb, string name)
         {
             return Com.Get(Com.Get(wb, "Worksheets"), "Item", name);
@@ -219,12 +226,12 @@ namespace ModelProof
                 Com.Set(cell, "Value2", text);
                 if (text.Length == 0) continue;
                 Com.Set(Com.Get(cell, "Font"), "Superscript", false);
-                foreach (int i in keepSup) Com.Set(Com.Get(Com.Get(cell, "Characters", i, 1), "Font"), "Superscript", true);
+                foreach (int i in keepSup) NoteNumber(Com.Get(Com.Get(cell, "Characters", i, 1), "Font"));
                 int pos = 1;
                 foreach (TextRun r in ch.Runs)
                 {
                     if (r.Superscript && r.Text.Length > 0 && pos > common)
-                        Com.Set(Com.Get(Com.Get(cell, "Characters", pos, r.Text.Length), "Font"), "Superscript", true);
+                        NoteNumber(Com.Get(Com.Get(cell, "Characters", pos, r.Text.Length), "Font"));
                     pos += r.Text.Length;
                 }
             }

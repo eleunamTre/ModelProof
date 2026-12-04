@@ -734,3 +734,6 @@ ModelProof – registro delle modifiche
 
 117. Excel e Word aperti: le chiamate passavano la lingua neutra e Excel rispondeva 0x80028018 («formato vecchio o
    libreria di tipo non valida»); ora passano en-US, come Excel richiede.
+
+118. Checklist: i numeri delle note scritti dal plugin (nei commenti e all'inizio delle note) sono in apice e rossi,
+   sia nel file chiuso sia nell'Excel aperto.
