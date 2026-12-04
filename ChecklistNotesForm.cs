@@ -43,6 +43,8 @@ namespace ModelProof
         private readonly CheckBox _onlyFilled, _replace;
         private readonly Button _pane;
         private readonly Label _source, _pending;
+        private readonly Button _addText;
+        private List<NoteEntry> _select;   // annotazioni da selezionare nell'elenco al prossimo riempimento
         private readonly List<CheckBox> _esitoButtons = new List<CheckBox>();
         private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
         private readonly List<KeyValuePair<int, string>> _blocks = new List<KeyValuePair<int, string>>();   // inizio testo → voce
@@ -136,7 +138,7 @@ namespace ModelProof
             _free = new TextBox { Multiline = true, Height = 44, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 0, 2) };
             ann.Controls.Add(_free);
             var r5 = Flow();
-            var addText = new Button { Text = L.T("Aggiungi testo"), AutoSize = true };
+            var addText = _addText = new Button { Text = L.T("Aggiungi testo"), AutoSize = true };
             addText.Click += (s, e) => AddText();
             var insertSel = new Button { Text = L.T("Inserisci selezione nel testo"), AutoSize = true };
             insertSel.Click += (s, e) => InsertSelection();
@@ -168,6 +170,7 @@ namespace ModelProof
             _list.Columns.Add(L.T("Scritta"), 50);
             _list.Columns.Add(L.T("Word"), 70);
             _list.DoubleClick += (s, e) => EditText();
+            _list.SelectedIndexChanged += (s, e) => UpdateAddTextButton();
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Modifica testo"), null, (s, e) => EditText());
             menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
@@ -521,6 +524,7 @@ namespace ModelProof
             _notes.Save();
             if (extra.Length > 0) _free.Clear();
             _status.Text = L.F("Aggiunte {0} annotazioni alla voce {1}.", added, voce);
+            _select = created;   // restano selezionate: «Aggiungi testo» ci aggiunge il commento
             VoceChanged();
             UpdateSelectionLabel();
             ToWord(created);
@@ -571,11 +575,30 @@ namespace ModelProof
             _free.Focus();
         }
 
+        /// <summary>Con una sola annotazione selezionata il testo va in coda a quella (commento agli ID).</summary>
+        private void UpdateAddTextButton()
+        {
+            _addText.Text = _list.SelectedItems.Count == 1 ? L.T("Aggiungi testo all'annotazione") : L.T("Aggiungi testo");
+        }
+
         private void AddText()
         {
             if (!Ready()) return;
             string t = _free.Text.Trim();
             if (t.Length == 0) return;
+            if (_list.SelectedItems.Count == 1)
+            {
+                // commento all'annotazione selezionata: «muri ID: …» + «non allineati» → «muri ID: … non allineati»
+                var target = (NoteEntry)_list.SelectedItems[0].Tag;
+                target.Text = target.Text.Trim().TrimEnd(';', ' ') + " " + t.Replace("\r\n", " ").Replace("\n", " ");
+                target.Written = false;
+                _notes.Save();
+                _free.Clear();
+                _select = new List<NoteEntry> { target };
+                VoceChanged();
+                _status.Text = L.T("Testo aggiunto all'annotazione selezionata.");
+                return;
+            }
             NoteEntry added = _notes.Add(CurrentVoce, _file.Text.Trim(), _theme.Text.Trim(), t.Replace("\r\n", " ").Replace("\n", " "), (int)_note.Value);
             _notes.Save();
             _free.Clear();
@@ -624,8 +647,11 @@ namespace ModelProof
                     string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
                     var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, e.Note > 0 ? e.Note.ToString(CultureInfo.InvariantCulture) : "", e.Written ? L.T("sì") : "", word }) { Tag = e };
                     _list.Items.Add(it);
+                    if (_select != null && _select.Contains(e)) { it.Selected = true; it.EnsureVisible(); }
                 }
             _list.EndUpdate();
+            _select = null;
+            UpdateAddTextButton();
             int pending = _notes != null ? _notes.Entries.Count(e => !e.Written) : 0;
             _pending.Text = pending == 0 ? "" : pending == 1 ? L.T("1 annotazione da scrivere") : L.F("{0} annotazioni da scrivere", pending);
             UpdatePreview();
