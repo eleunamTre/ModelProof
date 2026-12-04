@@ -314,13 +314,21 @@ namespace ModelProof
             catch { }
         }
 
-        /// <summary>
-        /// Immagine in linea, da sola nel suo paragrafo: a vista come «sopra e sotto», ma si sposta con il testo e non
-        /// si sovrappone ad altro (le immagini mobili ancorate si accavallavano aggiungendo annotazioni).
-        /// </summary>
+        /// <summary>Immagine «sopra e sotto» (come nei report dell'utente), ancorata al suo paragrafo, a sinistra.</summary>
         private static void TopAndBottom(object inlineShape)
         {
             FitPicture(inlineShape);
+            try
+            {
+                object shape = Com.Call(inlineShape, "ConvertToShape");
+                Com.Set(Com.Get(shape, "WrapFormat"), "Type", 4);         // wdWrapTopBottom
+                try { Com.Set(Com.Get(shape, "WrapFormat"), "AllowOverlap", 0); } catch { }   // non sopra altre immagini
+                Com.Set(shape, "RelativeHorizontalPosition", 2);         // colonna
+                Com.Set(shape, "Left", 0f);
+                Com.Set(shape, "RelativeVerticalPosition", 2);           // paragrafo
+                Com.Set(shape, "Top", 0f);
+            }
+            catch (Exception ex) { Log.Error("Immagine nel Word", ex); }   // resta in linea
         }
 
         /// <summary>
