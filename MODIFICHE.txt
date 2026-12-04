@@ -764,3 +764,7 @@ ModelProof – registro delle modifiche
 
 125. Word «Al cursore»: formato impostato dal plugin invece di quello del punto del cursore: titolo del file senza punto,
    annotazioni con l'elenco puntato (anche la prima dopo «File ARC»), paragrafo dell'immagine senza punto.
+
+126. Annotazioni: controllo ortografico di Windows (italiano) nel campo del testo libero: parole sbagliate sottolineate
+   in rosso, suggerimenti col tasto destro (casella di testo WPF; se non si può creare resta quella normale). Progetto:
+   per Revit 2024 riferimenti a PresentationFramework e WindowsFormsIntegration.
