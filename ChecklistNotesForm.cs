@@ -375,7 +375,7 @@ namespace ModelProof
                 if (h > 0 && Math.Abs(h - f.Height) > 1) f.Height = h;
             };
             f.SizeChanged += fit;
-            f.ControlAdded += fit;
+            f.ControlAdded += (s, e) => fit(s, e);
             f.Layout += (s, e) => fit(s, e);
             return f;
         }
