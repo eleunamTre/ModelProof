@@ -105,7 +105,32 @@ namespace ModelProof
             root.Controls.Add(head);
 
             // voce ed esito
-            _voce = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, DropDownWidth = 560 };
+            _voce = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, DropDownWidth = 560, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 18 };
+            // voci con annotazioni: ● da scrivere (blu), ○ già scritte; disegnate a ogni ridisegno, quindi sempre aggiornate
+            _voce.DrawItem += (s, e) =>
+            {
+                e.DrawBackground();
+                if (e.Index < 0) return;
+                var it = _voce.Items[e.Index] as ChecklistItem;
+                string text = it != null ? it.ToString() : Convert.ToString(_voce.Items[e.Index]);
+                string mark = "";
+                if (it != null && _notes != null)
+                {
+                    var mine = _notes.Entries.Where(x => x.Voce == it.Id).ToList();
+                    if (mine.Count > 0) mark = mine.Any(x => !x.Written) ? "● " : "○ ";
+                }
+                bool sel = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
+                Color fore = sel ? SystemColors.HighlightText : UiTheme.Ink;
+                var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
+                Rectangle r = e.Bounds;
+                if (mark.Length > 0)
+                {
+                    TextRenderer.DrawText(e.Graphics, mark, e.Font, r, sel ? fore : UiTheme.Accent, flags);
+                    int w = TextRenderer.MeasureText(e.Graphics, mark, e.Font, r.Size, TextFormatFlags.NoPadding).Width;
+                    r = new Rectangle(r.X + w, r.Y, r.Width - w, r.Height);
+                }
+                TextRenderer.DrawText(e.Graphics, text, e.Font, r, fore, flags);
+            };
             _esito = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };   // non mostrata: stato dei pulsanti
             _esito.Items.AddRange(new object[] { "", "SI", "NO", "PARZIALE", "NA" });
             var esitoRow = Flow();
@@ -243,7 +268,9 @@ namespace ModelProof
                 _status.Text = L.F("Copie di sicurezza in {0}.", ChecklistXlsx.BackupFolder);
             });
             copies.Click += (s, e) => copiesMenu.Show(copies, new Point(0, copies.Height));
-            _pending = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Accent };
+            _pending = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Accent, Cursor = Cursors.Hand };
+            new ToolTip().SetToolTip(_pending, L.T("Vai alla prossima voce con annotazioni da scrivere"));
+            _pending.Click += (s, e) => GoToPending();
             r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(_pending);
             // piede fisso in basso (sempre visibile, anche con la finestra bassa)
             var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Padding = new Padding(10, 2, 6, 6), BackColor = UiTheme.Panel };
@@ -603,6 +630,20 @@ namespace ModelProof
             _free.Focus();
         }
 
+        /// <summary>Prossima voce (dopo quella scelta, poi dall'inizio) con annotazioni non ancora scritte.</summary>
+        private void GoToPending()
+        {
+            if (_notes == null || _items.Count == 0) return;
+            var pending = new HashSet<string>(_notes.Entries.Where(x => !x.Written).Select(x => x.Voce));
+            if (pending.Count == 0) return;
+            int start = Math.Max(0, _items.FindIndex(i => i.Id == CurrentVoce));
+            for (int k = 1; k <= _items.Count; k++)
+            {
+                ChecklistItem it = _items[(start + k) % _items.Count];
+                if (pending.Contains(it.Id)) { _voce.SelectedItem = it; return; }
+            }
+        }
+
         /// <summary>Con una sola annotazione selezionata il testo va in coda a quella (commento agli ID).</summary>
         private void UpdateAddTextButton()
         {
@@ -681,6 +722,7 @@ namespace ModelProof
             _select = null;
             UpdateAddTextButton();
             int pending = _notes != null ? _notes.Entries.Count(e => !e.Written) : 0;
+            _voce.Invalidate();   // pallini delle voci con annotazioni
             _pending.Text = pending == 0 ? "" : pending == 1 ? L.T("1 annotazione da scrivere") : L.F("{0} annotazioni da scrivere", pending);
             UpdatePreview();
             RenderSheet();

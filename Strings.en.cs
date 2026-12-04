@@ -273,6 +273,7 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Vai alla prossima voce con annotazioni da scrivere"] = "Go to the next item with annotations to write";
             d["Dai collegamenti…"] = "From links…";
             d["Scegli in Revit elementi dei modelli collegati (riquadro o clic, poi «Fine»), come in «Interroga modelli collegati»: diventano la selezione da aggiungere."] = "Pick elements of linked models in Revit (box or click, then «Finish»), as in «Query linked models»: they become the selection to add.";
             d["Riapri la finestra dal pulsante della barra di Revit e riprova."] = "Reopen the window from the Revit ribbon button and try again.";
