@@ -13,6 +13,7 @@ namespace ModelProof
     {
         public SheetLineKind Kind;
         public string Text = "";
+        public bool Notes;   // riga della colonna delle note: il numero iniziale è quello della nota
         public SheetLine(SheetLineKind kind, string text) { Kind = kind; Text = text ?? ""; }
     }
 
@@ -129,9 +130,9 @@ namespace ModelProof
             {
                 case SheetLineKind.Label: return TextHeight(l.Text, _small, inner) + 2;
                 case SheetLineKind.File: return TextHeight(l.Text, _file, inner);
-                case SheetLineKind.Added: return TextHeight(l.Text, _text, inner - 12);
-                case SheetLineKind.Lost: return TextHeight(l.Text, _strike, inner);
-                default: return TextHeight(l.Text, _text, inner);
+                case SheetLineKind.Added: return Flow(null, l, _text, AddedColor, 0, 0, inner - 12, false);
+                case SheetLineKind.Lost: return Flow(null, l, _strike, UiTheme.Muted, 0, 0, inner, false);
+                default: return Flow(null, l, _text, UiTheme.Ink, 0, 0, inner, false);
             }
         }
 
@@ -207,17 +208,105 @@ namespace ModelProof
                         break;
                     case SheetLineKind.Added:
                         using (var bar = new SolidBrush(AddedColor)) g.FillRectangle(bar, x, y + 1, 2, h - 2);
-                        TextRenderer.DrawText(g, l.Text, _text, new Rectangle(x + 10, y, inner - 12, h), AddedColor, Wrap);
+                        Flow(g, l, _text, AddedColor, x + 10, y, inner - 12, true);
                         break;
                     case SheetLineKind.Lost:
-                        TextRenderer.DrawText(g, l.Text, _strike, new Rectangle(x, y, inner, h), UiTheme.Muted, Wrap);
+                        Flow(g, l, _strike, UiTheme.Muted, x, y, inner, true);
                         break;
                     default:
-                        TextRenderer.DrawText(g, l.Text, _text, new Rectangle(x, y, inner, h), UiTheme.Ink, Wrap);
+                        Flow(g, l, _text, UiTheme.Ink, x, y, inner, true);
                         break;
                 }
                 y += h + (l.Kind == SheetLineKind.Label ? 2 : 1);
             }
+        }
+
+        // ------------------------------------------------------------------ testo con i numeri delle note
+
+        private readonly Font _sup = new Font("Segoe UI", 6.75f);
+        private static readonly Color NoteRed = Color.FromArgb(220, 38, 38);
+        private const TextFormatFlags One = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+        private static readonly System.Text.RegularExpressions.Regex RxWord = new System.Text.RegularExpressions.Regex(@"\S+|\s+");
+        private static readonly System.Text.RegularExpressions.Regex RxNoteInText = new System.Text.RegularExpressions.Regex(@"(?<=\))(\d{1,2})(?=[;,.\s]|$)");
+        private static readonly System.Text.RegularExpressions.Regex RxNoteAtStart = new System.Text.RegularExpressions.Regex(@"^(\+ )?(\d{1,2})(?=\s)");
+
+        /// <summary>
+        /// Pezzi della riga, con i numeri delle note a parte (come nell'Excel): dopo «)» nei commenti, all'inizio della
+        /// riga nelle note. Il testo arriva senza formattazione, quindi si riconoscono dalla posizione.
+        /// </summary>
+        private static List<Tuple<string, bool>> Segments(SheetLine l)
+        {
+            var list = new List<Tuple<string, bool>>();
+            string t = l.Text;
+            if (l.Notes)
+            {
+                System.Text.RegularExpressions.Match m = RxNoteAtStart.Match(t);
+                if (m.Success)
+                {
+                    if (m.Groups[1].Success) list.Add(Tuple.Create(m.Groups[1].Value, false));
+                    list.Add(Tuple.Create(m.Groups[2].Value, true));
+                    t = t.Substring(m.Length);
+                }
+                list.Add(Tuple.Create(t, false));
+                return list;
+            }
+            int at = 0;
+            foreach (System.Text.RegularExpressions.Match m in RxNoteInText.Matches(t))
+            {
+                if (m.Index > at) list.Add(Tuple.Create(t.Substring(at, m.Index - at), false));
+                list.Add(Tuple.Create(m.Value, true));
+                at = m.Index + m.Length;
+            }
+            if (at < t.Length) list.Add(Tuple.Create(t.Substring(at), false));
+            return list;
+        }
+
+        private static int W(string s, Font f) { return s.Length == 0 ? 0 : TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), One).Width; }
+
+        /// <summary>
+        /// Testo a capo parola per parola (le parole troppo lunghe, es. elenchi di ID, si spezzano), numeri delle note in
+        /// apice e rossi. Disegna se «draw», altrimenti misura soltanto. Restituisce l'altezza.
+        /// </summary>
+        private int Flow(Graphics g, SheetLine l, Font font, Color color, int x0, int y0, int width, bool draw)
+        {
+            int lineH = font.Height, x = 0, y = 0, space = Math.Max(2, W("a a", font) - W("aa", font));
+            width = Math.Max(40, width);
+            foreach (Tuple<string, bool> seg in Segments(l))
+            {
+                Font f = seg.Item2 ? _sup : font;
+                Color c = seg.Item2 ? NoteRed : color;
+                foreach (System.Text.RegularExpressions.Match m in RxWord.Matches(seg.Item1))
+                {
+                    string w = m.Value;
+                    if (w.Trim().Length == 0)
+                    {
+                        x += space * w.Length;
+                        continue;
+                    }
+                    int ww = W(w, f);
+                    if (x > 0 && x + ww > width) { x = 0; y += lineH; }
+                    // parola più larga della riga: si spezza dove serve
+                    while (ww > width - x && w.Length > 1)
+                    {
+                        // quanti caratteri stanno nella riga (bisezione: gli elenchi di ID sono lunghi)
+                        int lo = 1, hi = w.Length - 1;
+                        while (lo < hi)
+                        {
+                            int mid = (lo + hi + 1) / 2;
+                            if (W(w.Substring(0, mid), f) <= width - x) lo = mid; else hi = mid - 1;
+                        }
+                        int n = lo;
+                        if (draw) TextRenderer.DrawText(g, w.Substring(0, n), f, new Point(x0 + x, y0 + y), c, One);
+                        w = w.Substring(n);
+                        ww = W(w, f);
+                        x = 0;
+                        y += lineH;
+                    }
+                    if (draw) TextRenderer.DrawText(g, w, f, new Point(x0 + x, y0 + y - (seg.Item2 ? 1 : 0)), c, One);
+                    x += ww;
+                }
+            }
+            return y + lineH;
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
