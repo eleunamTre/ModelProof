@@ -544,6 +544,9 @@ namespace ModelProof
             d["{0} è «{1}»: il locale «{1}» è dall'altro lato ma a circa {2} cm dalla faccia (oltre i 30 cm controllati, es. sguincio); da questo lato «{3}»"] = "{0} is «{1}»: room «{1}» is on the other side but about {2} cm from the face (beyond the 30 cm checked, e.g. a reveal); on this side «{3}»";
             d["{0} è «{1}» e il locale «{1}» c'è, ma Revit non lo associa all'elemento (From Room / To Room: {2}): il punto di calcolo non arriva al locale (quota diversa o sguincio)"] = "{0} is «{1}» and room «{1}» exists, but Revit does not assign it to the element (From Room / To Room: {2}): the calculation point does not reach the room (different height or reveal)";
             d["vuoti"] = "empty";
+            d["Copia ID dei locali citati"] = "Copy IDs of the rooms mentioned";
+            d["Seleziona i locali citati nel modello"] = "Select the rooms mentioned in the model";
+            d["Copia ID dei locali citati ({0})"] = "Copy IDs of the rooms mentioned ({0})";
         }
     }
 }

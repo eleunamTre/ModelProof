@@ -487,7 +487,12 @@ namespace ModelProof
                 if (c.Source == "locale" && expected.Contains(actual))   // porte e finestre: basta uno dei due locali
                 {
                     string dh = RevitRoomHint(t.El, rule, c, actual);
-                    if (dh != null) rr.Issues.Add(MakeIssue(rule, t, false, IssueKind.Coerenza, field, value, dh));
+                    if (dh != null)
+                    {
+                        Issue di = MakeIssue(rule, t, false, IssueKind.Coerenza, field, value, dh);
+                        di.RoomIds = HintRoomIds(t.El);
+                        rr.Issues.Add(di);
+                    }
                     continue;
                 }
                 var different = expected.Where(e => e != actual).Distinct().ToList();
@@ -499,7 +504,9 @@ namespace ModelProof
                     string hint = RoomHint(t.El, rule, c, actual, different);
                     if (hint != null)
                     {
-                        rr.Issues.Add(MakeIssue(rule, t, false, IssueKind.Coerenza, field, value, hint));
+                        Issue hi = MakeIssue(rule, t, false, IssueKind.Coerenza, field, value, hint);
+                        hi.RoomIds = HintRoomIds(t.El);
+                        rr.Issues.Add(hi);
                         continue;
                     }
                 }
