@@ -345,13 +345,19 @@ namespace ModelProof
         }
 
         /// <summary>Copia di sicurezza del file (com'è salvato su disco) in %LOCALAPPDATA%\ModelProof\checklist\copie.</summary>
-        public string Backup()
+        public string Backup() { return BackupFile(Path); }
+
+        public static string BackupFolder { get { return System.IO.Path.Combine(Log.Folder, "checklist", "copie"); } }
+
+        /// <summary>Copia di un file (Excel o Word) con data e ora nel nome: una per ogni scrittura, mai sovrascritte.</summary>
+        public static string BackupFile(string path)
         {
-            string backupDir = System.IO.Path.Combine(Log.Folder, "checklist", "copie");
-            Directory.CreateDirectory(backupDir);
-            string backup = System.IO.Path.Combine(backupDir, System.IO.Path.GetFileNameWithoutExtension(Path) + "_" +
-                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".xlsx");
-            File.Copy(Path, backup, true);
+            Directory.CreateDirectory(BackupFolder);
+            string stem = System.IO.Path.Combine(BackupFolder, System.IO.Path.GetFileNameWithoutExtension(path) + "_" +
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+            string ext = System.IO.Path.GetExtension(path), backup = stem + ext;
+            for (int i = 2; File.Exists(backup); i++) backup = stem + "_" + i.ToString(CultureInfo.InvariantCulture) + ext;
+            File.Copy(path, backup, false);
             return backup;
         }
     }

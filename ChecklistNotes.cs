@@ -90,6 +90,8 @@ namespace ModelProof
         /// </summary>
         /// <summary>L'ultima WriteWord ha scritto nel Word aperto (da salvare in Word).</summary>
         public bool WordWasOpen;
+        /// <summary>Copia del Word fatta prima dell'ultima scrittura.</summary>
+        public string WordBackup;
 
         public string WriteWord(List<ChecklistItem> items)
         {
@@ -106,7 +108,8 @@ namespace ModelProof
                     ChecklistItem it = items.FirstOrDefault(i => i.Id == v);
                     return it != null ? it.ToString() : v;
                 };
-                // aperto in Word: si scrive nel documento aperto (l'utente lo salva); altrimenti nel file
+                // copia del Word com'è salvato, poi: aperto in Word → nel documento aperto (e si salva); altrimenti nel file
+                WordBackup = ChecklistXlsx.BackupFile(WordTarget);
                 object doc = WordLive.Document(WordTarget);
                 WordWasOpen = doc != null;
                 if (doc != null) WordLive.InsertOrdered(doc, byVoce, title, voci);
