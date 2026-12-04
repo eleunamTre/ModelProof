@@ -780,3 +780,9 @@ ModelProof – registro delle modifiche
 129. Word: immagini più piccole, due annotazioni (testo + immagine) per pagina: altezza massima = metà della pagina utile
    del documento (altezza meno margini) meno lo spazio per la riga di testo; calcolata dal Word scelto (aperto o
    chiuso), per il report nuovo A4 con margini di 2 cm (circa 11 cm).
+
+130. Cattura per il Word con più schermi: si fotografa e si ritaglia solo lo schermo della vista di Revit (prima tutti gli
+   schermi insieme: con ridimensionamenti diversi Windows ingrandiva la cattura e lo schermo sembrava zoomato).
+
+131. Checklist a destra: note più piccole e grigie (numero sempre rosso in apice), distinte dai commenti; parole non più
+   distanziate (tolto il margine che TextRenderer aggiunge a ogni misura).

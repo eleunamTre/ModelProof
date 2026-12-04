@@ -185,7 +185,9 @@ namespace ModelProof
             double opacity = 1;
             try
             {
-                System.Drawing.Rectangle vs = System.Windows.Forms.SystemInformation.VirtualScreen;
+                // solo lo schermo della vista di Revit: una cattura a cavallo di schermi con ridimensionamento diverso
+                // (es. 100% e 125%) veniva ingrandita da Windows («tutto zoomato»)
+                System.Drawing.Rectangle abs = System.Drawing.Rectangle.Empty;
                 try
                 {
                     UIDocument ud = app.ActiveUIDocument;
@@ -194,10 +196,16 @@ namespace ModelProof
                     if (uv != null)
                     {
                         Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
-                        view = new System.Drawing.Rectangle(r.Left - vs.Left, r.Top - vs.Top, r.Right - r.Left, r.Bottom - r.Top);
+                        abs = new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
                     }
                 }
                 catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); }
+                System.Windows.Forms.Screen screen = abs.Width > 0 ? System.Windows.Forms.Screen.FromRectangle(abs)
+                    : System.Windows.Forms.Screen.FromHandle(app.MainWindowHandle);
+                System.Drawing.Rectangle vs = screen.Bounds;
+                LastScreen = vs;
+                if (abs.Width > 0) view = System.Drawing.Rectangle.Intersect(new System.Drawing.Rectangle(abs.Left - vs.Left, abs.Top - vs.Top, abs.Width, abs.Height),
+                    new System.Drawing.Rectangle(0, 0, vs.Width, vs.Height));
                 if (_hide != null && !_hide.IsDisposed) { opacity = _hide.Opacity; _hide.Opacity = 0; _hide.Update(); }
                 System.Threading.Thread.Sleep(150);
                 shot = new System.Drawing.Bitmap(vs.Width, vs.Height);
@@ -211,6 +219,9 @@ namespace ModelProof
                 try { if (_done != null) _done(shot, view); } catch (Exception ex) { Log.Error("Immagine della vista", ex); }
             }
         }
+
+        /// <summary>Schermo dell'ultima cattura (coordinate dello schermo): lì si apre lo strumento di ritaglio.</summary>
+        public static System.Drawing.Rectangle LastScreen = System.Drawing.Rectangle.Empty;
 
         public string GetName() { return "ModelProof – immagine della vista"; }
     }

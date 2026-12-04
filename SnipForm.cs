@@ -44,7 +44,8 @@ namespace ModelProof
             }
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
-            Rectangle vs = SystemInformation.VirtualScreen;
+            Rectangle vs = ViewCapture.LastScreen.Width > 0 ? ViewCapture.LastScreen : SystemInformation.VirtualScreen;   // lo schermo fotografato
+            AutoScaleMode = AutoScaleMode.None;   // niente ridimensionamento di Windows: l'immagine resta 1:1
             Bounds = new Rectangle(vs.Left, vs.Top, shot.Width, shot.Height);
             TopMost = true;
             ShowInTaskbar = false;

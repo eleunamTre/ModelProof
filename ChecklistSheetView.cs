@@ -130,9 +130,9 @@ namespace ModelProof
             {
                 case SheetLineKind.Label: return TextHeight(l.Text, _small, inner) + 2;
                 case SheetLineKind.File: return TextHeight(l.Text, _file, inner);
-                case SheetLineKind.Added: return Flow(null, l, _text, AddedColor, 0, 0, inner - 12, false);
+                case SheetLineKind.Added: return Flow(null, l, l.Notes ? _small : _text, AddedColor, 0, 0, inner - 12, false);
                 case SheetLineKind.Lost: return Flow(null, l, _strike, UiTheme.Muted, 0, 0, inner, false);
-                default: return Flow(null, l, _text, UiTheme.Ink, 0, 0, inner, false);
+                default: return Flow(null, l, l.Notes ? _small : _text, l.Notes ? UiTheme.Muted : UiTheme.Ink, 0, 0, inner, false);
             }
         }
 
@@ -208,13 +208,13 @@ namespace ModelProof
                         break;
                     case SheetLineKind.Added:
                         using (var bar = new SolidBrush(AddedColor)) g.FillRectangle(bar, x, y + 1, 2, h - 2);
-                        Flow(g, l, _text, AddedColor, x + 10, y, inner - 12, true);
+                        Flow(g, l, l.Notes ? _small : _text, AddedColor, x + 10, y, inner - 12, true);
                         break;
                     case SheetLineKind.Lost:
                         Flow(g, l, _strike, UiTheme.Muted, x, y, inner, true);
                         break;
-                    default:
-                        Flow(g, l, _text, UiTheme.Ink, x, y, inner, true);
+                    default:   // note: più piccole e grigie, per distinguerle dai commenti
+                        Flow(g, l, l.Notes ? _small : _text, l.Notes ? UiTheme.Muted : UiTheme.Ink, x, y, inner, true);
                         break;
                 }
                 y += h + (l.Kind == SheetLineKind.Label ? 2 : 1);
@@ -269,7 +269,9 @@ namespace ModelProof
         /// </summary>
         private int Flow(Graphics g, SheetLine l, Font font, Color color, int x0, int y0, int width, bool draw)
         {
-            int lineH = font.Height, x = 0, y = 0, space = Math.Max(2, W("a a", font) - W("aa", font));
+            // TextRenderer aggiunge un piccolo margine a ogni misura: si toglie, altrimenti le parole risultano distanziate
+            int extraN = Math.Max(0, 2 * W("n", font) - W("nn", font)), extraS = Math.Max(0, 2 * W("1", _sup) - W("11", _sup));
+            int lineH = font.Height, x = 0, y = 0, space = Math.Max(2, W("n n", font) - W("nn", font));
             width = Math.Max(40, width);
             foreach (Tuple<string, bool> seg in Segments(l))
             {
@@ -283,7 +285,8 @@ namespace ModelProof
                         x += space * w.Length;
                         continue;
                     }
-                    int ww = W(w, f);
+                    int extra = seg.Item2 ? extraS : extraN;
+                    int ww = Math.Max(1, W(w, f) - extra);
                     if (x > 0 && x + ww > width) { x = 0; y += lineH; }
                     // parola più larga della riga: si spezza dove serve
                     while (ww > width - x && w.Length > 1)
@@ -298,7 +301,7 @@ namespace ModelProof
                         int n = lo;
                         if (draw) TextRenderer.DrawText(g, w.Substring(0, n), f, new Point(x0 + x, y0 + y), c, One);
                         w = w.Substring(n);
-                        ww = W(w, f);
+                        ww = Math.Max(1, W(w, f) - extra);
                         x = 0;
                         y += lineH;
                     }
