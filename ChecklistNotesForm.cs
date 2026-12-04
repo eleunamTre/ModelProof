@@ -142,7 +142,7 @@ namespace ModelProof
             insertSel.Click += (s, e) => InsertSelection();
             r5.Controls.Add(addText); r5.Controls.Add(insertSel);
             ann.Controls.Add(r5);
-            root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Scegli tema, file e nota, poi aggiungi gli elementi selezionati in Revit (o trascina righe dai risultati), oppure scrivi una frase."), false));
+            root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Scegli tema, file e nota, poi aggiungi gli elementi selezionati in Revit (o trascinati dai risultati): se nel riquadro c'è un testo, elementi e testo diventano una sola frase."), false));
 
             // Word
             var wordRow = Flow();
@@ -170,6 +170,7 @@ namespace ModelProof
             _list.DoubleClick += (s, e) => EditText();
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Modifica testo"), null, (s, e) => EditText());
+            menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
             menu.Items.Add(L.T("Sposta nel tema scelto sopra"), null, (s, e) => ForSelected(x => x.Theme = _theme.Text.Trim()));
             menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => x.Theme = ""));
             menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => ForSelected(x => x.Note = (int)_note.Value));
@@ -488,6 +489,8 @@ namespace ModelProof
         {
             if (!Ready()) return;
             string voce = CurrentVoce, theme = _theme.Text.Trim();
+            // testo scritto nel riquadro: fa parte della stessa annotazione («muri ID: … non correttamente allineati»)
+            string extra = _free.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
             int note = (int)_note.Value;
             int added = 0;
             var created = new List<NoteEntry>();
@@ -498,7 +501,8 @@ namespace ModelProof
                     {
                         var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
                         string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
-                        string text = theme.Length > 0 && items.Length > 0 ? items : (items.Length > 0 ? items + " – " + byMsg.Key : byMsg.Key);
+                        string text = extra.Length > 0 && items.Length > 0 ? items + " " + extra
+                            : theme.Length > 0 && items.Length > 0 ? items : (items.Length > 0 ? items + " – " + byMsg.Key : byMsg.Key);
                         created.Add(_notes.Add(voce, byFile.Key, theme, text, note));
                         added++;
                     }
@@ -509,11 +513,13 @@ namespace ModelProof
                 if (_picked.Count == 0) { _status.Text = L.T("Seleziona prima gli elementi in Revit."); return; }
                 foreach (var g in _picked.GroupBy(p => p.File))
                 {
-                    created.Add(_notes.Add(voce, g.Key, theme, ChecklistNaming.ItemText(g, _cfg), note));
+                    string items = ChecklistNaming.ItemText(g, _cfg);
+                    created.Add(_notes.Add(voce, g.Key, theme, extra.Length > 0 ? items + " " + extra : items, note));
                     added++;
                 }
             }
             _notes.Save();
+            if (extra.Length > 0) _free.Clear();
             _status.Text = L.F("Aggiunte {0} annotazioni alla voce {1}.", added, voce);
             VoceChanged();
             UpdateSelectionLabel();
@@ -636,6 +642,26 @@ namespace ModelProof
         }
 
         private List<NoteEntry> SelectedEntries() { return _list.SelectedItems.Cast<ListViewItem>().Select(i => (NoteEntry)i.Tag).ToList(); }
+
+        /// <summary>
+        /// Annotazioni selezionate → una sola, con i testi uno dopo l'altro nell'ordine dell'elenco (es. «muri ID: …» e
+        /// «non correttamente allineati» → «muri ID: … non correttamente allineati»). Tiene file, tema e nota della prima.
+        /// </summary>
+        private void MergeSelected()
+        {
+            var sel = SelectedEntries().OrderBy(x => x.Order).ToList();
+            if (sel.Count < 2 || _notes == null) { _status.Text = L.T("Seleziona almeno due annotazioni da unire."); return; }
+            NoteEntry first = sel[0];
+            first.Text = string.Join(" ", sel.Select(x => x.Text.Trim().TrimEnd(';', ' ')).Where(x => x.Length > 0));
+            first.Note = sel.Max(x => x.Note);
+            first.Written = false;
+            if (first.Image.Length == 0) first.Image = sel.Select(x => x.Image).FirstOrDefault(x => x.Length > 0) ?? "";
+            first.ToWord = sel.Any(x => x.ToWord);
+            foreach (NoteEntry x in sel.Skip(1)) _notes.Entries.Remove(x);
+            _notes.Save();
+            VoceChanged();
+            _status.Text = L.F("{0} annotazioni unite in una.", sel.Count);
+        }
 
         /// <summary>Applica a ogni annotazione selezionata (null = elimina) e salva.</summary>
         private void ForSelected(Action<NoteEntry> action)
