@@ -45,6 +45,7 @@ namespace ModelProof
         private readonly Button _pane;
         private readonly Label _source, _pending;
         private readonly Button _addText;
+        private Button _capture;
         private List<NoteEntry> _select;   // annotazioni da selezionare nell'elenco al prossimo riempimento
         private readonly List<CheckBox> _esitoButtons = new List<CheckBox>();
         private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
@@ -177,7 +178,7 @@ namespace ModelProof
             // annotazione: tema, file, nota, selezione, testo libero
             var ann = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1 };
             ann.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
-            var r2 = Grid(8, 1);
+            var r2 = Grid(9, 1);
             _theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, DropDownWidth = 480 };
             _file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 96 };
             _note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 44 };
@@ -189,7 +190,16 @@ namespace ModelProof
             var starMenu = new ContextMenuStrip();
             starMenu.Items.Add(L.T("Togli il tema scritto dai temi salvati"), null, (s, e) => RemoveSavedTheme());
             star.ContextMenuStrip = starMenu;
-            r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(star); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
+            // ✕: svuota tema e nota (tasto destro: svuotali sempre dopo «Nuova annotazione»)
+            var clear = new RoundButton { Text = "✕", Size = new Size(28, 24), AutoSize = false, Margin = new Padding(0, 2, 6, 0) };
+            new ToolTip().SetToolTip(clear, L.T("Svuota tema e nota. Tasto destro: svuotali da soli dopo ogni «Nuova annotazione»."));
+            clear.Click += (s, e) => ClearThemeAndNote();
+            var clearMenu = new ContextMenuStrip();
+            var always = new ToolStripMenuItem(L.T("Svuota tema e nota dopo ogni «Nuova annotazione»")) { CheckOnClick = true, Checked = Settings.Current.ChecklistClearAfterAdd };
+            always.CheckedChanged += (s, e) => { Settings.Current.ChecklistClearAfterAdd = always.Checked; Settings.Current.Save(); };
+            clearMenu.Items.Add(always);
+            clear.ContextMenuStrip = clearMenu;
+            r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(star); r2.Controls.Add(clear); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(notes);
             ann.Controls.Add(r2);
             var r3 = Grid(2, 0);
@@ -230,8 +240,11 @@ namespace ModelProof
             var atCursor = new RoundButton { Text = L.T("Al cursore"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
             new ToolTip().SetToolTip(atCursor, L.T("Inserisce le annotazioni selezionate nell'elenco dove hai il cursore nel Word aperto (con l'immagine, se c'è). Ctrl+Z in Word le toglie."));
             atCursor.Click += (s, e) => InsertAtCursor();
+            _capture = new RoundButton { Text = L.T("📷 Cattura"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
+            new ToolTip().SetToolTip(_capture, L.T("Cattura l'immagine della vista di Revit per le annotazioni appena aggiunte (o quelle selezionate nell'elenco). Prima sistema in Revit selezione, rotazione e zoom."));
+            _capture.Click += (s, e) => CaptureNow();
             _toWord.Margin = new Padding(16, 6, 6, 0);
-            r5.Controls.Add(_toWord); r5.Controls.Add(_wordFile); r5.Controls.Add(atCursor);   // Word: sulla stessa riga
+            r5.Controls.Add(_toWord); r5.Controls.Add(_capture); r5.Controls.Add(_wordFile); r5.Controls.Add(atCursor);   // Word: sulla stessa riga
 
             // annotazioni della voce
             _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, AllowDrop = true, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Clickable };
@@ -251,14 +264,14 @@ namespace ModelProof
             _list.Columns.Add(L.T("Nota"), 40);
             _list.Columns.Add(L.T("Scritta"), 50);
             _list.Columns.Add(L.T("Word"), 70);
-            _list.DoubleClick += (s, e) => EditText();
+            _list.DoubleClick += (s, e) => EditEntry();
             _list.SelectedIndexChanged += (s, e) => UpdateAddTextButton();
             var menu = new ContextMenuStrip();
-            menu.Items.Add(L.T("Modifica testo"), null, (s, e) => EditText());
+            menu.Items.Add(L.T("Modifica annotazione…"), null, (s, e) => EditEntry());
             menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
             menu.Items.Add(L.T("Sposta nel tema scelto sopra"), null, (s, e) => ForSelected(x => { x.Theme = _theme.Text.Trim(); x.Written = false; }));
             menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => { x.Theme = ""; x.Written = false; }));
-            menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => ForSelected(x => { x.Note = (int)_note.Value; x.Written = false; }));
+            menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => { ForSelected(x => { x.Note = (int)_note.Value; x.Written = false; }); CheckNoteTexts(); });
             menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => { x.File = _file.Text.Trim(); x.Written = false; }));
             menu.Items.Add(L.T("Segna per il Word (senza nuova immagine)"), null, (s, e) =>
             {
@@ -271,10 +284,12 @@ namespace ModelProof
             {
                 var sel = SelectedEntries();
                 if (sel.Count == 0) return;
-                bool old = _toWord.Checked;
-                _toWord.Checked = true;
-                ToWord(sel, true);   // passo a sé: Ctrl+Z rimette l'immagine di prima
-                _toWord.Checked = old;
+                foreach (NoteEntry x in sel) x.ToWord = true;
+                Commit();   // passo a sé: Ctrl+Z rimette l'immagine di prima
+                _awaitCapture = sel;
+                ShowCaptureButton();
+                _status.Text = L.T("Sistema la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura» per l'immagine del Word.");
+                FillList();
             });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Sposta su"), null, (s, e) => Move(-1));
@@ -655,13 +670,39 @@ namespace ModelProof
         {
             if (!Ready()) return;
             bool hasElements = _dropped != null || _picked.Count > 0;
+            int before = _notes.Entries.Count;
             if (!hasElements)
             {
                 if (_free.Text.Trim().Length == 0) { _status.Text = L.T("Seleziona elementi in Revit o scrivi un testo, poi «Nuova annotazione»."); return; }
                 AddText();
-                return;
             }
-            AddSelection();
+            else AddSelection();
+            if (Settings.Current.ChecklistClearAfterAdd && _notes != null && _notes.Entries.Count > before) ClearThemeAndNote();
+            CheckNoteTexts();
+        }
+
+        /// <summary>
+        /// Note usate nella voce senza testo (es. numero dal file regole): se il numero è già nella colonna delle note
+        /// della voce nell'Excel («2 Relativo a…») va bene (non si ripete); altrimenti si avvisa: il testo si aggiunge con
+        /// «Note…». Il testo non si riprende dall'Excel: le note valgono per tutta la checklist e una nota scritta per una
+        /// voce («relativo al punto 6.5») finirebbe nelle altre.
+        /// </summary>
+        private void CheckNoteTexts()
+        {
+            string voce = CurrentVoce;
+            if (_notes == null || voce == null) return;
+            string cell = "";
+            try
+            {
+                ChecklistItem item = _items.FirstOrDefault(i => i.Id == voce);
+                if (item != null && _xlsx != null) cell = _xlsx.GetText(item.Row, "N");
+            }
+            catch { }
+            HashSet<int> inCell = ChecklistNotes.NotesIn(cell);
+            var missing = _notes.Entries.Where(e => e.Voce == voce && e.Note > 0).Select(e => e.Note).Distinct()
+                .Where(n => _notes.NoteText(n).Length == 0 && !inCell.Contains(n)).OrderBy(n => n).ToList();
+            if (missing.Count > 0)
+                _status.Text = L.F("La nota {0} non ha un testo: aggiungilo con «Note…» (altrimenti nell'Excel c'è solo il numero).", string.Join(", ", missing));
         }
 
         private static readonly System.Text.RegularExpressions.Regex RxId = new System.Text.RegularExpressions.Regex(@"(?<!\d)\d{4,9}(?!\d)");
@@ -775,11 +816,48 @@ namespace ModelProof
         }
 
         /// <summary>«Invia al Word»: le annotazioni vanno nel report e prendono l'immagine della vista attuale di Revit.</summary>
+        /// <summary>
+        /// «Invia al Word»: le annotazioni vanno nel report. L'immagine non si cattura subito: si lascia il tempo di
+        /// sistemare la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura».
+        /// </summary>
         private void ToWord(List<NoteEntry> created, bool undoStep = false)
         {
             if (!_toWord.Checked || created.Count == 0) return;
             foreach (NoteEntry e in created) e.ToWord = true;
             Commit(undoStep);
+            _awaitCapture = created;
+            ShowCaptureButton();
+            _status.Text = L.T("Sistema la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura» per l'immagine del Word.");
+            FillList();
+        }
+
+        private List<NoteEntry> _awaitCapture;   // annotazioni che aspettano la loro immagine
+
+        private void ShowCaptureButton()
+        {
+            bool waiting = _awaitCapture != null && _awaitCapture.Count > 0;
+            _capture.Text = waiting ? L.T("📷 Cattura ora") : L.T("📷 Cattura");
+            UiTheme.StyleButton(_capture, waiting);   // evidenziato quando un'annotazione aspetta l'immagine
+            _capture.Invalidate();
+        }
+
+        /// <summary>«📷 Cattura»: per le annotazioni in attesa, altrimenti per quelle selezionate nell'elenco.</summary>
+        private void CaptureNow()
+        {
+            List<NoteEntry> targets = _awaitCapture != null && _awaitCapture.Count > 0 ? _awaitCapture : SelectedEntries();
+            if (targets.Count == 0) { _status.Text = L.T("Seleziona nell'elenco le annotazioni a cui dare l'immagine."); return; }
+            if (!ReferenceEquals(targets, _awaitCapture))
+            {
+                foreach (NoteEntry e in targets) e.ToWord = true;
+                Commit();   // passo a sé: Ctrl+Z rimette l'immagine di prima
+            }
+            _awaitCapture = null;
+            ShowCaptureButton();
+            Capture(targets);
+        }
+
+        private void Capture(List<NoteEntry> created)
+        {
             bool asked = ViewCapture.Request(this, (shot, view) =>
             {
                 if (shot == null) { _status.Text = L.T("Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."); return; }
@@ -806,7 +884,6 @@ namespace ModelProof
                 }));
             });
             if (!asked) _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra.");
-            FillList();
         }
 
         private void InsertSelection()
@@ -1078,16 +1155,57 @@ namespace ModelProof
             foreach (ListViewItem it in _list.Items) if (it.Tag == sel[0]) it.Selected = true;
         }
 
-        private void EditText()
+        private void ClearThemeAndNote()
+        {
+            _theme.Text = "";
+            _note.Value = 0;
+        }
+
+        /// <summary>Modifica di tutta l'annotazione: file, tema, testo, nota, Word. Dopo torna «da scrivere».</summary>
+        private void EditEntry()
         {
             var sel = SelectedEntries();
             if (sel.Count != 1) return;
-            string t = Prompt(L.T("Modifica testo"), sel[0].Text, false);
-            if (t == null) return;
-            sel[0].Text = t.Trim();
-            sel[0].Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
+            NoteEntry e = sel[0];
+            using (var f = new MpForm { Text = L.T("Modifica annotazione"), StartPosition = FormStartPosition.CenterParent, Size = new Size(620, 360), MinimumSize = new Size(480, 300), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            {
+                var g = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(10) };
+                g.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                g.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                for (int i = 0; i < 5; i++) g.RowStyles.Add(i == 2 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
+                var file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 160, Text = e.File };
+                foreach (object o in _file.Items) file.Items.Add(o);
+                var theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Text = e.Theme };
+                foreach (object o in _theme.Items) theme.Items.Add(o.ToString());
+                var text = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, Text = e.Text };
+                var note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 60, Value = Math.Max(0, Math.Min(30, e.Note)) };
+                var word = new CheckBox { Text = L.T("Va nel Word"), AutoSize = true, Checked = e.ToWord };
+                g.Controls.Add(Lbl(L.T("File")), 0, 0); g.Controls.Add(file, 1, 0);
+                g.Controls.Add(Lbl(L.T("Tema")), 0, 1); g.Controls.Add(theme, 1, 1);
+                g.Controls.Add(Lbl(L.T("Testo")), 0, 2); g.Controls.Add(text, 1, 2);
+                g.Controls.Add(Lbl(L.T("Nota")), 0, 3); g.Controls.Add(note, 1, 3);
+                g.Controls.Add(new Label { AutoSize = true }, 0, 4); g.Controls.Add(word, 1, 4);
+                var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
+                var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
+                bar.Controls.Add(cancel); bar.Controls.Add(ok);
+                f.Controls.Add(g); f.Controls.Add(bar);
+                f.CancelButton = cancel;
+                UiTheme.Apply(f, ok);
+                theme.FlatStyle = FlatStyle.Standard; file.FlatStyle = FlatStyle.Standard;
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                e.File = file.Text.Trim();
+                e.Theme = theme.Text.Trim();
+                e.Text = text.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
+                e.Note = (int)note.Value;
+                if (word.Checked && !e.ToWord) e.InWord = false;
+                e.ToWord = word.Checked;
+                e.Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
+            }
             Commit();
-            FillList();
+            _select = new List<NoteEntry> { e };
+            VoceChanged();
+            CheckNoteTexts();
         }
 
         private static string NotesText(IEnumerable<FootNote> notes)

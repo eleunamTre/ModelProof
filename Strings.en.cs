@@ -273,6 +273,17 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Sistema la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura» per l'immagine del Word."] = "Set up the view in Revit (selection, rotation, zoom), then «📷 Capture» for the Word image.";
+            d["📷 Cattura ora"] = "📷 Capture now";
+            d["📷 Cattura"] = "📷 Capture";
+            d["Seleziona nell'elenco le annotazioni a cui dare l'immagine."] = "Select in the list the annotations to give the image to.";
+            d["Cattura l'immagine della vista di Revit per le annotazioni appena aggiunte (o quelle selezionate nell'elenco). Prima sistema in Revit selezione, rotazione e zoom."] = "Captures the image of the Revit view for the annotations just added (or those selected in the list). First set up selection, rotation and zoom in Revit.";
+            d["Svuota tema e nota. Tasto destro: svuotali da soli dopo ogni «Nuova annotazione»."] = "Clear topic and note. Right-click: clear them automatically after every «New annotation».";
+            d["Svuota tema e nota dopo ogni «Nuova annotazione»"] = "Clear topic and note after every «New annotation»";
+            d["Modifica annotazione…"] = "Edit annotation…";
+            d["Modifica annotazione"] = "Edit annotation";
+            d["Va nel Word"] = "Goes to Word";
+            d["La nota {0} non ha un testo: aggiungilo con «Note…» (altrimenti nell'Excel c'è solo il numero)."] = "Note {0} has no text: add it with «Notes…» (otherwise the Excel only has the number).";
             d["stesso tema «{0}»"] = "same topic «{0}»";
             d["stessa voce, senza tema"] = "same item, no topic";
             d["altro tema «{0}»"] = "other topic «{0}»";

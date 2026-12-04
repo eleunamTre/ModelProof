@@ -812,3 +812,14 @@ ModelProof – registro delle modifiche
 140. Annotazioni: prima di aggiungere si controlla se gli stessi ID sono già nella voce (annotazione con lo stesso tema,
    con un altro tema, o nella cella dei commenti dell'Excel anche scritti a mano): elenco di ID e dove, e domanda se
    aggiungere comunque.
+
+141. Cattura per il Word: lo strumento disegnava la foto con i DPI dell'immagine e sugli schermi ridimensionati (125%,
+   150%) la ingrandiva («schermo zoomato»): ora pixel per pixel, e la finestra ignora i cambi di DPI tra schermi.
+142. Annotazioni:
+   - l'immagine per il Word non si cattura più subito: «📷 Cattura ora» (evidenziato) quando si è sistemata la vista in
+     Revit (selezione, rotazione, zoom); senza annotazioni in attesa «📷 Cattura» vale per quelle selezionate;
+   - ✕ accanto al tema: svuota tema e nota; tasto destro: svuotali dopo ogni «Nuova annotazione»;
+   - «Modifica annotazione…» (doppio clic): file, tema, testo, nota e Word insieme;
+   - facciate continue (muri di tipo facciata continua) chiamate «facciata continua / facciate continue»;
+   - note: un numero già scritto nella cella delle note della voce («1 Gli ID…») non si riscrive; avviso se una nota
+     usata non ha testo (da aggiungere con «Note…»).
