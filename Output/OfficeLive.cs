@@ -34,20 +34,26 @@ namespace ModelProof
             catch { return null; }
         }
 
+        /// <summary>
+        /// Lingua passata a Excel e Word nelle chiamate: deve essere en-US. Con la lingua «neutra» Excel risponde
+        /// 0x80028018 (TYPE_E_INVDATAREAD, «formato vecchio o libreria di tipo non valida»).
+        /// </summary>
+        private static readonly CultureInfo ComCulture = new CultureInfo("en-US");
+
         public static object Get(object o, string name, params object[] args)
         {
             // proprietà o metodo (es. «Item» è l'una o l'altro a seconda del programma): si chiede entrambi
-            return o.GetType().InvokeMember(name, BindingFlags.GetProperty | BindingFlags.InvokeMethod, null, o, args, CultureInfo.InvariantCulture);
+            return o.GetType().InvokeMember(name, BindingFlags.GetProperty | BindingFlags.InvokeMethod, null, o, args, ComCulture);
         }
 
         public static void Set(object o, string name, params object[] args)
         {
-            o.GetType().InvokeMember(name, BindingFlags.SetProperty, null, o, args, CultureInfo.InvariantCulture);
+            o.GetType().InvokeMember(name, BindingFlags.SetProperty, null, o, args, ComCulture);
         }
 
         public static object Call(object o, string name, params object[] args)
         {
-            return o.GetType().InvokeMember(name, BindingFlags.InvokeMethod | BindingFlags.GetProperty, null, o, args, CultureInfo.InvariantCulture);
+            return o.GetType().InvokeMember(name, BindingFlags.InvokeMethod | BindingFlags.GetProperty, null, o, args, ComCulture);
         }
 
         public static int Int(object v) { return Convert.ToInt32(v, CultureInfo.InvariantCulture); }
