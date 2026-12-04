@@ -188,7 +188,18 @@ namespace ModelProof
             var open = new Button { Text = L.T("Apri checklist"), AutoSize = true };
             open.Click += (s, e) => { try { if (_notes != null && File.Exists(_notes.ChecklistPath)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_notes.ChecklistPath) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Apri checklist", ex); } };
             _status = new Label { AutoSize = true, Margin = new Padding(6, 8, 0, 0), ForeColor = Color.DimGray, MaximumSize = new Size(380, 0) };
-            r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(_status);
+            var copies = new Button { Text = L.T("Copie di sicurezza"), AutoSize = true };
+            new ToolTip().SetToolTip(copies, L.T("Cartella con le copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome)."));
+            copies.Click += (s, e) =>
+            {
+                try
+                {
+                    Directory.CreateDirectory(ChecklistXlsx.BackupFolder);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ChecklistXlsx.BackupFolder) { UseShellExecute = true });
+                }
+                catch (Exception ex) { Log.Error("Copie di sicurezza", ex); }
+            };
+            r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(_status);
             root.Controls.Add(r8);
 
             // checklist a destra: cosa c'è nel file e cosa verrà scritto

@@ -658,3 +658,7 @@ ModelProof – registro delle modifiche
    - «Al cursore» (e menu «Inserisci nel Word al cursore»): le annotazioni selezionate vanno dove c'è il cursore nel
      Word aperto, con l'immagine; segnate come inserite, la scrittura in ordine non le ripete.
    - Programma occupato (cella in modifica, finestra aperta): messaggio con cosa fare.
+
+101. Copie di sicurezza: prima di ogni scrittura si copia anche il Word scelto (oltre all'Excel), con data e ora nel
+   nome (mai sovrascritte: se due nello stesso secondo, _2, _3…). Excel e Word aperti si salvano subito dopo la scrittura;
+   se la scrittura non riesce le annotazioni restano «da scrivere». Pulsante «Copie di sicurezza» apre la cartella.

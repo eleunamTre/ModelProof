@@ -273,6 +273,8 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Copie di sicurezza"] = "Backups";
+            d["Cartella con le copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome)."] = "Folder with the Excel and Word copies made before each write (date and time in the name).";
             d["La checklist non è più aperta in Excel."] = "The checklist is no longer open in Excel.";
             d["Excel è occupato (una cella in modifica?): premi Invio o Esc in Excel e riprova."] = "Excel is busy (a cell being edited?): press Enter or Esc in Excel and try again.";
             d["Word è occupato (una finestra aperta in Word?): chiudila e riprova."] = "Word is busy (a dialog open in Word?): close it and try again.";
