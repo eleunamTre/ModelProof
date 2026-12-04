@@ -786,3 +786,6 @@ ModelProof – registro delle modifiche
 
 131. Checklist a destra: note più piccole e grigie (numero sempre rosso in apice), distinte dai commenti; parole non più
    distanziate (tolto il margine che TextRenderer aggiunge a ogni misura).
+
+132. Elenco delle annotazioni con i colori della vista a destra: righe blu = da scrivere; colonna Scritta «sì» verde /
+   «da scrivere» blu; colonna Word «inserita» verde / «da inserire» blu.
