@@ -256,10 +256,10 @@ namespace ModelProof
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Modifica testo"), null, (s, e) => EditText());
             menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
-            menu.Items.Add(L.T("Sposta nel tema scelto sopra"), null, (s, e) => ForSelected(x => x.Theme = _theme.Text.Trim()));
-            menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => x.Theme = ""));
-            menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => ForSelected(x => x.Note = (int)_note.Value));
-            menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => x.File = _file.Text.Trim()));
+            menu.Items.Add(L.T("Sposta nel tema scelto sopra"), null, (s, e) => ForSelected(x => { x.Theme = _theme.Text.Trim(); x.Written = false; }));
+            menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => { x.Theme = ""; x.Written = false; }));
+            menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => ForSelected(x => { x.Note = (int)_note.Value; x.Written = false; }));
+            menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => { x.File = _file.Text.Trim(); x.Written = false; }));
             menu.Items.Add(L.T("Segna per il Word (senza nuova immagine)"), null, (s, e) =>
             {
                 ForSelected(x => x.ToWord = true);
