@@ -700,7 +700,7 @@ namespace ModelProof
         private void InsertSelection()
         {
             if (_picked.Count == 0) return;
-            string t = string.Join(" e ", _picked.GroupBy(p => p.File).Select(g => ChecklistNaming.ItemText(g, _cfg)));
+            string t = ChecklistNaming.JoinItalian(_picked.GroupBy(p => p.File).Select(g => ChecklistNaming.ItemText(g, _cfg)).ToList());
             int at = _free.SelectionStart;
             _free.Text = _free.Text.Insert(at, t);
             _free.SelectionStart = at + t.Length;

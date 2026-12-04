@@ -799,7 +799,14 @@ namespace ModelProof
                 var ids = g.Select(i => i.Id).Distinct().ToList();
                 parts.Add(ItalianName(g.Key, cfg, ids.Count == 1) + " ID: " + string.Join(",", ids));
             }
-            return string.Join(" e ", parts);
+            return JoinItalian(parts);
+        }
+
+        /// <summary>Elenco all'italiana: «a», «a e b», «a, b e c».</summary>
+        public static string JoinItalian(IList<string> parts)
+        {
+            if (parts.Count <= 1) return parts.Count == 1 ? parts[0] : "";
+            return string.Join(", ", parts.Take(parts.Count - 1)) + " e " + parts[parts.Count - 1];
         }
     }
 }

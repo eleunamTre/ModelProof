@@ -752,3 +752,6 @@ ModelProof – registro delle modifiche
    file; file nuovo al suo posto. Il titolo del file si riconosce anche se scritto a mano. «Al cursore»: se nel documento
    non c'è ancora il titolo del file, lo scrive prima. Immagini «sopra e sotto» (ancorate al paragrafo) invece che in
    linea, in tutti i casi (report nuovo, Word chiuso, Word aperto, al cursore).
+
+123. Annotazioni: più categorie selezionate elencate con le virgole e la «e» solo prima dell'ultima («muro ID: 1,
+   finestra ID: 2 e toposolid ID: 3»).
