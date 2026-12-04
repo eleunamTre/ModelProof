@@ -39,7 +39,7 @@ namespace ModelProof
         private readonly TextBox _free, _preview;
         private readonly ListView _list;
         private readonly SplitContainer _split;
-        private readonly RichTextBox _sheet;
+        private readonly ChecklistSheetView _sheet;
         private readonly CheckBox _onlyFilled, _replace;
         private readonly Button _pane;
         private readonly Label _source, _pending;
@@ -47,7 +47,6 @@ namespace ModelProof
         private List<NoteEntry> _select;   // annotazioni da selezionare nell'elenco al prossimo riempimento
         private readonly List<CheckBox> _esitoButtons = new List<CheckBox>();
         private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
-        private readonly List<KeyValuePair<int, string>> _blocks = new List<KeyValuePair<int, string>>();   // inizio testo → voce
         private const int LeftWidth = 620, RightWidth = 560;
 
         public static void ShowWindow(IntPtr owner, ProjectConfig cfg, string hostLabel, List<PickedElement> picked)
@@ -77,7 +76,7 @@ namespace ModelProof
             Text = L.T("ModelProof – Annotazioni checklist");
             StartPosition = FormStartPosition.Manual;
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            Size = new Size(LeftWidth + (Settings.Current.ChecklistPaneHidden ? 0 : RightWidth), 720);
+            Size = new Size(LeftWidth + (Settings.Current.ChecklistPaneHidden ? 0 : RightWidth), Math.Min(880, wa.Height - 100));
             Location = new Point(wa.Right - Width - 20, wa.Top + 80);
             MinimumSize = new Size(460, 600);
             ShowInTaskbar = false;
@@ -85,16 +84,16 @@ namespace ModelProof
 
             BackColor = UiTheme.Panel;
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(10, 8, 6, 8), BackColor = UiTheme.Panel, AutoScroll = true };
-            for (int i = 0; i < 7; i++)
-                root.RowStyles.Add(i == 4 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
+            for (int i = 0; i < 6; i++)
+                root.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
 
             // intestazione: file della checklist e pannello di destra
             var head = Grid(3, 1);
             head.BackColor = UiTheme.Panel;
-            var choose = new Button { Text = L.T("Checklist…"), AutoSize = true };
+            var choose = new RoundButton { Text = L.T("Checklist…"), AutoSize = true };
             choose.Click += (s, e) => ChooseChecklist();
             _path = new Label { AutoSize = false, Dock = DockStyle.Fill, Height = 24, Margin = new Padding(6, 7, 6, 0), ForeColor = UiTheme.Muted, AutoEllipsis = true };
-            _pane = new Button { AutoSize = true };
+            _pane = new RoundButton { AutoSize = true };
             _pane.Click += (s, e) => TogglePane();
             head.Controls.Add(choose); head.Controls.Add(_path); head.Controls.Add(_pane);
             root.Controls.Add(head);
@@ -107,7 +106,7 @@ namespace ModelProof
             esitoRow.Controls.Add(Lbl(L.T("Esito")));
             foreach (string v in new[] { "SI", "NO", "PARZIALE", "NA" })
             {
-                var b = new CheckBox { Text = v, Appearance = Appearance.Button, AutoSize = true, FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 2, 4, 0), Cursor = Cursors.Hand, Tag = v };
+                var b = new RoundToggle { Text = v, AutoSize = false, Size = new Size(v.Length > 2 ? 78 : 44, 24), TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 2, 6, 0), Tag = v };
                 b.Click += (s, e) => _esito.SelectedItem = ((CheckBox)s).Checked ? (string)((CheckBox)s).Tag : "";
                 _esitoButtons.Add(b);
                 esitoRow.Controls.Add(b);
@@ -123,42 +122,41 @@ namespace ModelProof
             _theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, DropDownWidth = 480 };
             _file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 96 };
             _note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 44 };
-            var notes = new Button { Text = L.T("Note…"), AutoSize = true };
+            var notes = new RoundButton { Text = L.T("Note…"), AutoSize = true };
             notes.Click += (s, e) => EditNotes();
             r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(notes);
             ann.Controls.Add(r2);
             var r3 = Grid(2, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 0), Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
-            var addSel = new Button { Text = L.T("Aggiungi selezione"), AutoSize = true };
+            var addSel = new RoundButton { Text = L.T("Aggiungi selezione"), AutoSize = true };
             addSel.Click += (s, e) => AddSelection();
             r3.Controls.Add(_selection); r3.Controls.Add(addSel);
             WrapIn(_selection, ann, 130);
             ann.Controls.Add(r3);
-            _free = new TextBox { Multiline = true, Height = 44, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 0, 2) };
+            _free = new TextBox { Multiline = true, Height = 38, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 0, 2) };
             ann.Controls.Add(_free);
             var r5 = Flow();
-            var addText = _addText = new Button { Text = L.T("Aggiungi testo"), AutoSize = true };
+            var addText = _addText = new RoundButton { Text = L.T("Aggiungi testo"), AutoSize = true };
             addText.Click += (s, e) => AddText();
-            var insertSel = new Button { Text = L.T("Inserisci selezione nel testo"), AutoSize = true };
+            var insertSel = new RoundButton { Text = L.T("Inserisci selezione nel testo"), AutoSize = true };
             insertSel.Click += (s, e) => InsertSelection();
             r5.Controls.Add(addText); r5.Controls.Add(insertSel);
             ann.Controls.Add(r5);
-            root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Scegli tema, file e nota, poi aggiungi gli elementi selezionati in Revit (o trascinati dai risultati): se nel riquadro c'è un testo, elementi e testo diventano una sola frase."), false));
+            root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Elementi selezionati in Revit o trascinati dai risultati, con un commento facoltativo nel riquadro."), false));
 
             // Word
-            var wordRow = Flow();
             _toWord = new CheckBox { Text = L.T("Invia al Word"), AutoSize = true, Margin = new Padding(0, 6, 8, 0) };
             new ToolTip().SetToolTip(_toWord, L.T("Le annotazioni aggiunte vanno anche nel report Word, con l'immagine della vista di Revit come la vedi in quel momento (con la selezione evidenziata). Il Word si crea con «Scrivi nella checklist»."));
             _toWord.Checked = Settings.Current.ChecklistToWord;
             _toWord.CheckedChanged += (s, e) => { Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
-            _wordFile = new Button { Text = L.T("Word…"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
+            _wordFile = new RoundButton { Text = L.T("Word…"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
             _wordFile.Click += (s, e) => ChooseWord();
-            var atCursor = new Button { Text = L.T("Al cursore"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
+            var atCursor = new RoundButton { Text = L.T("Al cursore"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
             new ToolTip().SetToolTip(atCursor, L.T("Inserisce le annotazioni selezionate nell'elenco dove hai il cursore nel Word aperto (con l'immagine, se c'è). Ctrl+Z in Word le toglie."));
             atCursor.Click += (s, e) => InsertAtCursor();
-            wordRow.Controls.Add(_toWord); wordRow.Controls.Add(_wordFile); wordRow.Controls.Add(atCursor);
-            root.Controls.Add(Card(L.T("Word"), wordRow, null, false));
+            _toWord.Margin = new Padding(16, 6, 6, 0);
+            r5.Controls.Add(_toWord); r5.Controls.Add(_wordFile); r5.Controls.Add(atCursor);   // Word: sulla stessa riga
 
             // annotazioni della voce
             _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, AllowDrop = true, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Nonclickable };
@@ -197,18 +195,20 @@ namespace ModelProof
             menu.Items.Add(L.T("Elimina"), null, (s, e) => ForSelected(null));
             _list.ContextMenuStrip = menu;
             _list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) ForSelected(null); };
-            root.Controls.Add(Card(L.T("Annotazioni della voce"), _list, L.T("Quello che hai aggiunto per questa voce: va nella checklist con «Scrivi nella checklist». Doppio clic per correggere il testo, tasto destro per le altre azioni."), true));
+            new ToolTip().SetToolTip(_list, L.T("Quello che hai aggiunto per questa voce: va nella checklist con «Scrivi nella checklist». Doppio clic per correggere il testo, tasto destro per le altre azioni."));
+            _list.Resize += (s, e) => FitColumns();
+            root.Controls.Add(Card(L.T("Annotazioni della voce"), _list, null, true));
 
             _preview = new TextBox { Multiline = true, ReadOnly = true };   // testo composto (ora mostrato a destra)
 
             // scrittura
             var r8 = Flow();
             r8.BackColor = UiTheme.Panel;
-            var write = new Button { Text = L.T("Scrivi nella checklist"), AutoSize = true };
+            var write = new RoundButton { Text = L.T("Scrivi nella checklist"), AutoSize = true };
             write.Click += (s, e) => Write();
-            var open = new Button { Text = L.T("Apri checklist"), AutoSize = true };
+            var open = new RoundButton { Text = L.T("Apri checklist"), AutoSize = true };
             open.Click += (s, e) => { try { if (_notes != null && File.Exists(_notes.ChecklistPath)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_notes.ChecklistPath) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Apri checklist", ex); } };
-            var copies = new Button { Text = L.T("Copie di sicurezza ▾"), AutoSize = true };
+            var copies = new RoundButton { Text = L.T("Copie di sicurezza ▾"), AutoSize = true };
             new ToolTip().SetToolTip(copies, L.T("Copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome): apri la cartella o scegline un'altra per questa checklist."));
             var copiesMenu = new ContextMenuStrip();
             copiesMenu.Items.Add(L.T("Apri la cartella delle copie"), null, (s, e) =>
@@ -248,7 +248,7 @@ namespace ModelProof
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var bar = Grid(5, 3);
             bar.BackColor = UiTheme.Panel;
-            var reload = new Button { Text = L.T("Ricarica"), AutoSize = true };
+            var reload = new RoundButton { Text = L.T("Ricarica"), AutoSize = true };
             reload.Click += (s, e) => ReloadSheet();
             _onlyFilled = new CheckBox { Text = L.T("Solo voci compilate"), AutoSize = true, Margin = new Padding(8, 6, 0, 0) };
             _onlyFilled.CheckedChanged += (s, e) => RenderSheet();
@@ -264,11 +264,10 @@ namespace ModelProof
             _source = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Muted };
             bar.Controls.Add(reload); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
             right.Controls.Add(bar);
-            _sheet = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = Color.White, DetectUrls = false, WordWrap = true, HideSelection = true, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9f) };
-            _sheet.MouseUp += (s, e) => { if (e.Button == MouseButtons.Left && _sheet.SelectionLength == 0) PickVoceAt(_sheet.GetCharIndexFromPosition(e.Location)); };
-            var sheetCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 4, 8), BackColor = Color.White };
-            sheetCard.Controls.Add(_sheet);
-            right.Controls.Add(sheetCard);
+            _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
+            _sheet.VoceClicked += PickVoce;
+            ChecklistSheetView.EsitoColors = v => { Color b, f; EsitoColors(v, out b, out f); return Tuple.Create(b, f); };
+            right.Controls.Add(_sheet);
             _split.Panel2.Controls.Add(right);
             _split.Panel2Collapsed = Settings.Current.ChecklistPaneHidden;
             Controls.Add(_split);
@@ -303,6 +302,9 @@ namespace ModelProof
             FormClosing += (s, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } };
 
             UiTheme.Apply(this, write);
+            // menu a tendina con il bordo normale (quelli piatti, su fondo bianco, non si vedevano)
+            foreach (ComboBox c in new[] { _voce, _theme, _file }) c.FlatStyle = FlatStyle.Standard;
+            Shown += (s, e) => ActiveControl = _list;   // la voce non resta evidenziata in blu
             string last = Settings.Current.ChecklistPath;
             if (!string.IsNullOrEmpty(last) && File.Exists(last)) LoadChecklist(last);
             else _path.Text = L.T("scegli il file Excel della checklist");
@@ -321,7 +323,7 @@ namespace ModelProof
         /// <summary>Riquadro bianco con bordo sottile, titolo e (facoltativa) una riga di spiegazione.</summary>
         private static Control Card(string title, Control content, string hint, bool fill)
         {
-            var card = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(10, 6, 10, 8), Margin = new Padding(0, 4, 0, 4), BackColor = Color.White };
+            var card = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 10), Margin = new Padding(0, 4, 0, 4), BackColor = UiTheme.Panel };
             if (!fill) { card.AutoSize = true; card.AutoSizeMode = AutoSizeMode.GrowAndShrink; }
             var t = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = !fill, ColumnCount = 1, BackColor = Color.White };
             t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -339,6 +341,16 @@ namespace ModelProof
             t.Controls.Add(content, 0, 2);
             card.Controls.Add(t);
             return card;
+        }
+
+        /// <summary>Colonne dell'elenco: la colonna del testo prende lo spazio che resta (niente scorrimento di lato).</summary>
+        private void FitColumns()
+        {
+            if (_list.Columns.Count < 6) return;
+            int[] fixedW = { 60, 140, 0, 40, 55, 75 };
+            int others = 0;
+            for (int i = 0; i < fixedW.Length; i++) if (i != 2) { _list.Columns[i].Width = fixedW[i]; others += fixedW[i]; }
+            _list.Columns[2].Width = Math.Max(120, _list.ClientSize.Width - others - 4);
         }
 
         /// <summary>Testo che va a capo alla larghezza del contenitore (meno «reserve» pixel), anche ridimensionando.</summary>
@@ -759,9 +771,9 @@ namespace ModelProof
                 var box = new TextBox { Text = NotesText(_notes.Notes), Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
                 var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
                 pad.Controls.Add(box);
-                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
-                var cancel = new Button { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
-                var load = new Button { Text = L.T("Aggiungi le note salvate"), AutoSize = true };
+                var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
+                var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
+                var load = new RoundButton { Text = L.T("Aggiungi le note salvate"), AutoSize = true };
                 load.Click += (s, e) =>
                 {
                     List<FootNote> cur = ParseNotes(box.Text);
@@ -769,7 +781,7 @@ namespace ModelProof
                         if (!cur.Any(x => x.Number == n.Number)) cur.Add(n);   // i numeri già usati qui restano
                     box.Text = NotesText(cur);
                 };
-                var save = new Button { Text = L.T("Salva queste note"), AutoSize = true };
+                var save = new RoundButton { Text = L.T("Salva queste note"), AutoSize = true };
                 save.Click += (s, e) =>
                 {
                     List<FootNote> lib = ChecklistNotes.LoadLibrary();
@@ -798,8 +810,8 @@ namespace ModelProof
             using (var f = new MpForm { Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(560, multi ? 320 : 170), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
             {
                 var box = new TextBox { Text = value, Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = multi };
-                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
-                var cancel = new Button { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
+                var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
+                var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
                 var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
                 bar.Controls.Add(cancel); bar.Controls.Add(ok);
                 var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
@@ -850,61 +862,58 @@ namespace ModelProof
             RenderSheet();
         }
 
-        private void PickVoceAt(int index)
+        private void PickVoce(string voce)
         {
-            string voce = null;
-            foreach (var b in _blocks) { if (b.Key <= index) voce = b.Value; else break; }
             if (voce == null || voce == CurrentVoce) return;
             ChecklistItem it = _items.FirstOrDefault(i => i.Id == voce);
             if (it != null) _voce.SelectedItem = it;
-        }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-        private Font _title, _strike, _small, _badge, _fileFont;
-
-        private void Put(string text, Font font, Color color, Color back = default(Color), int indent = 0)
-        {
-            if (string.IsNullOrEmpty(text)) return;
-            _sheet.SelectionStart = _sheet.TextLength;
-            _sheet.SelectionLength = 0;
-            _sheet.SelectionFont = font ?? _sheet.Font;
-            _sheet.SelectionColor = color;
-            _sheet.SelectionBackColor = back.IsEmpty ? _sheet.BackColor : back;
-            _sheet.SelectionIndent = indent;
-            _sheet.SelectedText = text.Replace("\r\n", "\n");
         }
 
         private static readonly System.Text.RegularExpressions.Regex RxFileHead =
             new System.Text.RegularExpressions.Regex(@"^(File [^\-–\n]{1,24}?)\s+[-–]\s+(.*)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
         /// <summary>
-        /// Testo di una cella diviso per la lettura (solo qui, nell'Excel resta com'è): un gruppo per riga (dopo «);»),
-        /// «File ARC – …» con il nome del file come sottotitolo.
+        /// Testo di una cella diviso per la lettura (solo nella vista, nell'Excel resta com'è): un gruppo per riga (dopo
+        /// «);»), «File ARC – …» con il nome del file come sottotitolo.
         /// </summary>
-        private void PutText(string t, Font font, Color color, int indent, string prefix)
+        private static void AddLines(List<SheetLine> lines, string t, SheetLineKind kind)
         {
             t = (t ?? "").Replace("\r\n", "\n").Trim();
             if (t.Length == 0) return;
             t = System.Text.RegularExpressions.Regex.Replace(t, @"\);[ \t]+", ");\n");
             foreach (string raw in t.Split('\n'))
             {
-                string line = raw.TrimEnd();
+                string line = raw.Trim();
                 if (line.Length == 0) continue;
                 System.Text.RegularExpressions.Match m = RxFileHead.Match(line);
                 if (m.Success)
                 {
-                    Put(m.Groups[1].Value + "\n", _fileFont, color, default(Color), indent);
+                    lines.Add(new SheetLine(SheetLineKind.File, m.Groups[1].Value));
                     line = m.Groups[2].Value;
                 }
-                Put((prefix ?? "") + line + "\n", font, color, default(Color), indent + (prefix != null ? 6 : 0));
+                lines.Add(new SheetLine(kind, (kind == SheetLineKind.Added ? "+ " : "") + line));
             }
         }
 
+        private static void AddCell(List<SheetLine> lines, string title, string kept, string add, bool changed, string lost)
+        {
+            if (kept.Trim().Length == 0 && add.Length == 0 && lost.Length == 0) return;
+            lines.Add(new SheetLine(SheetLineKind.Label, title));
+            if (lost.Length > 0) AddLines(lines, lost, SheetLineKind.Lost);
+            if (!changed) AddLines(lines, kept.TrimEnd() + (kept.Trim().Length > 0 && add.Length > 0 ? "\n" : "") + add, SheetLineKind.Text);
+            else
+            {
+                AddLines(lines, kept, SheetLineKind.Text);
+                AddLines(lines, add, SheetLineKind.Added);
+            }
+        }
+
+        private string _lastShown;   // voce mostrata l'ultima volta: si scorre fino alla voce solo quando cambia
+
         /// <summary>
-        /// Una voce per blocco: titolo (blu la voce scelta) con l'esito come etichetta colorata, poi commenti (M) e
-        /// note (N) divisi per gruppo. Nero = già nel file, blu con «+» = verrà scritto, barrato = si perde.
+        /// Una voce per riquadro: titolo (blu la voce scelta) con l'esito come pillola colorata, poi commenti (M) e note
+        /// (N) divisi per gruppo. Nero = già nel file, blu con «+» = verrà scritto, barrato = si perde. Voci vuote: una
+        /// riga grigia.
         /// </summary>
         private void RenderSheet()
         {
@@ -914,28 +923,15 @@ namespace ModelProof
             _replace.Checked = _notes != null && CurrentVoce != null && _notes.IsReplace(CurrentVoce);
             _replace.Enabled = _notes != null && CurrentVoce != null;
             _filling = wasFilling;
-            if (_title == null)
-            {
-                _title = new Font("Segoe UI Semibold", 9.5f);
-                _strike = new Font("Segoe UI", 9f, FontStyle.Strikeout);
-                _small = new Font("Segoe UI", 8.25f);
-                _badge = new Font("Segoe UI Semibold", 8.25f);
-                _fileFont = new Font("Segoe UI Semibold", 8.75f);
-            }
-            Color added = Color.FromArgb(24, 95, 165), label = UiTheme.Muted, text = UiTheme.Ink;
-            SendMessage(_sheet.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero);   // WM_SETREDRAW off
-            _sheet.ReadOnly = false;   // il testo si inserisce da codice; l'utente non può scrivere
+            if (_xlsx == null || _notes == null) { _sheet.ShowMessage(L.T("Scegli il file Excel della checklist.")); _source.Text = ""; return; }
             try
             {
-                _sheet.Clear();
-                _blocks.Clear();
-                if (_xlsx == null || _notes == null) { Put(L.T("Scegli il file Excel della checklist."), _small, label); _source.Text = ""; return; }
                 bool live;
                 try { live = ExcelLive.FillLive(_xlsx); } catch (Exception) { _xlsx.Live = null; live = false; }
                 _source.Text = (live ? "● " : "○ ") + (live ? L.T("dall'Excel aperto") : L.T("dal file salvato"));
                 _source.ForeColor = live ? Color.FromArgb(59, 109, 17) : UiTheme.Muted;
                 string cur = CurrentVoce;
-                int curStart = -1, curEnd = -1;
+                var blocks = new List<SheetBlock>();
                 foreach (ChecklistItem item in _xlsx.Items)
                 {
                     string mKept, mAdd, mLost, nKept, nAdd, nLost;
@@ -945,58 +941,19 @@ namespace ModelProof
                     string esito = _xlsx.GetText(item.Row, "K").Trim(), newEsito = _notes.Outcome(item.Id);
                     bool filled = esito.Length + newEsito.Length + mKept.Trim().Length + nKept.Trim().Length > 0 || mChanged || nChanged;
                     if (_onlyFilled.Checked && !filled && item.Id != cur) continue;
-                    bool isCur = item.Id == cur;
-
-                    int start = _sheet.TextLength;
-                    _blocks.Add(new KeyValuePair<int, string>(start, item.Id));
-                    Put((isCur ? "▍" : "") + item, _title, isCur ? UiTheme.Accent : text);
-                    Put("   ", _small, text);
+                    var b = new SheetBlock { Id = item.Id, Title = item.ToString(), Current = item.Id == cur, Filled = filled };
                     bool esitoChanges = newEsito.Length > 0 && newEsito != esito;
-                    if (esitoChanges && esito.Length > 0) { Put(esito, _strike, label); Put(" → ", _small, label); }
-                    string shown = esitoChanges ? newEsito : esito;
-                    if (shown.Length > 0)
-                    {
-                        Color back, fore;
-                        EsitoColors(shown.ToUpperInvariant(), out back, out fore);
-                        Put(" " + shown + " ", _badge, fore, back);
-                    }
-                    Put("\n", _small, text);
-                    bool anyCell = Cell(L.T("Commenti"), mKept, mAdd, mChanged, mLost, added, label, text);
-                    anyCell |= Cell(L.T("Note"), nKept, nAdd, nChanged, nLost, added, label, text);
-                    if (!anyCell) Put(L.T("vuota") + "\n", _small, label, default(Color), 10);
-                    Put("\n", _small, text);
-                    if (isCur) { curStart = start; curEnd = _sheet.TextLength; }
+                    b.Esito = esitoChanges ? newEsito : esito;
+                    b.OldEsito = esitoChanges && esito.Length > 0 ? esito : "";
+                    AddCell(b.Lines, L.T("Commenti"), mKept, mAdd, mChanged, mLost);
+                    AddCell(b.Lines, L.T("Note"), nKept, nAdd, nChanged, nLost);
+                    blocks.Add(b);
                 }
-                if (_blocks.Count == 0) Put(L.T("Nessuna voce compilata."), _small, label);
-                if (curStart >= 0)
-                {
-                    _sheet.Select(Math.Max(curStart, curEnd - 1), 0);
-                    _sheet.ScrollToCaret();
-                    _sheet.Select(curStart, 0);
-                    _sheet.ScrollToCaret();
-                }
+                if (blocks.Count == 0) _sheet.ShowMessage(L.T("Nessuna voce compilata."));
+                else _sheet.SetBlocks(blocks, cur != _lastShown ? cur : null);
+                _lastShown = cur;
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
-            finally
-            {
-                _sheet.ReadOnly = true;
-                SendMessage(_sheet.Handle, 0x000B, new IntPtr(1), IntPtr.Zero);   // WM_SETREDRAW on
-                _sheet.Invalidate();
-            }
-        }
-
-        private bool Cell(string title, string kept, string add, bool changed, string lost, Color added, Color label, Color text)
-        {
-            if (kept.Trim().Length == 0 && add.Length == 0 && lost.Length == 0) return false;
-            Put(title + "\n", _small, label, default(Color), 10);
-            if (lost.Length > 0) PutText(lost, _strike, label, 10, null);
-            if (!changed) PutText(kept.TrimEnd() + (kept.Trim().Length > 0 && add.Length > 0 ? "\n" : "") + add, null, text, 10, null);
-            else
-            {
-                PutText(kept, null, text, 10, null);
-                PutText(add, null, added, 10, "+ ");
-            }
-            return true;
         }
 
         // ------------------------------------------------------------------ copie di sicurezza
@@ -1117,15 +1074,20 @@ namespace ModelProof
         }
     }
 
-    /// <summary>Pannello bianco con bordo sottile (riquadri delle sezioni).</summary>
+    /// <summary>Riquadro bianco arrotondato con bordo sottile (sezioni) su fondo grigio chiaro.</summary>
     internal sealed class CardPanel : Panel
     {
         public CardPanel() { DoubleBuffered = true; ResizeRedraw = true; }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);
-            using (var pen = new Pen(UiTheme.Border)) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+            e.Graphics.Clear(BackColor);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path = RoundPaint.Path(new Rectangle(0, 0, Width - 1, Height - 1), 12))
+            {
+                using (var b = new SolidBrush(Color.White)) e.Graphics.FillPath(b, path);
+                using (var pen = new Pen(UiTheme.Border)) e.Graphics.DrawPath(pen, path);
+            }
         }
     }
 }

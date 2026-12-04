@@ -273,6 +273,7 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Elementi selezionati in Revit o trascinati dai risultati, con un commento facoltativo nel riquadro."] = "Elements selected in Revit or dragged from the results, with an optional comment in the box.";
             d["Aggiungi testo all'annotazione"] = "Add text to the annotation";
             d["Testo aggiunto all'annotazione selezionata."] = "Text added to the selected annotation.";
             d["Unisci in una frase"] = "Merge into one sentence";
