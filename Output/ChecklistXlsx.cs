@@ -345,25 +345,32 @@ namespace ModelProof
         }
 
         /// <summary>Copia di sicurezza del file (com'è salvato su disco) in %LOCALAPPDATA%\ModelProof\checklist\copie.</summary>
-        public string Backup() { return BackupFile(Path); }
+        /// <summary>Cartella delle copie scelta per questa checklist (vuota = quella del plugin).</summary>
+        public string BackupDir = "";
 
+        public string Backup() { return BackupFile(Path, BackupDir); }
+
+        /// <summary>Cartella delle copie del plugin (se non se ne sceglie un'altra).</summary>
         public static string BackupFolder { get { return System.IO.Path.Combine(Log.Folder, "checklist", "copie"); } }
 
+        public static string FolderOrDefault(string dir) { return string.IsNullOrWhiteSpace(dir) ? BackupFolder : dir; }
+
         /// <summary>Copia di un file (Excel o Word) con data e ora nel nome: una per ogni scrittura, mai sovrascritte.</summary>
-        public static string BackupFile(string path)
+        public static string BackupFile(string path, string dir)
         {
-            Directory.CreateDirectory(BackupFolder);
-            string stem = System.IO.Path.Combine(BackupFolder, System.IO.Path.GetFileNameWithoutExtension(path) + "_" +
+            dir = FolderOrDefault(dir);
+            Directory.CreateDirectory(dir);
+            string stem = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(path) + "_" +
                 DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
             string ext = System.IO.Path.GetExtension(path), backup = stem + ext;
             for (int i = 2; File.Exists(backup); i++) backup = stem + "_" + i.ToString(CultureInfo.InvariantCulture) + ext;
             File.Copy(path, backup, false);
-            Prune(path);
+            Prune(path, dir);
             return backup;
         }
 
         /// <summary>Tiene solo le ultime N copie di quel file (impostazione «BackupMax», di base 20; negativo = tutte).</summary>
-        private static void Prune(string path)
+        private static void Prune(string path, string dir)
         {
             try
             {
@@ -373,7 +380,7 @@ namespace ModelProof
                 var rx = new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(System.IO.Path.GetFileNameWithoutExtension(path)) +
                     @"_\d{8}_\d{6}(_\d+)?" + System.Text.RegularExpressions.Regex.Escape(System.IO.Path.GetExtension(path)) + "$",
                     System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-                var mine = new DirectoryInfo(BackupFolder).GetFiles()
+                var mine = new DirectoryInfo(dir).GetFiles()
                     .Where(f => rx.IsMatch(f.Name)).OrderByDescending(f => f.CreationTimeUtc).ThenByDescending(f => f.Name).ToList();
                 foreach (FileInfo old in mine.Skip(max)) { try { old.Delete(); } catch { } }
             }
