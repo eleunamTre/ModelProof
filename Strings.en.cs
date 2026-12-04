@@ -273,6 +273,13 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Annotazione"] = "Annotation";
+            d["Annotazioni della voce"] = "Annotations of the item";
+            d["Scegli tema, file e nota, poi aggiungi gli elementi selezionati in Revit (o trascina righe dai risultati), oppure scrivi una frase."] = "Choose topic, file and note, then add the elements selected in Revit (or drag rows from the results), or write a sentence.";
+            d["Quello che hai aggiunto per questa voce: va nella checklist con «Scrivi nella checklist». Doppio clic per correggere il testo, tasto destro per le altre azioni."] = "What you added for this item: it goes into the checklist with «Write to checklist». Double-click to correct the text, right-click for other actions.";
+            d["1 annotazione da scrivere"] = "1 annotation to write";
+            d["{0} annotazioni da scrivere"] = "{0} annotations to write";
+            d["vuota"] = "empty";
             d["Copie di sicurezza ▾"] = "Backups ▾";
             d["Copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome): apri la cartella o scegline un'altra per questa checklist."] = "Excel and Word copies made before each write (date and time in the name): open the folder or choose another one for this checklist.";
             d["Apri la cartella delle copie"] = "Open the backup folder";
