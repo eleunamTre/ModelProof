@@ -742,3 +742,7 @@ ModelProof – registro delle modifiche
    delle note), come nell'Excel; testo a capo parola per parola, elenchi di ID lunghi spezzati alla larghezza.
 
 120. Cattura per il Word: la barra spaziatrice conferma come Invio.
+
+121. Annotazioni: «Invia al Word» del menu dell'elenco rinominato «Segna per il Word» (ci va con «Scrivi nella
+   checklist» o subito con «al cursore», detto nel messaggio); il contatore in basso mostra anche le annotazioni che
+   aspettano di andare nel Word e il clic porta anche a quelle.
