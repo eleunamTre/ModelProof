@@ -84,7 +84,7 @@ namespace ModelProof
 
             BackColor = UiTheme.Panel;
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(10, 8, 6, 8), BackColor = UiTheme.Panel, AutoScroll = true };
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 4; i++)
                 root.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
 
             // intestazione: file della checklist e pannello di destra
@@ -232,17 +232,20 @@ namespace ModelProof
             copies.Click += (s, e) => copiesMenu.Show(copies, new Point(0, copies.Height));
             _pending = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Accent };
             r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(_pending);
-            root.Controls.Add(r8);
+            // piede fisso in basso (sempre visibile, anche con la finestra bassa)
+            var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Padding = new Padding(10, 2, 6, 6), BackColor = UiTheme.Panel };
+            foot.Controls.Add(r8);
             // messaggi: una riga, testo intero nel suggerimento
             _status = new Label { AutoSize = false, Dock = DockStyle.Fill, Height = 34, AutoEllipsis = true, Margin = new Padding(2, 2, 0, 0), ForeColor = UiTheme.Muted, BackColor = UiTheme.Panel };
             var statusTip = new ToolTip();
             _status.TextChanged += (s, e) => statusTip.SetToolTip(_status, _status.Text);
-            root.Controls.Add(_status);
+            foot.Controls.Add(_status);
 
             // checklist a destra: cosa c'è nel file e cosa verrà scritto
             // le due parti si dividono lo spazio in proporzione quando si ridimensiona la finestra
             _split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical, FixedPanel = FixedPanel.None, BackColor = UiTheme.Panel };
             _split.Panel1.Controls.Add(root);
+            _split.Panel1.Controls.Add(foot);   // aggiunto dopo: si aggancia in basso prima che «root» riempia il resto
             var right = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(4, 8, 10, 8), BackColor = UiTheme.Panel };
             right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
