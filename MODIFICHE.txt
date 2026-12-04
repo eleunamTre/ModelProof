@@ -662,3 +662,6 @@ ModelProof – registro delle modifiche
 101. Copie di sicurezza: prima di ogni scrittura si copia anche il Word scelto (oltre all'Excel), con data e ora nel
    nome (mai sovrascritte: se due nello stesso secondo, _2, _3…). Excel e Word aperti si salvano subito dopo la scrittura;
    se la scrittura non riesce le annotazioni restano «da scrivere». Pulsante «Copie di sicurezza» apre la cartella.
+
+102. Copie di sicurezza: si tengono le ultime 20 per ogni file (checklist Excel, Word); le più vecchie si cancellano.
+   Il numero si cambia in Impostazioni («Copie di sicurezza per file»).

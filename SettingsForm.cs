@@ -39,6 +39,10 @@ namespace ModelProof
             log.SelectedIndex = (int)st.LogLevel;
             grid.Controls.Add(log);
 
+            grid.Controls.Add(new Label { Text = L.T("Copie di sicurezza per file (checklist, Word)"), AutoSize = true, Margin = new Padding(0, 6, 12, 0) });
+            var backups = new NumericUpDown { Minimum = 1, Maximum = 500, Width = 70, Value = st.BackupMax <= 0 ? 20 : Math.Min(500, st.BackupMax) };
+            grid.Controls.Add(backups);
+
             var note = new Label
             {
                 AutoSize = true,
@@ -57,6 +61,7 @@ namespace ModelProof
             {
                 st.Language = LanguageCodes[Math.Max(0, language.SelectedIndex)];
                 st.LogLevel = (LogLevel)Math.Max(0, log.SelectedIndex);
+                st.BackupMax = (int)backups.Value;
                 st.Save();
                 L.Apply(st.Language);
                 Log.Write("Impostazioni", "lingua " + st.Language + ", registro " + st.LogLevel);
