@@ -792,3 +792,6 @@ ModelProof – registro delle modifiche
 
 134. Word: tornate le immagini «sopra e sotto» (più comode da spostare a mano; l'accavallamento visto veniva da
    un'immagine messa a mano «davanti al testo»), con «consenti sovrapposizione» spento.
+
+135. Annotazioni: un testo modificato torna «da scrivere» (blu), così si vede che la correzione deve ancora andare
+   nell'Excel.
