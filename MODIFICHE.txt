@@ -689,3 +689,7 @@ ModelProof – registro delle modifiche
    alto con la colonna del testo che si adatta (niente scorrimento di lato), finestra più alta. Checklist a destra
    disegnata: un riquadro arrotondato per voce compilata (bordo blu sulla voce scelta), esito come pillola colorata,
    aggiunte con la barretta blu, voci vuote su una riga grigia; scorre alla voce solo quando la voce cambia.
+
+108. Annotazioni checklist: pulsante «Dai collegamenti…» per scegliere in Revit elementi dei modelli collegati (riquadro
+   o clic, poi «Fine»; nuvole di punti escluse), come in «Interroga modelli collegati». Diventano la selezione di Revit
+   (evidenziati) e quella della finestra, con il file del collegamento, pronti per «Aggiungi selezione».

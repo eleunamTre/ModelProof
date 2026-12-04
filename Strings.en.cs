@@ -273,6 +273,11 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Dai collegamenti…"] = "From links…";
+            d["Scegli in Revit elementi dei modelli collegati (riquadro o clic, poi «Fine»), come in «Interroga modelli collegati»: diventano la selezione da aggiungere."] = "Pick elements of linked models in Revit (box or click, then «Finish»), as in «Query linked models»: they become the selection to add.";
+            d["Riapri la finestra dal pulsante della barra di Revit e riprova."] = "Reopen the window from the Revit ribbon button and try again.";
+            d["Scegli gli elementi in Revit, poi «Fine» nella barra delle opzioni (Esc per annullare)."] = "Pick the elements in Revit, then «Finish» in the options bar (Esc to cancel).";
+            d["Racchiudi in un riquadro (o clicca) gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"] = "Box (or click) the elements of the linked models, then «Finish» – Esc to cancel";
             d["Elementi selezionati in Revit o trascinati dai risultati, con un commento facoltativo nel riquadro."] = "Elements selected in Revit or dragged from the results, with an optional comment in the box.";
             d["Aggiungi testo all'annotazione"] = "Add text to the annotation";
             d["Testo aggiunto all'annotazione selezionata."] = "Text added to the selected annotation.";
