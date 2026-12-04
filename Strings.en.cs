@@ -273,6 +273,10 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Niente da annullare (dopo «Scrivi nella checklist» non si torna indietro)."] = "Nothing to undo (you can't go back past «Write to checklist»).";
+            d["Annullata l'ultima modifica ({0} passi ancora annullabili)."] = "Last change undone ({0} more steps can be undone).";
+            d["↶ Annulla"] = "↶ Undo";
+            d["Annulla l'ultima modifica alle annotazioni (Ctrl+Z): aggiunta, testo, unione, eliminazione, immagine, esito…"] = "Undo the last change to the annotations (Ctrl+Z): addition, text, merge, deletion, image, result…";
             d["Segna per il Word (senza nuova immagine)"] = "Mark for Word (no new image)";
             d["Segnata per il Word: ci va con «Scrivi nella checklist», oppure subito con «Inserisci nel Word al cursore»."] = "Marked for Word: it goes there with «Write to checklist», or right away with «Insert into Word at cursor».";
             d["{0} per il Word"] = "{0} for Word";

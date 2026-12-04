@@ -243,7 +243,8 @@ namespace ModelProof
     internal static class WordLive
     {
         private const int StyleNormal = -1, StyleHeading1 = -2, StyleHeading2 = -3, StyleListParagraph = -180, PageBreak = 7;
-        private const float MaxWidthPt = 467f;   // circa 16,5 cm
+        private const float MaxWidthPt = 467f;    // circa 16,5 cm
+        private const float MaxHeightPt = 482f;   // circa 17 cm: annotazione e immagine stanno nella stessa pagina
 
         public static object App() { return Com.Active("Word.Application"); }
 
@@ -292,6 +293,8 @@ namespace ModelProof
                 Com.Set(shape, "LockAspectRatio", -1);
                 float w = Convert.ToSingle(Com.Get(shape, "Width"), CultureInfo.InvariantCulture);
                 if (w > MaxWidthPt) Com.Set(shape, "Width", MaxWidthPt);
+                float h = Convert.ToSingle(Com.Get(shape, "Height"), CultureInfo.InvariantCulture);
+                if (h > MaxHeightPt) Com.Set(shape, "Height", MaxHeightPt);   // proporzioni bloccate: si riduce anche la larghezza
             }
             catch { }
         }
@@ -310,6 +313,17 @@ namespace ModelProof
                 Com.Set(shape, "Top", 0f);
             }
             catch (Exception ex) { Log.Error("Immagine nel Word", ex); }   // resta in linea
+        }
+
+        /// <summary>Il paragrafo che contiene «pos» resta nella stessa pagina del successivo.</summary>
+        private static void KeepWithNext(object doc, int pos)
+        {
+            try
+            {
+                object p = Com.Call(Com.Get(Com.Call(doc, "Range", Math.Max(0, pos), Math.Max(0, pos)), "Paragraphs"), "Item", 1);
+                Com.Set(p, "KeepWithNext", true);
+            }
+            catch { }
         }
 
         private sealed class Head { public int Start, End; public string Label; }
@@ -361,6 +375,7 @@ namespace ModelProof
                     foreach (NoteEntry e in file)
                     {
                         Com.Call(sel, "TypeText", EntryText(e));
+                        if (e.Image.Length > 0 && File.Exists(e.Image)) KeepWithNext(doc, Com.Int(Com.Get(sel, "Start")) - 1);
                         Com.Call(sel, "TypeParagraph");
                         if (e.Image.Length > 0 && File.Exists(e.Image))
                         {
@@ -500,8 +515,13 @@ namespace ModelProof
                     }
                     foreach (NoteEntry e in file)
                     {
+                        int start = pos;
                         pos = Para(doc, pos, EntryText(e), StyleListParagraph, true, null);
-                        if (e.Image.Length > 0 && File.Exists(e.Image)) pos = Picture(doc, pos, e.Image);
+                        if (e.Image.Length > 0 && File.Exists(e.Image))
+                        {
+                            KeepWithNext(doc, start);   // l'annotazione va nella pagina della sua immagine
+                            pos = Picture(doc, pos, e.Image);
+                        }
                     }
                 }
             }

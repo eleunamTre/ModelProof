@@ -755,3 +755,9 @@ ModelProof – registro delle modifiche
 
 123. Annotazioni: più categorie selezionate elencate con le virgole e la «e» solo prima dell'ultima («muro ID: 1,
    finestra ID: 2 e toposolid ID: 3»).
+
+124. Annotazioni: Ctrl+Z e pulsante «↶ Annulla» riportano le annotazioni a prima dell'ultima modifica (aggiunta,
+   testo, unione, eliminazione, spostamento, nota, esito, nuova immagine…; fino a 30 passi, non oltre l'ultima scrittura
+   nei file). Nei campi di testo Ctrl+Z resta quello normale.
+   Word: l'annotazione resta nella pagina della sua immagine (mantieni con il successivo) e le immagini sono al massimo
+   alte circa 17 cm (proporzioni mantenute), così testo e immagine stanno nella stessa pagina.

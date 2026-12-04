@@ -260,7 +260,7 @@ namespace ModelProof
                 if (sel.Count == 0) return;
                 bool old = _toWord.Checked;
                 _toWord.Checked = true;
-                ToWord(sel);
+                ToWord(sel, true);   // passo a sé: Ctrl+Z rimette l'immagine di prima
                 _toWord.Checked = old;
             });
             menu.Items.Add(new ToolStripSeparator());
@@ -310,7 +310,10 @@ namespace ModelProof
             _pending = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Accent, Cursor = Cursors.Hand };
             new ToolTip().SetToolTip(_pending, L.T("Vai alla prossima voce con annotazioni da scrivere"));
             _pending.Click += (s, e) => GoToPending();
-            r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(_pending);
+            var undo = new RoundButton { Text = L.T("↶ Annulla"), AutoSize = true };
+            new ToolTip().SetToolTip(undo, L.T("Annulla l'ultima modifica alle annotazioni (Ctrl+Z): aggiunta, testo, unione, eliminazione, immagine, esito…"));
+            undo.Click += (s, e) => UndoLast();
+            r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(undo); r8.Controls.Add(_pending);
             // piede fisso in basso (sempre visibile, anche con la finestra bassa)
             var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Padding = new Padding(10, 2, 6, 6), BackColor = UiTheme.Panel };
             foot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
@@ -342,7 +345,7 @@ namespace ModelProof
             {
                 if (_filling || _notes == null || CurrentVoce == null) return;
                 _notes.SetReplace(CurrentVoce, _replace.Checked);
-                _notes.Save();
+                Commit();
                 RenderSheet();
             };
             _source = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Muted };
@@ -384,7 +387,7 @@ namespace ModelProof
             {
                 if (_filling || _notes == null || CurrentVoce == null) return;
                 _notes.SetOutcome(CurrentVoce, (string)_esito.SelectedItem);
-                _notes.Save();
+                Commit();
                 RenderSheet();
             };
             _theme.SelectedIndexChanged += (s, e) =>
@@ -396,6 +399,16 @@ namespace ModelProof
             DragEnter += OnDragEnter; DragDrop += OnDragDrop;
             _list.DragEnter += OnDragEnter; _list.DragDrop += OnDragDrop;
             FormClosing += (s, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } };
+            // Ctrl+Z: nei campi di testo annulla la scrittura come sempre, altrove le modifiche alle annotazioni
+            KeyPreview = true;
+            KeyDown += (s, e) =>
+            {
+                if (e.Control && e.KeyCode == Keys.Z && !(ActiveControl is TextBoxBase) && !(ActiveControl is ComboBox && ((ComboBox)ActiveControl).DropDownStyle == ComboBoxStyle.DropDown))
+                {
+                    UndoLast();
+                    e.Handled = e.SuppressKeyPress = true;
+                }
+            };
 
             UiTheme.Apply(this, write);
             // menu a tendina con il bordo normale (quelli piatti, su fondo bianco, non si vedevano)
@@ -537,6 +550,7 @@ namespace ModelProof
                 _items = x.Items;
                 _notes = ChecklistNotes.Load(path);
                 if (!ChecklistNotes.HasSaved(path)) OfferSameName(path);
+                ResetUndo();
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
                 _path.Text = Path.GetFileName(path);
@@ -653,7 +667,7 @@ namespace ModelProof
                     added++;
                 }
             }
-            _notes.Save();
+            Commit();
             if (extra.Length > 0) _free.Clear();
             _status.Text = L.F("Aggiunte {0} annotazioni alla voce {1}.", added, voce);
             _select = created;   // restano selezionate: «Aggiungi testo» ci aggiunge il commento
@@ -663,11 +677,11 @@ namespace ModelProof
         }
 
         /// <summary>«Invia al Word»: le annotazioni vanno nel report e prendono l'immagine della vista attuale di Revit.</summary>
-        private void ToWord(List<NoteEntry> created)
+        private void ToWord(List<NoteEntry> created, bool undoStep = false)
         {
             if (!_toWord.Checked || created.Count == 0) return;
             foreach (NoteEntry e in created) e.ToWord = true;
-            _notes.Save();
+            Commit(undoStep);
             bool asked = ViewCapture.Request(this, (shot, view) =>
             {
                 if (shot == null) { _status.Text = L.T("Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."); return; }
@@ -688,7 +702,7 @@ namespace ModelProof
                     }
                     catch (Exception ex) { Log.Error("Cattura", ex); _status.Text = L.F("Cattura non riuscita: {0}", ex.Message); return; }
                     foreach (NoteEntry e in created) e.Image = file;
-                    _notes.Save();
+                    Commit(false);
                     FillList();
                     _status.Text = L.F("Immagine salvata per {0} annotazioni.", created.Count);
                 }));
@@ -744,7 +758,7 @@ namespace ModelProof
                 var target = (NoteEntry)_list.SelectedItems[0].Tag;
                 target.Text = target.Text.Trim().TrimEnd(';', ' ') + " " + t.Replace("\r\n", " ").Replace("\n", " ");
                 target.Written = false;
-                _notes.Save();
+                Commit();
                 _free.Clear();
                 _select = new List<NoteEntry> { target };
                 VoceChanged();
@@ -752,7 +766,7 @@ namespace ModelProof
                 return;
             }
             NoteEntry added = _notes.Add(CurrentVoce, _file.Text.Trim(), _theme.Text.Trim(), t.Replace("\r\n", " ").Replace("\n", " "), (int)_note.Value);
-            _notes.Save();
+            Commit();
             _free.Clear();
             VoceChanged();
             ToWord(new List<NoteEntry> { added });
@@ -840,7 +854,7 @@ namespace ModelProof
             if (first.Image.Length == 0) first.Image = sel.Select(x => x.Image).FirstOrDefault(x => x.Length > 0) ?? "";
             first.ToWord = sel.Any(x => x.ToWord);
             foreach (NoteEntry x in sel.Skip(1)) _notes.Entries.Remove(x);
-            _notes.Save();
+            Commit();
             VoceChanged();
             _status.Text = L.F("{0} annotazioni unite in una.", sel.Count);
         }
@@ -855,7 +869,7 @@ namespace ModelProof
                 if (action == null) _notes.Entries.Remove(e);
                 else action(e);
             }
-            _notes.Save();
+            Commit();
             VoceChanged();
         }
 
@@ -867,7 +881,7 @@ namespace ModelProof
             int i = list.IndexOf(sel[0]), j = i + dir;
             if (j < 0 || j >= list.Count) return;
             long t = list[i].Order; list[i].Order = list[j].Order; list[j].Order = t;
-            _notes.Save();
+            Commit();
             FillList();
             foreach (ListViewItem it in _list.Items) if (it.Tag == sel[0]) it.Selected = true;
         }
@@ -879,7 +893,7 @@ namespace ModelProof
             string t = Prompt(L.T("Modifica testo"), sel[0].Text, false);
             if (t == null) return;
             sel[0].Text = t.Trim();
-            _notes.Save();
+            Commit();
             FillList();
         }
 
@@ -945,7 +959,7 @@ namespace ModelProof
                 if (f.ShowDialog(this) != DialogResult.OK) return;
                 _notes.Notes = ParseNotes(box.Text);
             }
-            _notes.Save();
+            Commit();
             UpdatePreview();
         }
 
@@ -1100,6 +1114,43 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Checklist", ex); }
         }
 
+        // ------------------------------------------------------------------ annulla (Ctrl+Z)
+
+        private readonly List<string> _undo = new List<string>();   // stati precedenti, il più recente in fondo
+        private string _saved;                                       // stato dopo l'ultima modifica salvata
+
+        /// <summary>Salva le annotazioni; con «undoStep» lo stato di prima si può riprendere con Ctrl+Z.</summary>
+        private void Commit(bool undoStep = true)
+        {
+            if (_notes == null) return;
+            if (undoStep && _saved != null)
+            {
+                _undo.Add(_saved);
+                if (_undo.Count > 30) _undo.RemoveAt(0);
+            }
+            _notes.Save();
+            _saved = _notes.Snapshot();
+        }
+
+        private void ResetUndo()
+        {
+            _undo.Clear();
+            _saved = _notes != null ? _notes.Snapshot() : null;
+        }
+
+        /// <summary>Riporta le annotazioni a com'erano prima dell'ultima modifica (fino a 30 passi, non oltre l'ultima scrittura).</summary>
+        private void UndoLast()
+        {
+            if (_notes == null || _undo.Count == 0) { _status.Text = L.T("Niente da annullare (dopo «Scrivi nella checklist» non si torna indietro)."); return; }
+            string state = _undo[_undo.Count - 1];
+            _undo.RemoveAt(_undo.Count - 1);
+            _notes = ChecklistNotes.FromSnapshot(state, _notes.ChecklistPath);
+            _notes.Save();
+            _saved = state;
+            VoceChanged();
+            _status.Text = L.F("Annullata l'ultima modifica ({0} passi ancora annullabili).", _undo.Count);
+        }
+
         // ------------------------------------------------------------------ temi salvati
 
         private void SaveTheme()
@@ -1136,7 +1187,7 @@ namespace ModelProof
             if (_notes == null) return;
             if (!_notes.Entries.Any(e => e.Voce == voce)) { _status.Text = L.T("Questa voce non ha annotazioni del plugin da riscrivere."); return; }
             _notes.Rewrite(voce, cols);
-            _notes.Save();
+            Commit();
             FillList();
             _status.Text = L.T("Pronta da riscrivere: controlla a destra (in blu) e poi «Scrivi nella checklist».");
         }
@@ -1147,7 +1198,7 @@ namespace ModelProof
             string msg = L.T("Rimetto nella checklist tutte le annotazioni del plugin, anche quelle già scritte?\n\nSi aggiungono dopo il testo che c'è nelle celle: utile con un Excel nuovo o con celle svuotate. Prima di scrivere le vedi in blu a destra.");
             if (MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             _notes.RewriteAll();
-            _notes.Save();
+            Commit();
             FillList();
             _status.Text = L.T("Pronta da riscrivere: controlla a destra (in blu) e poi «Scrivi nella checklist».");
         }
@@ -1161,6 +1212,7 @@ namespace ModelProof
             }
             string path = _notes.ChecklistPath;
             _notes = ChecklistNotes.Load(path);
+            ResetUndo();
             VoceChanged();
         }
 
@@ -1190,7 +1242,7 @@ namespace ModelProof
             {
                 if (!WordLive.InsertAtCursor(sel)) { _status.Text = L.T("Word non è aperto (o non ha documenti aperti)."); return; }
                 foreach (NoteEntry e in sel) { e.ToWord = true; e.InWord = true; }   // la scrittura in ordine non le ripete
-                _notes.Save();
+                Commit();
                 FillList();
                 _status.Text = L.F("{0} annotazioni inserite nel Word al cursore (Ctrl+Z in Word per toglierle).", sel.Count);
             }
@@ -1252,6 +1304,7 @@ namespace ModelProof
                 catch (Exception ex) when (ex is InvalidDataException || ex is System.Xml.XmlException) { Log.Error("Report Word", ex); wordError = L.T("Il Word scelto non si riesce a leggere: è un .docx valido?"); }
                 catch (Exception ex) { Log.Error("Report Word", ex); wordError = L.F("Word: {0}", ex.Message); }
                 _notes.Save();
+                ResetUndo();   // dopo la scrittura nei file non si torna indietro con Ctrl+Z
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
                 _status.Text = (live ? L.F("Scritte e salvate {0} voci nell'Excel aperto. Copia del file com'era in {1}.", voci, Path.GetDirectoryName(backup))
                                      : L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup))) +
@@ -1277,7 +1330,7 @@ namespace ModelProof
         /// <summary>Scrittura non riuscita: le annotazioni tornano come salvate prima (non risultano scritte).</summary>
         private void DiscardUnsaved()
         {
-            try { if (_notes != null) _notes = ChecklistNotes.Load(_notes.ChecklistPath); FillList(); }
+            try { if (_notes != null) _notes = ChecklistNotes.Load(_notes.ChecklistPath); ResetUndo(); FillList(); }
             catch (Exception ex) { Log.Error("Checklist", ex); }
         }
     }

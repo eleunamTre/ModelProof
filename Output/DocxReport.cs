@@ -18,7 +18,7 @@ namespace ModelProof
     internal static class DocxReport
     {
         private const long MaxWidthEmu = 5940000;    // circa 16,5 cm
-        private const long MaxHeightEmu = 7560000;   // circa 21 cm
+        private const long MaxHeightEmu = 6120000;   // circa 17 cm: annotazione e immagine stanno nella stessa pagina
 
         private static string X(string s) { return SecurityElement.Escape(s ?? "") ?? ""; }
 
@@ -33,8 +33,9 @@ namespace ModelProof
                 if (file.Key.Length > 0) body.Append(MarkedPara(file.Key, null, "_MPf" + Hash(file.Key), bm++));
                 foreach (NoteEntry e in file)
                 {
-                    body.Append(Bullet(EntryText(e)));
-                    if (e.Image.Length > 0 && File.Exists(e.Image))
+                    bool img = e.Image.Length > 0 && File.Exists(e.Image);
+                    body.Append(Bullet(EntryText(e), "ListParagraph", 1, img));
+                    if (img)
                     {
                         images.Add(e.Image);
                         body.Append(Picture(e.Image, "rIdImg" + images.Count, docPr++));
@@ -102,9 +103,10 @@ namespace ModelProof
             return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr>" + Run(text) + "</w:p>";
         }
 
-        private static string Bullet(string text, string style = "ListParagraph", int numId = 1)
+        /// <summary>Annotazione puntata; «keepNext» = resta sulla stessa pagina del paragrafo dopo (la sua immagine).</summary>
+        private static string Bullet(string text, string style = "ListParagraph", int numId = 1, bool keepNext = false)
         {
-            return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"" + numId.ToString(CultureInfo.InvariantCulture) +
+            return "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/>" + (keepNext ? "<w:keepNext/>" : "") + "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"" + numId.ToString(CultureInfo.InvariantCulture) +
                 "\"/></w:numPr><w:spacing w:before=\"240\" w:after=\"120\"/></w:pPr>" + Run(text) + "</w:p>";
         }
 
@@ -197,8 +199,9 @@ namespace ModelProof
                         var paras = new List<XElement>();
                         foreach (NoteEntry e in file)
                         {
-                            var xml = new StringBuilder(Bullet(EntryText(e), lp, numId));
-                            if (e.Image.Length > 0 && File.Exists(e.Image))
+                            bool img = e.Image.Length > 0 && File.Exists(e.Image);
+                            var xml = new StringBuilder(Bullet(EntryText(e), lp, numId, img));
+                            if (img)
                                 xml.Append(Picture(e.Image, AddImage(zip, rels, types, e.Image), ids.DocPr++));
                             paras.AddRange(Parse(xml.ToString()));
                         }
