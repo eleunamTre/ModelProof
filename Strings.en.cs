@@ -599,6 +599,10 @@ namespace ModelProof
             d["Immagine salvata per {0} annotazioni."] = "Image saved for {0} notes.";
             d["Trascina per scegliere la parte da tenere · Invio o doppio clic: conferma · clic destro: tutta la vista · Esc: annulla"] = "Drag to choose the area to keep · Enter or double click: confirm · right click: whole view · Esc: cancel";
             d["il numero {0} del gruppo {1} è usato da un tipo di {2}, categoria esclusa dal controllo: la progressione lo conta"] = "number {0} of group {1} is used by a {2} type, a category excluded from the check: the sequence counts it";
+            d["{0} è «{1}»: il locale «{1}» è dall'altro lato ma a una quota diversa (il suo volume non arriva all'elemento); da questo lato «{2}»"] = "{0} is «{1}»: room «{1}» is on the other side but at a different height (its volume does not reach the element); on this side «{2}»";
+            d["{0} è «{1}»: il locale «{1}» è dall'altro lato ma a circa {2} cm dalla faccia (oltre i 30 cm controllati, es. sguincio); da questo lato «{3}»"] = "{0} is «{1}»: room «{1}» is on the other side but about {2} cm from the face (beyond the 30 cm checked, e.g. a reveal); on this side «{3}»";
+            d["{0} è «{1}» e il locale «{1}» c'è, ma Revit non lo associa all'elemento (From Room / To Room: {2}): il punto di calcolo non arriva al locale (quota diversa o sguincio)"] = "{0} is «{1}» and room «{1}» exists, but Revit does not assign it to the element (From Room / To Room: {2}): the calculation point does not reach the room (different height or reveal)";
+            d["vuoti"] = "empty";
         }
     }
 }

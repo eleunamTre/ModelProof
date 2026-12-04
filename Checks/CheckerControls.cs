@@ -1172,6 +1172,17 @@ namespace ModelProof
 
         private readonly Dictionary<long, List<Room>> _roomCache = new Dictionary<long, List<Room>>();
 
+        /// <summary>Lato di un elemento sottile in cui, a 30 cm dalla faccia, non c'è nessun locale.</summary>
+        private sealed class EmptySide
+        {
+            public double CX, CY;      // centro dell'elemento in pianta
+            public XYZ Dir;            // verso il lato
+            public double Half;        // metà ingombro lungo Dir
+            public double[] Zs;        // quote provate
+        }
+
+        private readonly Dictionary<long, List<EmptySide>> _emptySides = new Dictionary<long, List<EmptySide>>();
+
         /// <summary>
         /// Locali dell'elemento: quelli che Revit associa alle famiglie (Room, ToRoom, FromRoom) più, per gli elementi
         /// sottili che separano due ambienti (pannelli di facciata, porte, finestre, ringhiere, muri), quelli appena oltre
@@ -1204,13 +1215,21 @@ namespace ModelProof
                         double h = bb.Max.Z - bb.Min.Z;
                         double[] zs = { bb.Min.Z + Math.Min(1.0, h / 2.0), c.Z };
                         List<Phase> phases = RoomPhases();
+                        var empty = new List<EmptySide>();
                         foreach (int sign in new[] { 1, -1 })
+                        {
+                            bool any = false;
                             foreach (double z in zs)
                             {
                                 XYZ pt = new XYZ(c.X + sign * dir.X * off, c.Y + sign * dir.Y * off, z);
-                                if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
-                                else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                                Room r0 = null;
+                                if (phases.Count == 0) { r0 = _doc.GetRoomAtPoint(pt); add(r0); any |= r0 != null; }
+                                else foreach (Phase ph in phases) { r0 = _doc.GetRoomAtPoint(pt, ph); add(r0); any |= r0 != null; }
                             }
+                            // nessun locale da questo lato: si ricorda, per spiegare un'eventuale differenza (vedi RoomHint)
+                            if (!any) empty.Add(new EmptySide { CX = c.X, CY = c.Y, Dir = new XYZ(sign * dir.X, sign * dir.Y, 0), Half = half, Zs = zs });
+                        }
+                        if (empty.Count > 0) _emptySides[e.Id.Value] = empty;
                     }
                     if (list.Count == 0)
                         foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
@@ -1223,6 +1242,90 @@ namespace ModelProof
             catch { }
             _roomCache[e.Id.Value] = list;
             return list;
+        }
+
+        /// <summary>
+        /// Porte e finestre: il numero corrisponde a un locale trovato dal plugin, ma non a quelli che Revit associa
+        /// all'elemento (From Room / To Room): il punto di calcolo di Revit non arriva al locale (porta più bassa del
+        /// locale, sguincio…). Si segnala con un avviso, perché anche abachi ed export usano quei valori. Null se va bene.
+        /// </summary>
+        private string RevitRoomHint(Element e, Rule rule, Coherence c, string actual)
+        {
+            var fi = e as FamilyInstance;
+            if (fi == null || fi.Category == null) return null;
+            long cat = fi.Category.Id.Value;
+            if (cat != (long)BuiltInCategory.OST_Doors && cat != (long)BuiltInCategory.OST_Windows) return null;
+            var revit = new List<Room>();
+            try { foreach (Room r in new[] { fi.FromRoom, fi.ToRoom, fi.Room }) if (r != null && !revit.Any(x => x.Id == r.Id)) revit.Add(r); } catch { }
+            var codes = new List<string>();
+            foreach (Room r in revit)
+                foreach (Rule parser in _cfg.ParsersFor("locale", rule.Object))
+                    AddGroup(codes, parser, RevitUtil.ValueOf(RevitUtil.FindParameter(r, parser.Fields[0]), _doc), c.SourceGroup);
+            if (codes.Contains(actual)) return null;
+            return L.F("{0} è «{1}» e il locale «{1}» c'è, ma Revit non lo associa all'elemento (From Room / To Room: {2}): il punto di calcolo non arriva al locale (quota diversa o sguincio)",
+                c.Group, actual, codes.Count > 0 ? "«" + string.Join("», «", codes.Distinct()) + "»" : L.T("vuoti"));
+        }
+
+        private List<Tuple<Room, BoundingBoxXYZ>> _allRooms;
+
+        /// <summary>
+        /// Quando il numero della ZBS (o simile) non è tra i locali trovati e da un lato dell'elemento non c'era nessun
+        /// locale: si cerca da quel lato un locale con quel numero, a un'altra quota (stessa posizione in pianta, il suo
+        /// volume non arriva all'elemento) o poco più lontano (fino a 1,5 m, es. sguincio profondo). Si restituisce la
+        /// spiegazione per un AVVISO; null se da entrambi i lati c'era un locale o se il locale con quel numero non c'è
+        /// (allora resta l'errore).
+        /// </summary>
+        private string RoomHint(Element e, Rule rule, Coherence c, string actual, List<string> found)
+        {
+            List<EmptySide> sides;
+            if (!_emptySides.TryGetValue(e.Id.Value, out sides) || sides.Count == 0) return null;
+            if (_allRooms == null)
+            {
+                _allRooms = new List<Tuple<Room, BoundingBoxXYZ>>();
+                foreach (Room r in new FilteredElementCollector(_doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>())
+                    try { if (r.Area > 0) { BoundingBoxXYZ bb = r.get_BoundingBox(null); if (bb != null) _allRooms.Add(Tuple.Create(r, bb)); } } catch { }
+            }
+            Func<Room, bool> matches = r =>
+            {
+                var vals = new List<string>();
+                foreach (Rule parser in _cfg.ParsersFor("locale", rule.Object))
+                    AddGroup(vals, parser, RevitUtil.ValueOf(RevitUtil.FindParameter(r, parser.Fields[0]), _doc), c.SourceGroup);
+                return vals.Contains(actual);
+            };
+            List<Phase> phases = RoomPhases();
+            foreach (EmptySide sd in sides)
+            {
+                // 1) stessa posizione (30 cm oltre la faccia), altra quota
+                double off = sd.Half + 1.0;
+                double x = sd.CX + sd.Dir.X * off, y = sd.CY + sd.Dir.Y * off;
+                foreach (var rb in _allRooms)
+                {
+                    BoundingBoxXYZ bb = rb.Item2;
+                    if (x < bb.Min.X || x > bb.Max.X || y < bb.Min.Y || y > bb.Max.Y) continue;
+                    if (!matches(rb.Item1)) continue;
+                    bool inside = false;
+                    foreach (double z in new[] { bb.Min.Z + 0.3, (bb.Min.Z + bb.Max.Z) / 2.0 })
+                        try { if (rb.Item1.IsPointInRoom(new XYZ(x, y, z))) { inside = true; break; } } catch { }
+                    if (inside)
+                        return L.F("{0} è «{1}»: il locale «{1}» è dall'altro lato ma a una quota diversa (il suo volume non arriva all'elemento); da questo lato «{2}»",
+                            c.Group, actual, found.Count > 0 ? string.Join(", ", found) : "-");
+                }
+                // 2) stessa quota, più lontano (sguinci, intercapedini)
+                foreach (double step in new[] { 2.0, 3.3, 4.9 })
+                    foreach (double z in sd.Zs)
+                    {
+                        XYZ pt = new XYZ(sd.CX + sd.Dir.X * (sd.Half + step), sd.CY + sd.Dir.Y * (sd.Half + step), z);
+                        var rooms = new List<Room>();
+                        if (phases.Count == 0) rooms.Add(_doc.GetRoomAtPoint(pt));
+                        else foreach (Phase ph in phases) rooms.Add(_doc.GetRoomAtPoint(pt, ph));
+                        foreach (Room r in rooms)
+                            if (r != null && matches(r))
+                                return L.F("{0} è «{1}»: il locale «{1}» è dall'altro lato ma a circa {2} cm dalla faccia (oltre i 30 cm controllati, es. sguincio); da questo lato «{3}»",
+                                    c.Group, actual, Math.Round(step * 30.48), found.Count > 0 ? string.Join(", ", found) : "-");
+                    }
+            }
+            // nessun locale con quel numero nemmeno così: resta l'errore (es. muro esterno con la ZBS sbagliata)
+            return null;
         }
 
         /// <summary>
@@ -1249,6 +1352,9 @@ namespace ModelProof
                     XYZ f = Flat(d);
                     double depth = Math.Abs(f.X) * (bb.Max.X - bb.Min.X) + Math.Abs(f.Y) * (bb.Max.Y - bb.Min.Y);
                     if (w != null || depth < 2.0) return f;
+                    // porte e finestre in un muro: hanno sempre due lati, anche con telai o controtelai profondi
+                    if (fi != null && fi.Host is Wall && fi.Category != null &&
+                        (fi.Category.Id.Value == (long)BuiltInCategory.OST_Doors || fi.Category.Id.Value == (long)BuiltInCategory.OST_Windows)) return f;
                 }
                 double dx = bb.Max.X - bb.Min.X, dy = bb.Max.Y - bb.Min.Y;
                 if (Math.Min(dx, dy) < 2.0 && Math.Max(dx, dy) > 2.0 * Math.Min(dx, dy))

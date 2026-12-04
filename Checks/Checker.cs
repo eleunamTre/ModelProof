@@ -484,9 +484,25 @@ namespace ModelProof
                 }
                 List<string> expected = SourceValues(c, rule, t);
                 if (expected.Count == 0) continue;   // fonte non leggibile: niente confronto
-                if (c.Source == "locale" && expected.Contains(actual)) continue;   // porte e finestre: basta uno dei due locali
+                if (c.Source == "locale" && expected.Contains(actual))   // porte e finestre: basta uno dei due locali
+                {
+                    string dh = RevitRoomHint(t.El, rule, c, actual);
+                    if (dh != null) rr.Issues.Add(MakeIssue(rule, t, false, IssueKind.Coerenza, field, value, dh));
+                    continue;
+                }
                 var different = expected.Where(e => e != actual).Distinct().ToList();
                 if (different.Count == 0) continue;
+                if (c.Source == "locale")
+                {
+                    // da un lato nessun locale: avviso con la spiegazione (locale con quel numero a un'altra quota o
+                    // poco più lontano, oppure trovato solo da un lato); da entrambi i lati locali diversi: errore
+                    string hint = RoomHint(t.El, rule, c, actual, different);
+                    if (hint != null)
+                    {
+                        rr.Issues.Add(MakeIssue(rule, t, false, IssueKind.Coerenza, field, value, hint));
+                        continue;
+                    }
+                }
                 string src = c.Source == "livello" && t.Levels != null ? L.T("livelli degli elementi") : SourceText(c.Source);
                 rr.Issues.Add(MakeIssue(rule, t, isError, IssueKind.Coerenza, field, value,
                     L.F("{0} è «{1}», ma in {2} è «{3}»", c.Group, actual, src, string.Join(", ", different))));
