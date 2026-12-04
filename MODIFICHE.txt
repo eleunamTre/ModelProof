@@ -808,3 +808,7 @@ ModelProof – registro delle modifiche
 
 139. Annotazioni: dopo «Sposta nel tema», «Togli dal tema», «Imposta la nota» o «Imposta il file» l'annotazione torna
    «da scrivere».
+
+140. Annotazioni: prima di aggiungere si controlla se gli stessi ID sono già nella voce (annotazione con lo stesso tema,
+   con un altro tema, o nella cella dei commenti dell'Excel anche scritti a mano): elenco di ID e dove, e domanda se
+   aggiungere comunque.

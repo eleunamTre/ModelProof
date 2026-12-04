@@ -273,6 +273,14 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["stesso tema «{0}»"] = "same topic «{0}»";
+            d["stessa voce, senza tema"] = "same item, no topic";
+            d["altro tema «{0}»"] = "other topic «{0}»";
+            d["frase senza tema"] = "sentence without topic";
+            d["(da scrivere)"] = "(to write)";
+            d["già scritti nella cella della checklist"] = "already written in the checklist cell";
+            d["Nella voce {0} questi ID ci sono già:"] = "In item {0} these IDs are already present:";
+            d["Aggiungo comunque l'annotazione?"] = "Add the annotation anyway?";
             d["Voce {0} scelta dalla regola delle righe trascinate."] = "Item {0} chosen from the rule of the dragged rows.";
             d["Voce {0} scelta dalla regola più frequente tra le righe trascinate (ne corrispondono {1})."] = "Item {0} chosen from the most frequent rule among the dragged rows ({1} match).";
             d["da inserire"] = "to insert";
