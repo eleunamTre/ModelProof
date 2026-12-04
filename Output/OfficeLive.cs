@@ -423,6 +423,8 @@ namespace ModelProof
             if (t.Length > 0) return false;
             if (Com.Int(Com.Get(Com.Get(r, "InlineShapes"), "Count")) > 0) return false;
             if (Com.Int(Com.Get(Com.Get(r, "Tables"), "Count")) > 0) return false;
+            // immagini «sopra e sotto» (non in linea): il paragrafo a cui sono ancorate non è vuoto
+            try { if (Com.Int(Com.Get(Com.Get(r, "ShapeRange"), "Count")) > 0) return false; } catch { }
             return true;
         }
 

@@ -772,3 +772,7 @@ ModelProof – registro delle modifiche
 127. Annotazioni, pulsanti più chiari: «＋ Nuova annotazione» (elementi selezionati e/o testo del riquadro; se il testo
    contiene già gli ID non si ripetono), «Inserisci ID nel testo» (al posto del cursore), «Aggiungi alla riga
    selezionata» (testo in coda all'annotazione scelta nell'elenco). Tolti «Aggiungi selezione» e «Aggiungi testo».
+
+128. Word aperto, inserimento in ordine: il paragrafo di un'immagine «sopra e sotto» risultava vuoto e l'annotazione
+   nuova finiva tra l'annotazione precedente e la sua immagine (Word «scombinato» a ogni inserimento): ora conta come
+   contenuto.
