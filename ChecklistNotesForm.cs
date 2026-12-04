@@ -89,7 +89,8 @@ namespace ModelProof
             AllowDrop = true;
 
             BackColor = UiTheme.Panel;
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(10, 8, 6, 8), BackColor = UiTheme.Panel, AutoScroll = true };
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(10, 8, 6, 8), BackColor = UiTheme.Panel };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             for (int i = 0; i < 4; i++)
                 root.RowStyles.Add(i == 3 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
 
@@ -144,11 +145,13 @@ namespace ModelProof
             }
             _esito.SelectedIndexChanged += (s, e) => ShowEsito();
             var voceBody = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1 };
+            voceBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             voceBody.Controls.Add(_voce); voceBody.Controls.Add(esitoRow);
             root.Controls.Add(Card(L.T("Voce"), voceBody, null, false));
 
             // annotazione: tema, file, nota, selezione, testo libero
             var ann = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1 };
+            ann.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             var r2 = Grid(7, 1);
             _theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, DropDownWidth = 480 };
             _file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 96 };
@@ -274,6 +277,7 @@ namespace ModelProof
             r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(copies); r8.Controls.Add(_pending);
             // piede fisso in basso (sempre visibile, anche con la finestra bassa)
             var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Padding = new Padding(10, 2, 6, 6), BackColor = UiTheme.Panel };
+            foot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             foot.Controls.Add(r8);
             // messaggi: una riga, testo intero nel suggerimento
             _status = new Label { AutoSize = false, Dock = DockStyle.Fill, Height = 34, AutoEllipsis = true, Margin = new Padding(2, 2, 0, 0), ForeColor = UiTheme.Muted, BackColor = UiTheme.Panel };
@@ -287,6 +291,7 @@ namespace ModelProof
             _split.Panel1.Controls.Add(root);
             _split.Panel1.Controls.Add(foot);   // aggiunto dopo: si aggancia in basso prima che «root» riempia il resto
             var right = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(4, 8, 10, 8), BackColor = UiTheme.Panel };
+            right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var bar = Grid(5, 3);
@@ -355,7 +360,25 @@ namespace ModelProof
             ShowEsito();
         }
 
-        private static FlowLayoutPanel Flow() { return new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0, 2, 0, 2) }; }   // stretta: i pulsanti vanno a capo
+        /// <summary>
+        /// Riga di pulsanti che va a capo quando la finestra è stretta. Non «AutoSize»: una riga AutoSize si allarga per
+        /// stare su una riga sola (e allargava tutta la finestra); qui la larghezza è quella della colonna e l'altezza
+        /// si ricalcola da quanto serve a quella larghezza.
+        /// </summary>
+        private static FlowLayoutPanel Flow()
+        {
+            var f = new FlowLayoutPanel { AutoSize = false, Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, WrapContents = true, Margin = new Padding(0, 2, 0, 2), Height = 30 };
+            EventHandler fit = (s, e) =>
+            {
+                if (f.Width <= 0) return;
+                int h = f.GetPreferredSize(new Size(f.Width, 0)).Height;
+                if (h > 0 && Math.Abs(h - f.Height) > 1) f.Height = h;
+            };
+            f.SizeChanged += fit;
+            f.ControlAdded += fit;
+            f.Layout += (s, e) => fit(s, e);
+            return f;
+        }
         /// <summary>Riga a colonne: «stretch» è la colonna che si allarga con la finestra.</summary>
         private static TableLayoutPanel Grid(int cols, int stretch)
         {
@@ -369,6 +392,7 @@ namespace ModelProof
             var card = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 10), Margin = new Padding(0, 4, 0, 4), BackColor = UiTheme.Panel };
             if (!fill) { card.AutoSize = true; card.AutoSizeMode = AutoSizeMode.GrowAndShrink; }
             var t = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = !fill, ColumnCount = 1, BackColor = Color.White };
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             t.RowStyles.Add(fill ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
@@ -1074,7 +1098,7 @@ namespace ModelProof
                 ? L.F("Le annotazioni «Invia al Word» si aggiungono a {0}, dalla prima pagina libera, con «Scrivi nella checklist».", _notes.WordTarget)
                 : L.T("Nessun Word scelto: con «Scrivi nella checklist» si crea un report Word accanto alla checklist.");
             _wordTip.SetToolTip(_wordFile, t);
-            _wordFile.Text = _notes != null && _notes.WordTarget.Length > 0 ? "Word: " + Path.GetFileName(_notes.WordTarget) : L.T("Word…");
+            _wordFile.Text = _notes != null && _notes.WordTarget.Length > 0 ? L.T("Word ✓") : L.T("Word…");   // il nome del file nel suggerimento
         }
 
         // ------------------------------------------------------------------ scrittura

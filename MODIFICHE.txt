@@ -699,3 +699,11 @@ ModelProof – registro delle modifiche
 
 110. Annotazioni checklist: nel menu delle voci un pallino segna le voci con annotazioni (● da scrivere, ○ già scritte);
    clic su «N annotazioni da scrivere» porta alla prossima voce con annotazioni non ancora scritte.
+
+111. Annotazioni checklist, CORREZIONE IMPORTANTE: il salvataggio delle annotazioni falliva (data «Word scritto» vuota,
+   non salvabile con il fuso orario italiano) e, poiché il file veniva svuotato prima di scrivere, le annotazioni si
+   perdevano alla riapertura. Ora: la data si salva come numero; il salvataggio scrive tutto in memoria, poi su un file
+   temporaneo che sostituisce il vecchio (tenuto come .bak); all'apertura, se il file è rovinato, si riparte dal .bak.
+   Stessa scrittura sicura per le note salvate.
+   Grafica: le righe di pulsanti vanno a capo alla larghezza della colonna invece di allargare la finestra (che scorreva
+   di lato tagliando la parte sinistra); il pulsante del Word scelto mostra «Word ✓» (nome del file nel suggerimento).

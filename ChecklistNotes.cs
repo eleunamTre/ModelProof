@@ -60,7 +60,14 @@ namespace ModelProof
         [DataMember] public List<VoceOutcome> Outcomes = new List<VoceOutcome>();
         [DataMember] public long NextOrder = 1;
         [DataMember] public string WordPath = "";       // ultimo report Word scritto
-        [DataMember] public DateTime WordWritten;       // quando (per non sovrascrivere un Word modificato a mano)
+        // quando è stato scritto il Word (per non sovrascrivere un Word modificato a mano). Si salva come numero: la data
+        // vuota (mai scritto) con il fuso orario italiano faceva fallire il salvataggio di tutte le annotazioni.
+        [DataMember] public long WordWrittenTicks;
+        public DateTime WordWritten
+        {
+            get { return WordWrittenTicks > 0 ? new DateTime(WordWrittenTicks) : DateTime.MinValue; }
+            set { WordWrittenTicks = value.Ticks; }
+        }
         [DataMember] public string WordTarget = "";     // Word scelto dall'utente in cui aggiungere le annotazioni
         [DataMember] public string BackupDir = "";      // cartella delle copie di sicurezza (vuota = quella del plugin)
         [DataMember] public List<string> Replace = new List<string>();   // voci il cui contenuto si sostituisce alla prossima scrittura
@@ -150,14 +157,23 @@ namespace ModelProof
         public static ChecklistNotes Load(string checklist)
         {
             ChecklistNotes n = null;
-            try
+            string p = PathFor(checklist);
+            // file rovinato (o vuoto): si riparte dalla copia del salvataggio precedente
+            foreach (string f in new[] { p, p + ".bak" })
             {
-                string p = PathFor(checklist);
-                if (File.Exists(p))
-                    using (FileStream fs = File.OpenRead(p))
+                try
+                {
+                    if (!File.Exists(f) || new FileInfo(f).Length == 0) continue;
+                    using (FileStream fs = File.OpenRead(f))
                         n = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+                    if (n != null)
+                    {
+                        if (f != p) Log.Write("Annotazioni checklist", "file delle annotazioni ripreso dalla copia precedente: " + f);
+                        break;
+                    }
+                }
+                catch (Exception ex) { Log.Error("Annotazioni checklist", ex); n = null; }
             }
-            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
             n = n ?? new ChecklistNotes();
             n.ChecklistPath = checklist ?? "";
             if (n.Entries == null) n.Entries = new List<NoteEntry>();
@@ -178,10 +194,24 @@ namespace ModelProof
             {
                 string p = PathFor(ChecklistPath);
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(p));
-                using (FileStream fs = File.Create(p))
-                    new DataContractJsonSerializer(typeof(ChecklistNotes)).WriteObject(fs, this);
+                WriteSafely(p, s => new DataContractJsonSerializer(typeof(ChecklistNotes)).WriteObject(s, this));
             }
             catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+        }
+
+        /// <summary>
+        /// Scrittura sicura: prima tutto in memoria (se fallisce, il file resta com'era), poi un file temporaneo che
+        /// sostituisce quello vecchio, tenuto come «.bak» (copia del salvataggio precedente).
+        /// </summary>
+        private static void WriteSafely(string path, Action<Stream> write)
+        {
+            byte[] data;
+            using (var ms = new MemoryStream()) { write(ms); data = ms.ToArray(); }
+            if (data.Length == 0) throw new IOException("dati vuoti: file non sostituito");
+            string tmp = path + ".tmp";
+            File.WriteAllBytes(tmp, data);
+            if (File.Exists(path)) File.Replace(tmp, path, path + ".bak", true);
+            else File.Move(tmp, path);
         }
 
         // ------------------------------------------------------------------ note salvate (valgono per tutte le checklist)
@@ -206,8 +236,7 @@ namespace ModelProof
             try
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LibraryPath));
-                using (FileStream fs = File.Create(LibraryPath))
-                    new DataContractJsonSerializer(typeof(List<FootNote>)).WriteObject(fs, notes.OrderBy(n => n.Number).ToList());
+                WriteSafely(LibraryPath, s => new DataContractJsonSerializer(typeof(List<FootNote>)).WriteObject(s, notes.OrderBy(n => n.Number).ToList()));
             }
             catch (Exception ex) { Log.Error("Note salvate", ex); }
         }
