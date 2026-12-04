@@ -1007,7 +1007,7 @@ namespace ModelProof
         /// Testo di una cella diviso per la lettura (solo nella vista, nell'Excel resta com'è): un gruppo per riga (dopo
         /// «);»), «File ARC – …» con il nome del file come sottotitolo.
         /// </summary>
-        private static void AddLines(List<SheetLine> lines, string t, SheetLineKind kind)
+        private static void AddLines(List<SheetLine> lines, string t, SheetLineKind kind, bool notes = false)
         {
             t = (t ?? "").Replace("\r\n", "\n").Trim();
             if (t.Length == 0) return;
@@ -1022,20 +1022,20 @@ namespace ModelProof
                     lines.Add(new SheetLine(SheetLineKind.File, m.Groups[1].Value));
                     line = m.Groups[2].Value;
                 }
-                lines.Add(new SheetLine(kind, (kind == SheetLineKind.Added ? "+ " : "") + line));
+                lines.Add(new SheetLine(kind, (kind == SheetLineKind.Added ? "+ " : "") + line) { Notes = notes });
             }
         }
 
-        private static void AddCell(List<SheetLine> lines, string title, string kept, string add, bool changed, string lost)
+        private static void AddCell(List<SheetLine> lines, string title, string kept, string add, bool changed, string lost, bool notes = false)
         {
             if (kept.Trim().Length == 0 && add.Length == 0 && lost.Length == 0) return;
             lines.Add(new SheetLine(SheetLineKind.Label, title));
-            if (lost.Length > 0) AddLines(lines, lost, SheetLineKind.Lost);
-            if (!changed) AddLines(lines, kept.TrimEnd() + (kept.Trim().Length > 0 && add.Length > 0 ? "\n" : "") + add, SheetLineKind.Text);
+            if (lost.Length > 0) AddLines(lines, lost, SheetLineKind.Lost, notes);
+            if (!changed) AddLines(lines, kept.TrimEnd() + (kept.Trim().Length > 0 && add.Length > 0 ? "\n" : "") + add, SheetLineKind.Text, notes);
             else
             {
-                AddLines(lines, kept, SheetLineKind.Text);
-                AddLines(lines, add, SheetLineKind.Added);
+                AddLines(lines, kept, SheetLineKind.Text, notes);
+                AddLines(lines, add, SheetLineKind.Added, notes);
             }
         }
 
@@ -1077,7 +1077,7 @@ namespace ModelProof
                     b.Esito = esitoChanges ? newEsito : esito;
                     b.OldEsito = esitoChanges && esito.Length > 0 ? esito : "";
                     AddCell(b.Lines, L.T("Commenti"), mKept, mAdd, mChanged, mLost);
-                    AddCell(b.Lines, L.T("Note"), nKept, nAdd, nChanged, nLost);
+                    AddCell(b.Lines, L.T("Note"), nKept, nAdd, nChanged, nLost, true);
                     blocks.Add(b);
                 }
                 if (blocks.Count == 0) _sheet.ShowMessage(L.T("Nessuna voce compilata."));
