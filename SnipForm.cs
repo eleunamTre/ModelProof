@@ -39,7 +39,7 @@ namespace ModelProof
             _dark = new Bitmap(shot.Width, shot.Height);
             using (Graphics g = Graphics.FromImage(_dark))
             {
-                g.DrawImageUnscaled(shot, 0, 0);
+                g.DrawImage(shot, new Rectangle(0, 0, shot.Width, shot.Height), new Rectangle(0, 0, shot.Width, shot.Height), GraphicsUnit.Pixel);
                 using (var b = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(b, 0, 0, shot.Width, shot.Height);
             }
             FormBorderStyle = FormBorderStyle.None;
@@ -78,10 +78,20 @@ namespace ModelProof
             DoubleClick += (s, e) => { if (_sel.Width > 4) { DialogResult = DialogResult.OK; Close(); } };
         }
 
+        /// <summary>Spostandosi tra schermi con ridimensionamento diverso Windows ridimensionerebbe la finestra: si ignora.</summary>
+        protected override void WndProc(ref Message m)
+        {
+            const int WM_DPICHANGED = 0x02E0;
+            if (m.Msg == WM_DPICHANGED) { m.Result = IntPtr.Zero; return; }
+            base.WndProc(ref m);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.DrawImageUnscaled(_dark, 0, 0);
+            // pixel per pixel: DrawImageUnscaled usa i DPI dell'immagine e sugli schermi ridimensionati (125%, 150%)
+            // la ingrandiva («schermo zoomato»)
+            g.DrawImage(_dark, new Rectangle(0, 0, _dark.Width, _dark.Height), new Rectangle(0, 0, _dark.Width, _dark.Height), GraphicsUnit.Pixel);
             if (_sel.Width > 0 && _sel.Height > 0)
             {
                 g.DrawImage(_shot, _sel, _sel, GraphicsUnit.Pixel);
