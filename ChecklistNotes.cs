@@ -62,6 +62,16 @@ namespace ModelProof
         [DataMember] public string WordPath = "";       // ultimo report Word scritto
         [DataMember] public DateTime WordWritten;       // quando (per non sovrascrivere un Word modificato a mano)
         [DataMember] public string WordTarget = "";     // Word scelto dall'utente in cui aggiungere le annotazioni
+        [DataMember] public List<string> Replace = new List<string>();   // voci il cui contenuto si sostituisce alla prossima scrittura
+
+        public bool IsReplace(string voce) { return Replace != null && Replace.Contains(voce); }
+
+        public void SetReplace(string voce, bool on)
+        {
+            if (Replace == null) Replace = new List<string>();
+            Replace.Remove(voce);
+            if (on) Replace.Add(voce);
+        }
 
         /// <summary>Cambia il Word in cui scrivere: le annotazioni «Invia al Word» andranno tutte nel nuovo file.</summary>
         public void SetWordTarget(string path)
@@ -141,6 +151,7 @@ namespace ModelProof
             if (n.Notes == null) n.Notes = new List<FootNote>();
             if (n.Generated == null) n.Generated = new List<GeneratedCell>();
             if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
+            if (n.Replace == null) n.Replace = new List<string>();
             // checklist nuova: si parte dalle note salvate
             if (n.Notes.Count == 0 && n.Entries.Count == 0)
                 n.Notes = LoadLibrary().Select(x => new FootNote { Number = x.Number, Text = x.Text }).ToList();
@@ -317,8 +328,9 @@ namespace ModelProof
                 ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == voce);
                 if (item == null) { log.AppendLine(L.F("voce {0} non trovata nel foglio", voce)); continue; }
                 bool any = false;
-                any |= WriteCell(x, item.Row, voce, "M", e => true, (f) => Compose(voce, f));
-                any |= WriteCell(x, item.Row, voce, "N", e => true, (f) => ComposeNotes(voce, f));
+                bool replace = IsReplace(voce);
+                any |= WriteCell(x, item.Row, voce, "M", replace, (f) => Compose(voce, f));
+                any |= WriteCell(x, item.Row, voce, "N", replace, (f) => ComposeNotes(voce, f));
                 string esito = Outcome(voce);
                 if (esito.Length > 0) { x.SetText(item.Row, "K", esito); any = true; }
                 if (any)
@@ -328,13 +340,24 @@ namespace ModelProof
                 }
             }
             foreach (NoteEntry e in Entries) e.Written = true;
+            Replace.Clear();   // la sostituzione vale una volta: dopo, il testo corretto a mano resta
             return log.ToString();
         }
 
-        private bool WriteCell(ChecklistXlsx x, int row, string voce, string col, Func<NoteEntry, bool> all,
+        private bool WriteCell(ChecklistXlsx x, int row, string voce, string col, bool replace,
             Func<Func<NoteEntry, bool>, List<TextRun>> compose)
         {
             string key = voce + "|" + col;
+            if (replace)
+            {
+                // «sostituisci»: la cella diventa solo il testo delle annotazioni (quello che c'era si perde)
+                List<TextRun> all = compose(null);
+                string allText = Plain(all);
+                if (allText.Length == 0) return false;
+                x.SetRuns(row, col, all);
+                SetGenerated(key, allText);
+                return true;
+            }
             List<TextRun> existing = x.GetRuns(row, col);
             string existingText = Plain(existing);
             string previous = GetGenerated(key);
@@ -369,6 +392,40 @@ namespace ModelProof
             x.SetRuns(row, col, added);
             SetGenerated(key, addedText);
             return true;
+        }
+
+        /// <summary>
+        /// Anteprima di una cella (M o N) senza scrivere niente: «kept» = testo che resta, «added» = testo che il plugin
+        /// scriverà, «changed» = la prossima scrittura cambia la cella, «lost» = testo che con «sostituisci» si perde.
+        /// Stessa logica di WriteCell.
+        /// </summary>
+        public void PreviewCell(ChecklistXlsx x, int row, string voce, string col, out string kept, out string added, out bool changed, out string lost)
+        {
+            Func<Func<NoteEntry, bool>, List<TextRun>> compose = col == "N" ? (Func<Func<NoteEntry, bool>, List<TextRun>>)(f => ComposeNotes(voce, f)) : (f => Compose(voce, f));
+            string existing = Plain(x.GetRuns(row, col));
+            string previous = GetGenerated(voce + "|" + col);
+            lost = "";
+            if (IsReplace(voce))
+            {
+                added = Plain(compose(null));
+                kept = added.Length > 0 ? "" : existing;
+                lost = added.Length > 0 ? existing : "";
+                changed = added.Length > 0 && added != existing;
+                return;
+            }
+            if (previous.Length > 0 && existing.EndsWith(previous, StringComparison.Ordinal))
+            {
+                kept = existing.Substring(0, existing.Length - previous.Length);
+                added = Plain(compose(null));
+                changed = added.Length > 0 && (kept.Trim().Length > 0 ? "\n\n" + added : added) != previous;
+            }
+            else
+            {
+                kept = existing;
+                added = Plain(previous.Length > 0 ? compose(e => !e.Written) : compose(null));
+                changed = added.Length > 0;
+            }
+            if (added.Length == 0) { kept = existing; changed = false; }
         }
 
         /// <summary>I primi «length» caratteri dei pezzi di testo (con la loro formattazione).</summary>

@@ -86,6 +86,8 @@ namespace ModelProof
         [DataMember] public string ChecklistPath;
         /// <summary>«Invia al Word» acceso nella finestra delle annotazioni.</summary>
         [DataMember] public bool ChecklistToWord;
+        /// <summary>Checklist a destra nascosta nella finestra delle annotazioni.</summary>
+        [DataMember] public bool ChecklistPaneHidden;
 
         private static Settings _current;
 

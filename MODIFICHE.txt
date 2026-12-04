@@ -641,3 +641,10 @@ ModelProof – registro delle modifiche
    scritture successive aggiungono solo le annotazioni nuove, in fondo alla loro voce e al loro file (titoli con un
    segnalibro nascosto), le voci nuove nell'ordine della checklist. Si usano gli stili del documento (titolo 1 e 2,
    paragrafo elenco). Senza Word scelto resta il report creato accanto alla checklist.
+
+99. Annotazioni checklist: la finestra mostra a destra la checklist (si nasconde con «Nascondi checklist»). Per ogni
+   voce: descrizione, esito, commenti (M) e note (N); nero = già nel file, blu = verrà scritto alla prossima «Scrivi nella
+   checklist», barrato = si perde. La voce scelta a sinistra è evidenziata e la vista ci scorre sopra; un clic su una
+   voce a destra la sceglie a sinistra. «Ricarica» rilegge il file, «Solo voci compilate» nasconde le altre.
+   «Sostituisci il contenuto della voce»: alla prossima scrittura le celle della voce diventano solo il testo delle
+   annotazioni (vale una volta sola, poi il testo corretto a mano torna a restare).

@@ -273,6 +273,16 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Ricarica"] = "Reload";
+            d["Solo voci compilate"] = "Filled items only";
+            d["Sostituisci il contenuto della voce"] = "Replace the item content";
+            d["Alla prossima «Scrivi nella checklist» le celle della voce scelta (commenti e note) diventano solo il testo delle annotazioni: quello che c'è ora si perde (barrato qui sotto). Vale una volta sola."] = "With the next «Write to checklist» the cells of the chosen item (comments and notes) become only the annotation text: what is there now is lost (struck through below). It applies once.";
+            d["Mostra checklist ▸"] = "Show checklist ▸";
+            d["Nascondi checklist ◂"] = "Hide checklist ◂";
+            d["Checklist ricaricata dal file (le modifiche non salvate in Excel non si vedono)."] = "Checklist reloaded from the file (changes not saved in Excel are not shown).";
+            d["Scegli il file Excel della checklist."] = "Choose the checklist Excel file.";
+            d["Commenti"] = "Comments";
+            d["Nessuna voce compilata."] = "No filled items.";
             d["parte «{0}» mancante nel Word"] = "part «{0}» missing in the Word file";
             d["Word non trovato: {0}"] = "Word file not found: {0}";
             d["Word…"] = "Word…";

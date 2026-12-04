@@ -38,6 +38,13 @@ namespace ModelProof
         private readonly NumericUpDown _note;
         private readonly TextBox _free, _preview;
         private readonly ListView _list;
+        private readonly SplitContainer _split;
+        private readonly RichTextBox _sheet;
+        private readonly CheckBox _onlyFilled, _replace;
+        private readonly Button _pane;
+        private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
+        private readonly List<KeyValuePair<int, string>> _blocks = new List<KeyValuePair<int, string>>();   // inizio testo → voce
+        private const int LeftWidth = 620, RightWidth = 560;
 
         public static void ShowWindow(IntPtr owner, ProjectConfig cfg, string hostLabel, List<PickedElement> picked)
         {
@@ -66,7 +73,7 @@ namespace ModelProof
             Text = L.T("ModelProof – Annotazioni checklist");
             StartPosition = FormStartPosition.Manual;
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            Size = new Size(620, 720);
+            Size = new Size(LeftWidth + (Settings.Current.ChecklistPaneHidden ? 0 : RightWidth), 720);
             Location = new Point(wa.Right - Width - 20, wa.Top + 80);
             MinimumSize = new Size(520, 560);
             ShowInTaskbar = false;
@@ -81,7 +88,9 @@ namespace ModelProof
             var choose = new Button { Text = L.T("Checklist…"), AutoSize = true };
             choose.Click += (s, e) => ChooseChecklist();
             _path = new Label { AutoSize = true, Margin = new Padding(6, 8, 0, 0), ForeColor = Color.DimGray };
-            r0.Controls.Add(choose); r0.Controls.Add(_path);
+            _pane = new Button { AutoSize = true };
+            _pane.Click += (s, e) => TogglePane();
+            r0.Controls.Add(choose); r0.Controls.Add(_pane); r0.Controls.Add(_path);
             root.Controls.Add(r0);
 
             // voce ed esito
@@ -177,7 +186,36 @@ namespace ModelProof
             r8.Controls.Add(write); r8.Controls.Add(open); r8.Controls.Add(_status);
             root.Controls.Add(r8);
 
-            Controls.Add(root);
+            // checklist a destra: cosa c'è nel file e cosa verrà scritto
+            _split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical, FixedPanel = FixedPanel.Panel1 };
+            _split.Panel1.Controls.Add(root);
+            var right = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(4, 8, 8, 8) };
+            right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var bar = Flow();
+            var reload = new Button { Text = L.T("Ricarica"), AutoSize = true };
+            reload.Click += (s, e) => ReloadSheet();
+            _onlyFilled = new CheckBox { Text = L.T("Solo voci compilate"), AutoSize = true, Margin = new Padding(8, 6, 0, 0) };
+            _onlyFilled.CheckedChanged += (s, e) => RenderSheet();
+            _replace = new CheckBox { Text = L.T("Sostituisci il contenuto della voce"), AutoSize = true, Margin = new Padding(8, 6, 0, 0) };
+            new ToolTip().SetToolTip(_replace, L.T("Alla prossima «Scrivi nella checklist» le celle della voce scelta (commenti e note) diventano solo il testo delle annotazioni: quello che c'è ora si perde (barrato qui sotto). Vale una volta sola."));
+            _replace.CheckedChanged += (s, e) =>
+            {
+                if (_filling || _notes == null || CurrentVoce == null) return;
+                _notes.SetReplace(CurrentVoce, _replace.Checked);
+                _notes.Save();
+                RenderSheet();
+            };
+            bar.Controls.Add(reload); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace);
+            right.Controls.Add(bar);
+            _sheet = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = SystemColors.Window, DetectUrls = false, WordWrap = true, HideSelection = true };
+            _sheet.MouseUp += (s, e) => { if (e.Button == MouseButtons.Left && _sheet.SelectionLength == 0) PickVoceAt(_sheet.GetCharIndexFromPosition(e.Location)); };
+            right.Controls.Add(_sheet);
+            _split.Panel2.Controls.Add(right);
+            _split.Panel2Collapsed = Settings.Current.ChecklistPaneHidden;
+            Controls.Add(_split);
+            Load += (s, e) => { try { if (!_split.Panel2Collapsed) _split.SplitterDistance = LeftWidth; } catch { } };
+            UpdatePaneButton();
 
             _voce.SelectedIndexChanged += (s, e) => { if (!_filling) VoceChanged(); };
             _esito.SelectedIndexChanged += (s, e) =>
@@ -243,6 +281,7 @@ namespace ModelProof
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
                 _path.Text = Path.GetFileName(path);
+                _xlsx = x;
                 ShowWordTarget();
                 string keep = CurrentVoce;
                 _filling = true;
@@ -455,6 +494,7 @@ namespace ModelProof
                 }
             _list.EndUpdate();
             UpdatePreview();
+            RenderSheet();
         }
 
         private void UpdatePreview()
@@ -590,6 +630,161 @@ namespace ModelProof
             }
         }
 
+        // ------------------------------------------------------------------ checklist a destra
+
+        private void TogglePane()
+        {
+            bool hide = !_split.Panel2Collapsed;
+            if (hide)
+            {
+                int pane = _split.Width - _split.SplitterDistance;
+                _split.Panel2Collapsed = true;
+                Width = Math.Max(MinimumSize.Width, Width - pane);
+            }
+            else
+            {
+                int left = _split.Width;
+                Rectangle wa = Screen.FromControl(this).WorkingArea;
+                Width = Math.Min(wa.Width, Width + RightWidth);
+                if (Right > wa.Right) Left = Math.Max(wa.Left, wa.Right - Width);
+                _split.Panel2Collapsed = false;
+                try { _split.SplitterDistance = Math.Min(left, _split.Width - 100); } catch { }
+            }
+            Settings.Current.ChecklistPaneHidden = hide;
+            Settings.Current.Save();
+            UpdatePaneButton();
+            if (!hide) RenderSheet();
+        }
+
+        private void UpdatePaneButton()
+        {
+            _pane.Text = _split.Panel2Collapsed ? L.T("Mostra checklist ▸") : L.T("Nascondi checklist ◂");
+        }
+
+        private void ReloadSheet()
+        {
+            if (_notes == null) return;
+            try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); _status.Text = L.T("Checklist ricaricata dal file (le modifiche non salvate in Excel non si vedono)."); }
+            catch (Exception ex) { Log.Error("Checklist", ex); _status.Text = L.F("Non riesco a leggere la checklist: {0}", ex.Message); }
+            RenderSheet();
+        }
+
+        private void PickVoceAt(int index)
+        {
+            string voce = null;
+            foreach (var b in _blocks) { if (b.Key <= index) voce = b.Value; else break; }
+            if (voce == null || voce == CurrentVoce) return;
+            ChecklistItem it = _items.FirstOrDefault(i => i.Id == voce);
+            if (it != null) _voce.SelectedItem = it;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        private Font _bold, _strike, _small;
+
+        private void Put(string text, Font font, Color color)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            _sheet.SelectionStart = _sheet.TextLength;
+            _sheet.SelectionLength = 0;
+            _sheet.SelectionFont = font ?? _sheet.Font;
+            _sheet.SelectionColor = color;
+            _sheet.SelectionBackColor = _sheet.BackColor;
+            _sheet.SelectedText = text.Replace("\r\n", "\n");
+        }
+
+        /// <summary>
+        /// Una voce per blocco: descrizione, esito, commenti (colonna M) e note (N). Nero = già nel file, blu = verrà
+        /// scritto con «Scrivi nella checklist», barrato = si perde con «sostituisci». La voce scelta è evidenziata.
+        /// </summary>
+        private void RenderSheet()
+        {
+            if (_split == null || _split.Panel2Collapsed) return;
+            bool wasFilling = _filling;
+            _filling = true;
+            _replace.Checked = _notes != null && CurrentVoce != null && _notes.IsReplace(CurrentVoce);
+            _replace.Enabled = _notes != null && CurrentVoce != null;
+            _filling = wasFilling;
+            if (_bold == null)
+            {
+                _bold = new Font(_sheet.Font, FontStyle.Bold);
+                _strike = new Font(_sheet.Font, FontStyle.Strikeout);
+                _small = new Font(_sheet.Font.FontFamily, _sheet.Font.Size - 1f, FontStyle.Italic);
+            }
+            Color added = Color.FromArgb(0, 90, 200), label = Color.Gray, text = SystemColors.WindowText;
+            SendMessage(_sheet.Handle, 0x000B, IntPtr.Zero, IntPtr.Zero);   // WM_SETREDRAW off
+            _sheet.ReadOnly = false;   // il testo si inserisce da codice; l'utente non può scrivere
+            try
+            {
+                _sheet.Clear();
+                _blocks.Clear();
+                if (_xlsx == null || _notes == null) { Put(L.T("Scegli il file Excel della checklist."), _small, label); return; }
+                string cur = CurrentVoce;
+                int curStart = -1, curEnd = -1;
+                foreach (ChecklistItem item in _xlsx.Items)
+                {
+                    string mKept, mAdd, mLost, nKept, nAdd, nLost;
+                    bool mChanged, nChanged;
+                    _notes.PreviewCell(_xlsx, item.Row, item.Id, "M", out mKept, out mAdd, out mChanged, out mLost);
+                    _notes.PreviewCell(_xlsx, item.Row, item.Id, "N", out nKept, out nAdd, out nChanged, out nLost);
+                    string esito = _xlsx.GetText(item.Row, "K").Trim(), newEsito = _notes.Outcome(item.Id);
+                    bool filled = esito.Length + newEsito.Length + mKept.Trim().Length + nKept.Trim().Length > 0 || mChanged || nChanged;
+                    if (_onlyFilled.Checked && !filled && item.Id != cur) continue;
+
+                    int start = _sheet.TextLength;
+                    _blocks.Add(new KeyValuePair<int, string>(start, item.Id));
+                    Put(item + "\n", _bold, text);
+                    Put(L.T("Esito") + ": ", _small, label);
+                    if (newEsito.Length > 0 && newEsito != esito)
+                    {
+                        if (esito.Length > 0) Put(esito, _strike, label);
+                        Put((esito.Length > 0 ? " → " : "") + newEsito, _bold, added);
+                    }
+                    else Put(esito.Length > 0 ? esito : "–", null, text);
+                    Put("\n", null, text);
+                    Cell(L.T("Commenti"), mKept, mAdd, mChanged, mLost, added, label, text);
+                    Cell(L.T("Note"), nKept, nAdd, nChanged, nLost, added, label, text);
+                    Put("\n", null, text);
+                    if (item.Id == cur) { curStart = start; curEnd = _sheet.TextLength; }
+                }
+                if (_blocks.Count == 0) Put(L.T("Nessuna voce compilata."), _small, label);
+                if (curStart >= 0)
+                {
+                    _sheet.Select(curStart, curEnd - curStart);
+                    _sheet.SelectionBackColor = Color.FromArgb(255, 246, 200);
+                    _sheet.Select(Math.Max(curStart, curEnd - 1), 0);
+                    _sheet.ScrollToCaret();
+                    _sheet.Select(curStart, 0);
+                    _sheet.ScrollToCaret();
+                }
+            }
+            catch (Exception ex) { Log.Error("Checklist", ex); }
+            finally
+            {
+                _sheet.ReadOnly = true;
+                SendMessage(_sheet.Handle, 0x000B, new IntPtr(1), IntPtr.Zero);   // WM_SETREDRAW on
+                _sheet.Invalidate();
+            }
+        }
+
+        private void Cell(string title, string kept, string add, bool changed, string lost, Color added, Color label, Color text)
+        {
+            if (kept.Trim().Length == 0 && add.Length == 0 && lost.Length == 0) return;
+            Put(title + ": ", _small, label);
+            if (lost.Length > 0) { Put(lost.Trim(), _strike, label); Put("\n", null, text); }
+            if (!changed)
+            {
+                Put((kept.TrimEnd() + (kept.Trim().Length > 0 && add.Length > 0 ? "\n\n" : "") + add).Trim(), null, text);
+            }
+            else
+            {
+                if (kept.Trim().Length > 0) Put(kept.TrimEnd() + "\n\n", null, text);
+                Put(add, null, added);
+            }
+            Put("\n", null, text);
+        }
+
         // ------------------------------------------------------------------ Word dell'utente
 
         /// <summary>Sceglie il Word in cui aggiungere le annotazioni (dalla prima pagina libera); annulla = report creato dal plugin.</summary>
@@ -628,6 +823,7 @@ namespace ModelProof
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);
                 string backup = x.Save();
+                try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); } catch (Exception ex) { Log.Error("Checklist", ex); }
                 string word = null;
                 try { word = _notes.WriteWord(_items); }
                 catch (FileNotFoundException ex) { Log.Error("Report Word", ex); _status.Text = ex.Message; }
