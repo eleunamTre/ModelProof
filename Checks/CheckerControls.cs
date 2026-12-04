@@ -1198,18 +1198,26 @@ namespace ModelProof
                     XYZ dir = SideDirection(e, bb);
                     if (dir != null)
                     {
-                        // metà ingombro lungo la direzione dei lati, più 30 cm
+                        // metà ingombro lungo la direzione dei lati
                         double half = (Math.Abs(dir.X) * (bb.Max.X - bb.Min.X) + Math.Abs(dir.Y) * (bb.Max.Y - bb.Min.Y)) / 2.0;
-                        double off = half + 1.0;
                         double h = bb.Max.Z - bb.Min.Z;
                         double[] zs = { bb.Min.Z + Math.Min(1.0, h / 2.0), c.Z };
                         List<Phase> phases = RoomPhases();
+                        // per ogni lato: prima 30 cm oltre la faccia; se lì non c'è un locale (es. elemento dentro lo
+                        // sguincio di una finestra, con il locale più in là) si prova più lontano, fino a 1,5 m
+                        double[] steps = { 1.0, 2.0, 3.3, 4.9 };
                         foreach (int sign in new[] { 1, -1 })
-                            foreach (double z in zs)
+                            foreach (double step in steps)
                             {
-                                XYZ pt = new XYZ(c.X + sign * dir.X * off, c.Y + sign * dir.Y * off, z);
-                                if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
-                                else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                                bool found = false;
+                                foreach (double z in zs)
+                                {
+                                    double o = half + step;
+                                    XYZ pt = new XYZ(c.X + sign * dir.X * o, c.Y + sign * dir.Y * o, z);
+                                    if (phases.Count == 0) { Room r = _doc.GetRoomAtPoint(pt); if (r != null) { add(r); found = true; } }
+                                    else foreach (Phase ph in phases) { Room r = _doc.GetRoomAtPoint(pt, ph); if (r != null) { add(r); found = true; } }
+                                }
+                                if (found) break;
                             }
                     }
                     if (list.Count == 0)

@@ -607,3 +607,8 @@ ModelProof – registro delle modifiche
    Per ogni tipo escluso che usa un numero del gruppo c'è un avviso («il numero 1 del gruppo XX.yy è usato da un tipo di
    Stairs: Supports, categoria esclusa dal controllo: la progressione lo conta»), perché è strano che un componente
    abbia la numerazione della scala.
+
+92. Locale dell'elemento (coerenza con il locale, es. ZBS): per gli elementi sottili si cerca il locale su ciascun lato
+   prima a 30 cm dalla faccia, come prima; se lì non c'è un locale si prova più lontano (60 cm, 1 m, 1,5 m) e ci si
+   ferma al primo trovato. Caso visto: rivestimento sopra una finestra, 45 cm dentro lo sguincio di un muro spesso;
+   risultava solo il locale oltre la finestra.
