@@ -155,20 +155,17 @@ namespace ModelProof
             }
             catch { }
             string name = "Immagine " + id.ToString(CultureInfo.InvariantCulture);
-            // disposizione «sopra e sotto» (come nei report dell'utente): immagine ancorata al suo paragrafo, a sinistra
-            return "<w:p><w:pPr><w:keepLines/><w:spacing w:after=\"120\"/></w:pPr><w:r><w:drawing>" +
-                "<wp:anchor distT=\"0\" distB=\"114300\" distL=\"114300\" distR=\"114300\" simplePos=\"0\" relativeHeight=\"" + (251659264 + id) +
-                "\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
-                "<wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH>" +
-                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
-                "<wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapTopAndBottom/>" +
-                "<wp:docPr id=\"" + id + "\" name=\"" + name + "\"/>" +
+            // in linea, da sola nel suo paragrafo: a vista come «sopra e sotto» (testo sopra e sotto, niente accanto) ma si
+            // sposta con il testo, quindi non si sovrappone ad altro quando si aggiungono annotazioni (le immagini mobili
+            // ancorate si accavallavano)
+            return "<w:p><w:pPr><w:keepLines/><w:spacing w:before=\"60\" w:after=\"200\"/></w:pPr><w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
+                "<wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/><wp:docPr id=\"" + id + "\" name=\"" + name + "\"/>" +
                 "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>" +
                 "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic>" +
                 "<pic:nvPicPr><pic:cNvPr id=\"" + id + "\" name=\"" + name + "\"/><pic:cNvPicPr/></pic:nvPicPr>" +
                 "<pic:blipFill><a:blip r:embed=\"" + rid + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
                 "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + cx + "\" cy=\"" + cy + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>" +
-                "</pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>";
+                "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
         }
 
         // ================================================================== scrittura in un Word dell'utente
