@@ -539,6 +539,7 @@ namespace ModelProof
             d["Seleziona tutte le istanze nel modello"] = "Select all instances in the model";
             d["Copia ID di tutte le istanze ({0})"] = "Copy IDs of all instances ({0})";
             d["Copia ID di un'istanza per tipo ({0})"] = "Copy IDs of one instance per type ({0})";
+            d["il numero {0} del gruppo {1} è usato da un tipo di {2}, categoria esclusa dal controllo: la progressione lo conta"] = "number {0} of group {1} is used by a {2} type, a category excluded from the check: the sequence counts it";
         }
     }
 }

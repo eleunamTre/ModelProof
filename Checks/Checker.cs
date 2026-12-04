@@ -15,6 +15,8 @@ namespace ModelProof
     {
         public Element El;             // elemento da cui si leggono i parametri
         public ElementType Type;       // tipo collegato (per le istanze il loro tipo, per i tipi se stessi)
+        public bool Excluded;          // tipo di una categoria esclusa (conta solo nella numerazione)
+        public string ExcludedValue;   // il suo valore (es. il type mark)
         public Level Level;            // livello di appartenenza
         public List<Level> Levels;     // più livelli (tipi di sistema impiantistico: livelli degli elementi che li usano)
         public long Id;
@@ -45,6 +47,10 @@ namespace ModelProof
 
         private List<Element> _instances;
         private readonly Dictionary<long, ElementType> _types = new Dictionary<long, ElementType>();
+        // tipi degli elementi delle categorie escluse (es. rampe e pianerottoli delle scale): non si controllano, ma i
+        // loro numeri contano nella numerazione dei gruppi (altrimenti risultano «mancanti» numeri che esistono)
+        private readonly Dictionary<long, ElementType> _excludedTypes = new Dictionary<long, ElementType>();
+        private readonly Dictionary<long, long> _excludedFirst = new Dictionary<long, long>();
         private readonly Dictionary<long, long> _typeFirstInstance = new Dictionary<long, long>();
         private List<Level> _levels;
         private List<LinkedModel> _links;
@@ -254,7 +260,17 @@ namespace ModelProof
                 try
                 {
                     Category c = e.Category;
-                    if (c == null || c.CategoryType != CategoryType.Model || _excl.Contains(c)) continue;
+                    if (c == null || c.CategoryType != CategoryType.Model) continue;
+                    if (_excl.Contains(c))
+                    {
+                        ElementId xt = e.GetTypeId();
+                        if (xt != null && xt != ElementId.InvalidElementId && !_excludedTypes.ContainsKey(xt.Value))
+                        {
+                            var et = _doc.GetElement(xt) as ElementType;
+                            if (et != null) { _excludedTypes[xt.Value] = et; _excludedFirst[xt.Value] = e.Id.Value; }
+                        }
+                        continue;
+                    }
                     ElementId tid = e.GetTypeId();
                     if (tid == null || tid == ElementId.InvalidElementId) continue;
                     if (e is ImportInstance) continue;                             // DWG/DXF importati o collegati: non sono elementi del modello
@@ -407,7 +423,44 @@ namespace ModelProof
                 }
             }
 
-            if (rule.NumberGroup != null) CheckNumbering(rule, rr, numbers);
+            if (rule.NumberGroup != null)
+            {
+                AddExcludedNumbers(rule, numbers);
+                CheckNumbering(rule, rr, numbers);
+            }
+        }
+
+        /// <summary>
+        /// Numeri usati dai tipi delle categorie escluse (es. pianerottoli e rampe delle scale): entrano
+        /// nella numerazione del loro gruppo, così non risultano mancanti e i doppioni con loro si vedono.
+        /// </summary>
+        private void AddExcludedNumbers(Rule rule, List<Tuple<string, int, Target>> numbers)
+        {
+            if (rule.Regex == null || rule.OnlyCoherence) return;
+            if (rule.Object != "tipi" && rule.Object != "tipi di sistema" && rule.Object != "tipi caricabili") return;
+            foreach (var kv in _excludedTypes)
+            {
+                try
+                {
+                    if (_types.ContainsKey(kv.Key)) continue;
+                    ElementType type = kv.Value;
+                    bool loadable = RevitUtil.IsLoadable(type);
+                    if (rule.Object == "tipi di sistema" && loadable) continue;
+                    if (rule.Object == "tipi caricabili" && !loadable) continue;
+                    var t = new Target { El = type, Type = type, Id = kv.Key, ShowId = _excludedFirst[kv.Key], Category = CatName(type), FamilyType = FamType(type), Excluded = true };
+                    bool exists;
+                    string value = ReadField(rule.Object, t, rule.Fields[0], out exists);
+                    if (!exists || string.IsNullOrWhiteSpace(value)) continue;
+                    Match m = SafeMatch(rule.Regex, value);
+                    if (!m.Success) continue;
+                    t.ExcludedValue = value;
+                    RxGroup g = m.Groups[rule.NumberGroup];
+                    int n;
+                    if (g.Success && int.TryParse(g.Value, NumberStyles.None, CultureInfo.InvariantCulture, out n))
+                        numbers.Add(Tuple.Create(string.Join(".", rule.NumberBy.Select(b => m.Groups[b].Success ? m.Groups[b].Value : "")), n, t));
+                }
+                catch { }
+            }
         }
 
         private void CheckCoherence(Rule rule, RuleResult rr, Target t, string field, string value, Match m, bool error)
@@ -450,6 +503,11 @@ namespace ModelProof
                         foreach (var item in same)
                             rr.Issues.Add(MakeIssue(rule, item.Item3, rule.Duplicates == "errore", IssueKind.Numerazione, rule.Fields[0], "",
                                 L.F("numero {0} usato più volte nel gruppo {1}", same.Key, label)));
+                // numeri usati da tipi di categorie escluse (es. componenti delle scale): contano nella progressione, ma si
+                // segnala con un avviso, perché è strano che un componente abbia la numerazione del gruppo
+                foreach (var item in group.Where(x => x.Item3.Excluded))
+                    rr.Issues.Add(MakeIssue(rule, item.Item3, false, IssueKind.Numerazione, rule.Fields[0], item.Item3.ExcludedValue ?? "",
+                        L.F("il numero {0} del gruppo {1} è usato da un tipo di {2}, categoria esclusa dal controllo: la progressione lo conta", item.Item2, label, item.Item3.Category)));
                 if (rule.Gaps != "no")
                 {
                     var present = new HashSet<int>(group.Select(x => x.Item2));

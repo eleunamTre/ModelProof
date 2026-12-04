@@ -561,3 +561,11 @@ ModelProof – registro delle modifiche
 
 86. Barra: «Regole del progetto» spostato nel pannello «Verifica», dopo «Verifica modello» e «Ultimi risultati» (con un
    separatore); tolto il pannello «Configurazione».
+
+91. Numerazione dei tipi e categorie escluse: i tipi degli elementi delle categorie in [ESCLUSIONI] (es. rampe e
+   pianerottoli delle scale) non si controllano, ma i loro numeri ora contano nella numerazione del gruppo. Prima, con
+   i numeri 1…11 usati da pianerottoli e rampe e 12…17 dalle scale, risultavano «mancano i numeri 1…11».
+   Anche i doppioni con i tipi esclusi si vedono.
+   Per ogni tipo escluso che usa un numero del gruppo c'è un avviso («il numero 1 del gruppo XX.yy è usato da un tipo di
+   Stairs: Supports, categoria esclusa dal controllo: la progressione lo conta»), perché è strano che un componente
+   abbia la numerazione della scala.
