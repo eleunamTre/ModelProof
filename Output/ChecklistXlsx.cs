@@ -364,7 +364,10 @@ namespace ModelProof
                 DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
             string ext = System.IO.Path.GetExtension(path), backup = stem + ext;
             for (int i = 2; File.Exists(backup); i++) backup = stem + "_" + i.ToString(CultureInfo.InvariantCulture) + ext;
-            File.Copy(path, backup, false);
+            // copia leggendo con condivisione: File.Copy rifiuta un file aperto in Excel (o in Word)
+            using (var src = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var dst = new FileStream(backup, FileMode.CreateNew, FileAccess.Write))
+                src.CopyTo(dst);
             Prune(path, dir);
             return backup;
         }

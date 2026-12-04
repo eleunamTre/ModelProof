@@ -52,6 +52,44 @@ namespace ModelProof
 
         public static int Int(object v) { return Convert.ToInt32(v, CultureInfo.InvariantCulture); }
 
+        [DllImport("ole32.dll")]
+        private static extern int GetRunningObjectTable(int reserved, out System.Runtime.InteropServices.ComTypes.IRunningObjectTable rot);
+
+        [DllImport("ole32.dll")]
+        private static extern int CreateBindCtx(int reserved, out System.Runtime.InteropServices.ComTypes.IBindCtx ctx);
+
+        /// <summary>
+        /// File aperto (cartella di Excel, documento di Word) cercato per percorso tra gli oggetti registrati da Windows:
+        /// lo trova in qualunque istanza del programma, anche quando il programma non risulta «attivo».
+        /// </summary>
+        public static object OpenFile(string path)
+        {
+            try
+            {
+                System.Runtime.InteropServices.ComTypes.IRunningObjectTable rot;
+                System.Runtime.InteropServices.ComTypes.IBindCtx ctx;
+                if (GetRunningObjectTable(0, out rot) != 0 || CreateBindCtx(0, out ctx) != 0) return null;
+                System.Runtime.InteropServices.ComTypes.IEnumMoniker en;
+                rot.EnumRunning(out en);
+                var one = new System.Runtime.InteropServices.ComTypes.IMoniker[1];
+                while (en.Next(1, one, IntPtr.Zero) == 0)
+                {
+                    try
+                    {
+                        string name;
+                        one[0].GetDisplayName(ctx, null, out name);
+                        if (string.IsNullOrEmpty(name) || !SamePath(name, path)) continue;
+                        object o;
+                        rot.GetObject(one[0], out o);
+                        if (o != null) return o;
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         public static bool SamePath(string a, string b)
         {
             try { return string.Equals(Path.GetFullPath(a ?? ""), Path.GetFullPath(b ?? ""), StringComparison.OrdinalIgnoreCase); }
@@ -81,6 +119,8 @@ namespace ModelProof
         /// <summary>Cartella di lavoro aperta con quel percorso, oppure null.</summary>
         public static object Workbook(string path)
         {
+            object byPath = Com.OpenFile(path);
+            if (byPath != null && IsMember(byPath, "Worksheets")) return byPath;
             object app = Com.Active("Excel.Application");
             if (app == null) return null;
             try
@@ -99,6 +139,12 @@ namespace ModelProof
                 Log.Error("Excel aperto", ex);
             }
             return null;
+        }
+
+        /// <summary>L'oggetto ha quella proprietà (per distinguere una cartella di Excel da un documento di Word).</summary>
+        public static bool IsMember(object o, string name)
+        {
+            try { Com.Get(o, name); return true; } catch { return false; }
         }
 
         private static object Sheet(object wb, string name)
@@ -192,6 +238,8 @@ namespace ModelProof
         public static object Document(string path)
         {
             if (string.IsNullOrEmpty(path)) return null;
+            object byPath = Com.OpenFile(path);
+            if (byPath != null && ExcelLive.IsMember(byPath, "Paragraphs")) return byPath;
             object app = App();
             if (app == null) return null;
             try

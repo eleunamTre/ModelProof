@@ -707,3 +707,8 @@ ModelProof – registro delle modifiche
    Stessa scrittura sicura per le note salvate.
    Grafica: le righe di pulsanti vanno a capo alla larghezza della colonna invece di allargare la finestra (che scorreva
    di lato tagliando la parte sinistra); il pulsante del Word scelto mostra «Word ✓» (nome del file nel suggerimento).
+
+112. Checklist aperta in Excel: la scrittura falliva con «file aperto in Excel» perché la copia di sicurezza (File.Copy)
+   non legge un file aperto in scrittura da Excel; ora la copia legge con condivisione. Riconoscimento del file aperto
+   più sicuro: si cerca per percorso tra i file aperti registrati da Windows (qualunque istanza di Excel o Word), poi
+   come prima nel programma attivo.
