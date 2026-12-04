@@ -279,7 +279,9 @@ namespace ModelProof
             {
                 var rEl = new XElement(S + "r");
                 if (run.RawProps != null) rEl.Add(new XElement(run.RawProps));
-                else if (run.Superscript) rEl.Add(new XElement(S + "rPr", new XElement(S + "vertAlign", new XAttribute("val", "superscript"))));
+                else if (run.Superscript)   // numero della nota: in apice e rosso
+                    rEl.Add(new XElement(S + "rPr", new XElement(S + "color", new XAttribute("rgb", "FFFF0000")),
+                        new XElement(S + "vertAlign", new XAttribute("val", "superscript"))));
                 var t = new XElement(S + "t", run.Text);
                 t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
                 rEl.Add(t);
