@@ -687,9 +687,11 @@ namespace ModelProof
                     {
                         var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
                         string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
+                        bool themeIsMsg = string.Equals(theme, byMsg.Key, StringComparison.CurrentCulture);
                         string text = extra.Length > 0 && MentionsAll(extra, els.Select(x => x.Id)) ? extra
                             : extra.Length > 0 && items.Length > 0 ? items + " " + extra
-                            : theme.Length > 0 && items.Length > 0 ? items : (items.Length > 0 ? items + " – " + byMsg.Key : byMsg.Key);
+                            : items.Length == 0 ? byMsg.Key
+                            : theme.Length > 0 && themeIsMsg ? items : items + " – " + byMsg.Key;
                         created.Add(_notes.Add(voce, byFile.Key, theme, text, note));
                         added++;
                     }
@@ -823,6 +825,39 @@ namespace ModelProof
 
         // ------------------------------------------------------------------ trascinamento dai risultati
 
+        /// <summary>
+        /// Voce della checklist delle righe trascinate, dalla sezione [CHECKLIST] del file regole (regole della riga).
+        /// Più voci per la stessa regola: si preferisce quella del modello della riga e della parte giusta («mancanti» se
+        /// il valore è vuoto, «formato» altrimenti); più regole: la voce più frequente. Restituisce il messaggio per la
+        /// barra di stato (null se nessuna voce trovata).
+        /// </summary>
+        private string PickVoceForRules(List<Issue> rows)
+        {
+            if (_cfg == null || _cfg.Checklist.Count == 0) return null;
+            var votes = new Dictionary<string, int>();
+            foreach (Issue i in rows)
+            {
+                if (string.IsNullOrEmpty(i.Rule)) continue;
+                var links = _cfg.Checklist.Where(c => c.Rules.Any(r => string.Equals(r, i.Rule, StringComparison.CurrentCultureIgnoreCase))).ToList();
+                if (links.Count == 0) continue;
+                string part = (i.Value ?? "").Trim().Length == 0 ? "mancanti" : "formato";
+                ChecklistLink best = links
+                    .OrderByDescending(c => c.Models.Count == 0 || c.Models.Contains(i.Role) ? 1 : 0)
+                    .ThenByDescending(c => c.Part == part ? 2 : c.Part == "-" ? 1 : 0)
+                    .First();
+                string id = ChecklistXlsx.NormId(best.Row);
+                int n; votes.TryGetValue(id, out n); votes[id] = n + 1;
+            }
+            if (votes.Count == 0) return null;
+            string voce = votes.OrderByDescending(v => v.Value).First().Key;
+            ChecklistItem it = _items.FirstOrDefault(x => x.Id == voce);
+            if (it == null) return null;
+            if (CurrentVoce != voce) _voce.SelectedItem = it;
+            return votes.Count == 1
+                ? L.F("Voce {0} scelta dalla regola delle righe trascinate.", voce)
+                : L.F("Voce {0} scelta dalla regola più frequente tra le righe trascinate (ne corrispondono {1}).", voce, votes.Count);
+        }
+
         private void OnDragEnter(object sender, DragEventArgs e)
         {
             e.Effect = e.Data.GetDataPresent(DragFormat) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -835,10 +870,20 @@ namespace ModelProof
             // file: etichetta dal nome del file della riga (o dal suo ruolo); le righe dei risultati non si toccano
             _dropped = issues.Select(i => new Issue
             {
-                File = RoleLabel(i.Role, i.File), Category = i.Category, ElementId = i.ElementId, Message = i.Message
+                File = RoleLabel(i.Role, i.File), Category = i.Category, ElementId = i.ElementId, Message = i.Message,
+                Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? ""
             }).ToList();
-            if (_theme.Text.Trim().Length == 0 && _dropped.Select(x => x.Message).Distinct().Count() == 1) _free.Text = _dropped[0].Message;
+            string voceNote = PickVoceForRules(_dropped);
+            // tema proposto (se non già scelto): il messaggio se è uno solo, altrimenti il nome della regola
+            if (_theme.Text.Trim().Length == 0)
+            {
+                var msgs = _dropped.Select(x => x.Message).Distinct().ToList();
+                var rules = _dropped.Select(x => x.Rule ?? "").Distinct().ToList();
+                if (msgs.Count == 1) _theme.Text = msgs[0];
+                else if (rules.Count == 1 && rules[0].Length > 0) _theme.Text = rules[0];
+            }
             UpdateSelectionLabel();
+            if (voceNote != null) _status.Text = voceNote;
             Activate();
         }
 

@@ -800,3 +800,8 @@ ModelProof – registro delle modifiche
 
 137. Elenco delle annotazioni: clic sul titolo di una colonna per ordinare (crescente ▲, decrescente ▼, poi di nuovo
    l'ordine di scrittura). Cambia solo la vista: nell'Excel l'ordine resta quello di scrittura («Sposta su/giù»).
+
+138. Annotazioni da righe trascinate dai risultati: la voce si sceglie dalla regola delle righe (sezione [CHECKLIST]
+   del file regole; con più voci per la stessa regola si preferisce quella del modello e della parte: mancanti/formato);
+   tema proposto se non scelto: il messaggio se uno solo, altrimenti il nome della regola. Testo: elementi, più il
+   messaggio quando il tema non è il messaggio stesso.
