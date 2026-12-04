@@ -192,10 +192,8 @@ namespace ModelProof
             r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(star); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(notes);
             ann.Controls.Add(r2);
-            var r3 = Grid(3, 0);
+            var r3 = Grid(2, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 0), Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
-            var addSel = new RoundButton { Text = L.T("Aggiungi selezione"), AutoSize = true };
-            addSel.Click += (s, e) => AddSelection();
             var pickLinks = new RoundButton { Text = L.T("Dai collegamenti…"), AutoSize = true };
             new ToolTip().SetToolTip(pickLinks, L.T("Scegli in Revit elementi dei modelli collegati (riquadro o clic, poi «Fine»), come in «Interroga modelli collegati»: diventano la selezione da aggiungere."));
             pickLinks.Click += (s, e) =>
@@ -203,19 +201,24 @@ namespace ModelProof
                 if (!ChecklistLinkPick.Request()) { _status.Text = L.T("Riapri la finestra dal pulsante della barra di Revit e riprova."); return; }
                 _status.Text = L.T("Scegli gli elementi in Revit, poi «Fine» nella barra delle opzioni (Esc per annullare).");
             };
-            r3.Controls.Add(_selection); r3.Controls.Add(pickLinks); r3.Controls.Add(addSel);
-            WrapIn(_selection, ann, 250);
+            r3.Controls.Add(_selection); r3.Controls.Add(pickLinks);
+            WrapIn(_selection, ann, 150);
             ann.Controls.Add(r3);
             _free = new FreeTextBox { Height = 44, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
             ann.Controls.Add(_free);
             var r5 = Flow();
-            var addText = _addText = new RoundButton { Text = L.T("Aggiungi testo"), AutoSize = true };
-            addText.Click += (s, e) => AddText();
-            var insertSel = new RoundButton { Text = L.T("Inserisci selezione nel testo"), AutoSize = true };
+            var add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
+            new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."));
+            add.Click += (s, e) => AddAnnotation();
+            var insertSel = new RoundButton { Text = L.T("Inserisci ID nel testo"), AutoSize = true };
+            new ToolTip().SetToolTip(insertSel, L.T("Scrive gli elementi selezionati (es. «muro ID: 123») nel riquadro, dove hai il cursore: per comporre la frase."));
             insertSel.Click += (s, e) => InsertSelection();
-            r5.Controls.Add(addText); r5.Controls.Add(insertSel);
+            var append = _addText = new RoundButton { Text = L.T("Aggiungi alla riga selezionata"), AutoSize = true };
+            new ToolTip().SetToolTip(append, L.T("Aggiunge il testo del riquadro in coda all'annotazione selezionata nell'elenco (un commento a quegli ID)."));
+            append.Click += (s, e) => AppendToSelected();
+            r5.Controls.Add(add); r5.Controls.Add(insertSel); r5.Controls.Add(append);
             ann.Controls.Add(r5);
-            root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Elementi selezionati in Revit o trascinati dai risultati, con un commento facoltativo nel riquadro."), false));
+            root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Seleziona gli elementi in Revit (o trascina righe dai risultati), scrivi se vuoi un commento, poi «Nuova annotazione»."), false));
 
             // Word
             _toWord = new CheckBox { Text = L.T("Invia al Word"), AutoSize = true, Margin = new Padding(0, 6, 8, 0) };
@@ -635,6 +638,30 @@ namespace ModelProof
             return true;
         }
 
+        /// <summary>
+        /// «Nuova annotazione»: elementi selezionati (o righe trascinate) + testo del riquadro; senza elementi, solo il
+        /// testo. Se il testo contiene già gli ID degli elementi (scritti con «Inserisci ID nel testo»), non si ripetono.
+        /// </summary>
+        private void AddAnnotation()
+        {
+            if (!Ready()) return;
+            bool hasElements = _dropped != null || _picked.Count > 0;
+            if (!hasElements)
+            {
+                if (_free.Text.Trim().Length == 0) { _status.Text = L.T("Seleziona elementi in Revit o scrivi un testo, poi «Nuova annotazione»."); return; }
+                AddText();
+                return;
+            }
+            AddSelection();
+        }
+
+        /// <summary>Il testo contiene già tutti gli ID: gli elementi non vanno ripetuti davanti.</summary>
+        private static bool MentionsAll(string text, IEnumerable<long> ids)
+        {
+            var list = ids.ToList();
+            return list.Count > 0 && list.All(id => System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<!\d)" + id.ToString(CultureInfo.InvariantCulture) + @"(?!\d)"));
+        }
+
         private void AddSelection()
         {
             if (!Ready()) return;
@@ -651,7 +678,8 @@ namespace ModelProof
                     {
                         var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
                         string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
-                        string text = extra.Length > 0 && items.Length > 0 ? items + " " + extra
+                        string text = extra.Length > 0 && MentionsAll(extra, els.Select(x => x.Id)) ? extra
+                            : extra.Length > 0 && items.Length > 0 ? items + " " + extra
                             : theme.Length > 0 && items.Length > 0 ? items : (items.Length > 0 ? items + " – " + byMsg.Key : byMsg.Key);
                         created.Add(_notes.Add(voce, byFile.Key, theme, text, note));
                         added++;
@@ -664,14 +692,15 @@ namespace ModelProof
                 foreach (var g in _picked.GroupBy(p => p.File))
                 {
                     string items = ChecklistNaming.ItemText(g, _cfg);
-                    created.Add(_notes.Add(voce, g.Key, theme, extra.Length > 0 ? items + " " + extra : items, note));
+                    string text = extra.Length == 0 ? items : MentionsAll(extra, g.Select(x => x.Id)) ? extra : items + " " + extra;
+                    created.Add(_notes.Add(voce, g.Key, theme, text, note));
                     added++;
                 }
             }
             Commit();
             if (extra.Length > 0) _free.Clear();
             _status.Text = L.F("Aggiunte {0} annotazioni alla voce {1}.", added, voce);
-            _select = created;   // restano selezionate: «Aggiungi testo» ci aggiunge il commento
+            _select = created;   // restano selezionate: «Aggiungi alla riga selezionata» ci aggiunge un commento
             VoceChanged();
             UpdateSelectionLabel();
             ToWord(created);
@@ -742,18 +771,21 @@ namespace ModelProof
             }
         }
 
-        /// <summary>Con una sola annotazione selezionata il testo va in coda a quella (commento agli ID).</summary>
+        /// <summary>«Aggiungi alla riga selezionata» in evidenza solo con una riga selezionata nell'elenco.</summary>
         private void UpdateAddTextButton()
         {
-            _addText.Text = _list.SelectedItems.Count == 1 ? L.T("Aggiungi testo all'annotazione") : L.T("Aggiungi testo");
+            bool one = _list.SelectedItems.Count == 1;
+            _addText.ForeColor = one ? UiTheme.Ink : UiTheme.Muted;
+            _addText.Invalidate();
         }
 
-        private void AddText()
+        /// <summary>Testo del riquadro in coda all'annotazione selezionata nell'elenco (commento agli ID).</summary>
+        private void AppendToSelected()
         {
             if (!Ready()) return;
+            if (_list.SelectedItems.Count != 1) { _status.Text = L.T("Seleziona nell'elenco l'annotazione a cui aggiungere il testo."); return; }
             string t = _free.Text.Trim();
-            if (t.Length == 0) return;
-            if (_list.SelectedItems.Count == 1)
+            if (t.Length == 0) { _status.Text = L.T("Scrivi nel riquadro il testo da aggiungere."); return; }
             {
                 // commento all'annotazione selezionata: «muri ID: …» + «non allineati» → «muri ID: … non allineati»
                 var target = (NoteEntry)_list.SelectedItems[0].Tag;
@@ -764,8 +796,15 @@ namespace ModelProof
                 _select = new List<NoteEntry> { target };
                 VoceChanged();
                 _status.Text = L.T("Testo aggiunto all'annotazione selezionata.");
-                return;
             }
+        }
+
+        /// <summary>Annotazione fatta solo di testo (frase libera).</summary>
+        private void AddText()
+        {
+            if (!Ready()) return;
+            string t = _free.Text.Trim();
+            if (t.Length == 0) return;
             NoteEntry added = _notes.Add(CurrentVoce, _file.Text.Trim(), _theme.Text.Trim(), t.Replace("\r\n", " ").Replace("\n", " "), (int)_note.Value);
             Commit();
             _free.Clear();

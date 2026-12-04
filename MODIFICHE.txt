@@ -768,3 +768,7 @@ ModelProof – registro delle modifiche
 126. Annotazioni: controllo ortografico di Windows (italiano) nel campo del testo libero: parole sbagliate sottolineate
    in rosso, suggerimenti col tasto destro (casella di testo WPF; se non si può creare resta quella normale). Progetto:
    per Revit 2024 riferimenti a PresentationFramework e WindowsFormsIntegration.
+
+127. Annotazioni, pulsanti più chiari: «＋ Nuova annotazione» (elementi selezionati e/o testo del riquadro; se il testo
+   contiene già gli ID non si ripetono), «Inserisci ID nel testo» (al posto del cursore), «Aggiungi alla riga
+   selezionata» (testo in coda all'annotazione scelta nell'elenco). Tolti «Aggiungi selezione» e «Aggiungi testo».
