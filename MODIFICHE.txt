@@ -731,3 +731,6 @@ ModelProof – registro delle modifiche
 
 116. Gestione annotazioni salvate: «Elimina le immagini» toglie solo le immagini delle checklist scelte (annotazioni, temi
    e note restano); avviso se alcune annotazioni non sono ancora nel Word (ci andrebbero senza immagine).
+
+117. Excel e Word aperti: le chiamate passavano la lingua neutra e Excel rispondeva 0x80028018 («formato vecchio o
+   libreria di tipo non valida»); ora passano en-US, come Excel richiede.
