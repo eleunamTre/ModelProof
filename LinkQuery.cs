@@ -88,7 +88,7 @@ namespace ModelProof
         }
 
         /// <summary>Porta Revit in primo piano: senza, il primo clic serve solo ad attivare la finestra di Revit.</summary>
-        private static void FocusRevit(UIApplication app)
+        internal static void FocusRevit(UIApplication app)
         {
             try { SetForegroundWindow(app.MainWindowHandle); } catch { }
         }
@@ -97,7 +97,7 @@ namespace ModelProof
         /// Filtro della scelta: niente nuvole di punti (RCP o nuvole di altri plugin, accese o spente), né nel modello
         /// aperto né nei collegamenti. Revit passa allora all'elemento che c'è sotto.
         /// </summary>
-        private sealed class NoPointClouds : ISelectionFilter
+        internal sealed class NoPointClouds : ISelectionFilter
         {
             private readonly Document _doc;
             public NoPointClouds(Document doc) { _doc = doc; }

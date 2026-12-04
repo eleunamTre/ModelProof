@@ -99,6 +99,57 @@ namespace ModelProof
     }
 
     /// <summary>
+    /// Annotazioni checklist, «Elementi dei collegamenti»: riquadro (e clic) sugli elementi dei modelli collegati come
+    /// in «Interroga modelli collegati» (nuvole di punti escluse), poi «Fine». Gli elementi scelti diventano la
+    /// selezione di Revit (evidenziati) e quella della finestra, pronti per «Aggiungi selezione».
+    /// </summary>
+    internal sealed class ChecklistLinkPick : IExternalEventHandler
+    {
+        private static ExternalEvent _event;
+        private static ChecklistLinkPick _instance;
+
+        /// <summary>Da chiamare dentro un comando (contesto dell'API).</summary>
+        public static void Init()
+        {
+            if (_event != null) return;
+            _instance = new ChecklistLinkPick();
+            _event = ExternalEvent.Create(_instance);
+        }
+
+        public static bool Request()
+        {
+            if (_event == null) return false;
+            _event.Raise();
+            return true;
+        }
+
+        public void Execute(UIApplication app)
+        {
+            try
+            {
+                UIDocument uidoc = app.ActiveUIDocument;
+                if (uidoc == null) return;
+                LinkPickHandler.FocusRevit(app);
+                IList<Reference> refs;
+                try
+                {
+                    refs = uidoc.Selection.PickObjects(Autodesk.Revit.UI.Selection.ObjectType.LinkedElement,
+                        new LinkPickHandler.NoPointClouds(uidoc.Document),
+                        L.T("Racchiudi in un riquadro (o clicca) gli elementi dei modelli collegati, poi «Fine» – Esc per annullare"));
+                }
+                catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return; }
+                if (refs == null || refs.Count == 0) return;
+                try { uidoc.Selection.SetReferences(refs); } catch { }   // evidenziati in Revit
+                ChecklistNotesForm.OnRevitSelection(ChecklistSelection.Picked(uidoc.Document, refs, null));
+                ChecklistNotesForm.BringBack();
+            }
+            catch (Exception ex) { Log.Error("Elementi dei collegamenti", ex); }
+        }
+
+        public string GetName() { return "ModelProof – elementi dei collegamenti per la checklist"; }
+    }
+
+    /// <summary>
     /// Immagine per il report Word: si cattura tutto lo schermo come lo vede l'utente (con la selezione evidenziata),
     /// rendendo invisibile per un attimo la finestra delle annotazioni, e si passa insieme al rettangolo della vista
     /// attiva di Revit (proposto come ritaglio nello strumento di cattura).
@@ -181,6 +232,7 @@ namespace ModelProof
                 var uidoc = commandData.Application.ActiveUIDocument;
                 Document doc = uidoc.Document;
                 ViewCapture.Init();
+                ChecklistLinkPick.Init();
                 ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null);
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());
                 ChecklistNotesForm.OnRevitSelection(picked);

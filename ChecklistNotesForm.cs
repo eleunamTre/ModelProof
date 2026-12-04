@@ -64,6 +64,12 @@ namespace ModelProof
             _instance.Activate();
         }
 
+        /// <summary>Dopo una scelta in Revit: la finestra torna davanti.</summary>
+        public static void BringBack()
+        {
+            if (IsOpen) try { _instance.Activate(); } catch { }
+        }
+
         /// <summary>Selezione cambiata in Revit (dal gestore dell'evento, già tradotta in elementi con file e categoria).</summary>
         public static void OnRevitSelection(List<PickedElement> picked)
         {
@@ -127,12 +133,19 @@ namespace ModelProof
             r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(notes);
             ann.Controls.Add(r2);
-            var r3 = Grid(2, 0);
+            var r3 = Grid(3, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 0), Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
             var addSel = new RoundButton { Text = L.T("Aggiungi selezione"), AutoSize = true };
             addSel.Click += (s, e) => AddSelection();
-            r3.Controls.Add(_selection); r3.Controls.Add(addSel);
-            WrapIn(_selection, ann, 130);
+            var pickLinks = new RoundButton { Text = L.T("Dai collegamenti…"), AutoSize = true };
+            new ToolTip().SetToolTip(pickLinks, L.T("Scegli in Revit elementi dei modelli collegati (riquadro o clic, poi «Fine»), come in «Interroga modelli collegati»: diventano la selezione da aggiungere."));
+            pickLinks.Click += (s, e) =>
+            {
+                if (!ChecklistLinkPick.Request()) { _status.Text = L.T("Riapri la finestra dal pulsante della barra di Revit e riprova."); return; }
+                _status.Text = L.T("Scegli gli elementi in Revit, poi «Fine» nella barra delle opzioni (Esc per annullare).");
+            };
+            r3.Controls.Add(_selection); r3.Controls.Add(pickLinks); r3.Controls.Add(addSel);
+            WrapIn(_selection, ann, 250);
             ann.Controls.Add(r3);
             _free = new TextBox { Multiline = true, Height = 38, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 0, 2) };
             ann.Controls.Add(_free);
