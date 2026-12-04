@@ -273,6 +273,12 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Salva il tema scritto (con la nota) per questa voce: lo ritrovi nell'elenco dei temi in ogni checklist. Tasto destro per toglierlo."] = "Save the written topic (with the note) for this item: you'll find it in the topic list in every checklist. Right-click to remove it.";
+            d["Togli il tema scritto dai temi salvati"] = "Remove the written topic from the saved topics";
+            d["Scrivi prima il tema da salvare."] = "Write the topic to save first.";
+            d["Tema salvato per la voce {0}: «{1}»."] = "Topic saved for item {0}: «{1}».";
+            d["Questo tema non è tra quelli salvati (può venire dal file delle regole o da annotazioni della voce)."] = "This topic isn't among the saved ones (it may come from the rules file or from the item's annotations).";
+            d["Tema tolto dai salvati: «{0}»."] = "Topic removed from the saved ones: «{0}».";
             d["Riscrivi commenti e note"] = "Rewrite comments and notes";
             d["Riscrivi solo i commenti"] = "Rewrite comments only";
             d["Riscrivi solo le note"] = "Rewrite notes only";

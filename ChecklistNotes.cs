@@ -25,6 +25,15 @@ namespace ModelProof
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
     }
 
+    /// <summary>Tema salvato dall'utente per una voce (con il numero della nota), valido per tutte le checklist.</summary>
+    [DataContract]
+    internal sealed class SavedTheme
+    {
+        [DataMember] public string Voce = "";
+        [DataMember] public string Theme = "";
+        [DataMember] public int Note;
+    }
+
     [DataContract]
     internal sealed class FootNote
     {
@@ -205,7 +214,7 @@ namespace ModelProof
             if (!Directory.Exists(NotesFolder)) return list;
             foreach (string f in Directory.GetFiles(NotesFolder, "*.json"))
             {
-                if (string.Equals(f, LibraryPath, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(f, LibraryPath, StringComparison.OrdinalIgnoreCase) || string.Equals(f, ThemesPath, StringComparison.OrdinalIgnoreCase)) continue;
                 try
                 {
                     ChecklistNotes c;
@@ -402,6 +411,33 @@ namespace ModelProof
             }
             catch (Exception ex) { Log.Error("Note salvate", ex); }
             return new List<FootNote>();
+        }
+
+        private static string ThemesPath { get { return System.IO.Path.Combine(Log.Folder, "checklist", "temi_salvati.json"); } }
+
+        /// <summary>Temi salvati con ★ (per voce, validi in ogni checklist).</summary>
+        public static List<SavedTheme> LoadThemes()
+        {
+            foreach (string f in new[] { ThemesPath, ThemesPath + ".bak" })
+                try
+                {
+                    if (!File.Exists(f) || new FileInfo(f).Length == 0) continue;
+                    using (FileStream fs = File.OpenRead(f))
+                        return ((List<SavedTheme>)new DataContractJsonSerializer(typeof(List<SavedTheme>)).ReadObject(fs)) ?? new List<SavedTheme>();
+                }
+                catch (Exception ex) { Log.Error("Temi salvati", ex); }
+            return new List<SavedTheme>();
+        }
+
+        public static void SaveThemes(List<SavedTheme> themes)
+        {
+            try
+            {
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ThemesPath));
+                WriteSafely(ThemesPath, s => new DataContractJsonSerializer(typeof(List<SavedTheme>)).WriteObject(s,
+                    themes.OrderBy(t => t.Voce, StringComparer.Ordinal).ThenBy(t => t.Theme, StringComparer.CurrentCultureIgnoreCase).ToList()));
+            }
+            catch (Exception ex) { Log.Error("Temi salvati", ex); }
         }
 
         public static void SaveLibrary(List<FootNote> notes)

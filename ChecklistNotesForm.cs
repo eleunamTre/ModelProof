@@ -176,13 +176,19 @@ namespace ModelProof
             // annotazione: tema, file, nota, selezione, testo libero
             var ann = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1 };
             ann.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
-            var r2 = Grid(7, 1);
+            var r2 = Grid(8, 1);
             _theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, DropDownWidth = 480 };
             _file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 96 };
             _note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 44 };
             var notes = new RoundButton { Text = L.T("Note…"), AutoSize = true };
             notes.Click += (s, e) => EditNotes();
-            r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
+            var star = new RoundButton { Text = "★", Size = new Size(28, 24), AutoSize = false, Margin = new Padding(2, 2, 6, 0) };
+            new ToolTip().SetToolTip(star, L.T("Salva il tema scritto (con la nota) per questa voce: lo ritrovi nell'elenco dei temi in ogni checklist. Tasto destro per toglierlo."));
+            star.Click += (s, e) => SaveTheme();
+            var starMenu = new ContextMenuStrip();
+            starMenu.Items.Add(L.T("Togli il tema scritto dai temi salvati"), null, (s, e) => RemoveSavedTheme());
+            star.ContextMenuStrip = starMenu;
+            r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(star); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(notes);
             ann.Controls.Add(r2);
             var r3 = Grid(3, 0);
@@ -568,6 +574,10 @@ namespace ModelProof
             if (_notes != null && voce != null)
                 foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce && x.Theme.Length > 0))
                     if (seen.Add(e.Theme)) _theme.Items.Add(new ThemeOption { Text = e.Theme, Note = e.Note });
+            // temi salvati con ★ per questa voce
+            if (voce != null)
+                foreach (SavedTheme t in ChecklistNotes.LoadThemes().Where(x => x.Voce == voce))
+                    if (seen.Add(t.Theme)) _theme.Items.Add(new ThemeOption { Text = t.Theme, Note = t.Note });
             _theme.Text = keep;
             // file proposti
             _file.Items.Clear();
@@ -1075,6 +1085,34 @@ namespace ModelProof
                 _lastShown = cur;
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
+        }
+
+        // ------------------------------------------------------------------ temi salvati
+
+        private void SaveTheme()
+        {
+            string voce = CurrentVoce, theme = _theme.Text.Trim();
+            if (voce == null) return;
+            if (theme.Length == 0) { _status.Text = L.T("Scrivi prima il tema da salvare."); return; }
+            List<SavedTheme> all = ChecklistNotes.LoadThemes();
+            all.RemoveAll(t => t.Voce == voce && string.Equals(t.Theme, theme, StringComparison.CurrentCultureIgnoreCase));
+            all.Add(new SavedTheme { Voce = voce, Theme = theme, Note = (int)_note.Value });
+            ChecklistNotes.SaveThemes(all);
+            VoceChanged();
+            _theme.Text = theme;
+            _status.Text = L.F("Tema salvato per la voce {0}: «{1}».", voce, theme);
+        }
+
+        private void RemoveSavedTheme()
+        {
+            string voce = CurrentVoce, theme = _theme.Text.Trim();
+            if (voce == null || theme.Length == 0) return;
+            List<SavedTheme> all = ChecklistNotes.LoadThemes();
+            int n = all.RemoveAll(t => t.Voce == voce && string.Equals(t.Theme, theme, StringComparison.CurrentCultureIgnoreCase));
+            if (n == 0) { _status.Text = L.T("Questo tema non è tra quelli salvati (può venire dal file delle regole o da annotazioni della voce)."); return; }
+            ChecklistNotes.SaveThemes(all);
+            VoceChanged();
+            _status.Text = L.F("Tema tolto dai salvati: «{0}».", theme);
         }
 
         // ------------------------------------------------------------------ riscrittura e dati salvati
