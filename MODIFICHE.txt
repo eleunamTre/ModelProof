@@ -716,3 +716,11 @@ ModelProof – registro delle modifiche
 113. Annotazioni checklist legate al percorso del file: se si apre una checklist senza annotazioni e ce ne sono di una
    checklist con lo stesso nome in un'altra cartella (file spostato o copiato), si chiede se riprenderle (percorso,
    numero di annotazioni e data); con il sì si copiano, l'originale resta. Con il no non lo si richiede più.
+
+114. Annotazioni checklist: riscrittura. Tasto destro su una voce nella vista a destra: «Riscrivi commenti e note»,
+   «solo i commenti», «solo le note»; in alto «Riscrivi tutto…». Le annotazioni tornano nelle celle dopo il testo che
+   c'è (es. Excel nuovo o celle svuotate), con l'anteprima in blu prima di scrivere.
+   Gestione dei dati salvati («Copie di sicurezza ▾» → «Gestisci annotazioni salvate…»): elenco delle checklist con
+   annotazioni nel plugin (file presente o no, annotazioni scritte/totali, immagini e spazio), «Togli quelle già
+   scritte» (restano nell'Excel; le celle toccate diventano testo dell'utente così la scrittura non le toglie) ed
+   «Elimina tutto». Le immagini non più usate si cancellano. Excel e Word non si toccano.
