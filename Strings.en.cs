@@ -273,6 +273,9 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Segna per il Word (senza nuova immagine)"] = "Mark for Word (no new image)";
+            d["Segnata per il Word: ci va con «Scrivi nella checklist», oppure subito con «Inserisci nel Word al cursore»."] = "Marked for Word: it goes there with «Write to checklist», or right away with «Insert into Word at cursor».";
+            d["{0} per il Word"] = "{0} for Word";
             d["Elimina le immagini"] = "Delete images";
             d["Toglie solo le immagini salvate dal plugin: annotazioni, temi e note restano. Le immagini già nel Word ci restano."] = "Removes only the images saved by the plugin: annotations, topics and notes stay. Images already in Word stay there.";
             d["Elimino le immagini salvate dal plugin per {0} checklist? Annotazioni, temi e note restano."] = "Delete the images saved by the plugin for {0} checklists? Annotations, topics and notes stay.";

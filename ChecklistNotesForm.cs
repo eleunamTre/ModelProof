@@ -247,7 +247,11 @@ namespace ModelProof
             menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => x.Theme = ""));
             menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => ForSelected(x => x.Note = (int)_note.Value));
             menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => x.File = _file.Text.Trim()));
-            menu.Items.Add(L.T("Invia al Word (senza nuova immagine)"), null, (s, e) => ForSelected(x => x.ToWord = true));
+            menu.Items.Add(L.T("Segna per il Word (senza nuova immagine)"), null, (s, e) =>
+            {
+                ForSelected(x => x.ToWord = true);
+                _status.Text = L.T("Segnata per il Word: ci va con «Scrivi nella checklist», oppure subito con «Inserisci nel Word al cursore».");
+            });
             menu.Items.Add(L.T("Togli dal Word"), null, (s, e) => ForSelected(x => x.ToWord = false));
             menu.Items.Add(L.T("Inserisci nel Word al cursore"), null, (s, e) => InsertAtCursor());
             menu.Items.Add(L.T("Nuova immagine della vista"), null, (s, e) =>
@@ -703,11 +707,17 @@ namespace ModelProof
             _free.Focus();
         }
 
+        /// <summary>Annotazione segnata per il Word e non ancora inserita (solo con un Word scelto: senza, il report si rifà intero).</summary>
+        private bool WaitsForWord(NoteEntry e)
+        {
+            return _notes != null && _notes.WordTarget.Length > 0 && e.ToWord && !e.InWord;
+        }
+
         /// <summary>Prossima voce (dopo quella scelta, poi dall'inizio) con annotazioni non ancora scritte.</summary>
         private void GoToPending()
         {
             if (_notes == null || _items.Count == 0) return;
-            var pending = new HashSet<string>(_notes.Entries.Where(x => !x.Written).Select(x => x.Voce));
+            var pending = new HashSet<string>(_notes.Entries.Where(x => !x.Written || WaitsForWord(x)).Select(x => x.Voce));
             if (pending.Count == 0) return;
             int start = Math.Max(0, _items.FindIndex(i => i.Id == CurrentVoce));
             for (int k = 1; k <= _items.Count; k++)
@@ -795,8 +805,11 @@ namespace ModelProof
             _select = null;
             UpdateAddTextButton();
             int pending = _notes != null ? _notes.Entries.Count(e => !e.Written) : 0;
+            int forWord = _notes != null ? _notes.Entries.Count(WaitsForWord) : 0;
             _voce.Invalidate();   // pallini delle voci con annotazioni
-            _pending.Text = pending == 0 ? "" : pending == 1 ? L.T("1 annotazione da scrivere") : L.F("{0} annotazioni da scrivere", pending);
+            string p = pending == 0 ? "" : pending == 1 ? L.T("1 annotazione da scrivere") : L.F("{0} annotazioni da scrivere", pending);
+            if (forWord > 0) p += (p.Length > 0 ? " · " : "") + L.F("{0} per il Word", forWord);
+            _pending.Text = p;
             UpdatePreview();
             RenderSheet();
         }
