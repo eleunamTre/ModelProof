@@ -1230,31 +1230,87 @@ namespace ModelProof
         /// Note della colonna N di questa checklist, con le note salvate (valgono per tutte le checklist): si caricano,
         /// si salvano quelle scritte qui; una checklist nuova parte già con le note salvate.
         /// </summary>
+        /// <summary>
+        /// Note della colonna N in una tabella: numero, testo, voci dove sono usate. Le note usate nelle annotazioni ma
+        /// senza testo compaiono già, evidenziate. Righe nuove in fondo, Canc per togliere.
+        /// </summary>
         private void EditNotes()
         {
             if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
-            using (var f = new MpForm { Text = L.T("Note della colonna N"), StartPosition = FormStartPosition.CenterParent, Size = new Size(640, 380), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            using (var f = new MpForm { Text = L.T("Note della colonna N"), StartPosition = FormStartPosition.CenterParent, Size = new Size(760, 440), MinimumSize = new Size(520, 300), MinimizeBox = false, ShowInTaskbar = false })
             {
-                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 4), MaximumSize = new Size(620, 0),
-                    Text = L.T("Una nota per riga, «numero = testo». Le note salvate valgono per tutte le checklist: una checklist nuova parte con quelle.") };
-                var box = new TextBox { Text = NotesText(_notes.Notes), Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
-                var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
-                pad.Controls.Add(box);
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 4), MaximumSize = new Size(740, 0), ForeColor = UiTheme.Muted,
+                    Text = L.T("Il numero è quello in apice nei commenti, il testo va nella colonna delle note. In giallo le note usate nelle annotazioni ma ancora senza testo. Le note salvate valgono per tutte le checklist.") };
+                var grid = new DataGridView
+                {
+                    Dock = DockStyle.Fill, BackgroundColor = Color.White, BorderStyle = BorderStyle.None, RowHeadersVisible = false,
+                    AllowUserToAddRows = true, AllowUserToDeleteRows = true, AllowUserToResizeRows = false,
+                    AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells, SelectionMode = DataGridViewSelectionMode.CellSelect,
+                    EditMode = DataGridViewEditMode.EditOnEnter, GridColor = UiTheme.Border, ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize
+                };
+                var colN = new DataGridViewTextBoxColumn { HeaderText = L.T("N."), Width = 50 };
+                var colText = new DataGridViewTextBoxColumn { HeaderText = L.T("Testo"), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill };
+                colText.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                var colUsed = new DataGridViewTextBoxColumn { HeaderText = L.T("Usata in"), Width = 130, ReadOnly = true };
+                colUsed.DefaultCellStyle.ForeColor = UiTheme.Muted;
+                grid.Columns.AddRange(colN, colText, colUsed);
+                var missingBack = Color.FromArgb(250, 238, 218);
+
+                // voci in cui è usata ogni nota
+                var usedIn = _notes.Entries.Where(e => e.Note > 0).GroupBy(e => e.Note)
+                    .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(e => e.Voce).Distinct()));
+                Action<List<FootNote>> fill = list =>
+                {
+                    grid.Rows.Clear();
+                    var numbers = list.Select(n => n.Number).Union(usedIn.Keys).Distinct().OrderBy(n => n).ToList();
+                    foreach (int n in numbers)
+                    {
+                        FootNote fn = list.FirstOrDefault(x => x.Number == n);
+                        string used;
+                        usedIn.TryGetValue(n, out used);
+                        int r = grid.Rows.Add(n.ToString(CultureInfo.InvariantCulture), fn != null ? fn.Text : "", used ?? "");
+                        if ((fn == null || fn.Text.Trim().Length == 0) && used != null) grid.Rows[r].Cells[1].Style.BackColor = missingBack;
+                    }
+                };
+                Func<List<FootNote>> read = () =>
+                {
+                    var list = new List<FootNote>();
+                    foreach (DataGridViewRow row in grid.Rows)
+                    {
+                        if (row.IsNewRow) continue;
+                        int n;
+                        string text = Convert.ToString(row.Cells[1].Value ?? "").Trim();
+                        if (!int.TryParse(Convert.ToString(row.Cells[0].Value ?? "").Trim(), out n) || n <= 0 || text.Length == 0) continue;
+                        list.RemoveAll(x => x.Number == n);   // numero ripetuto: vale l'ultima riga
+                        list.Add(new FootNote { Number = n, Text = text.Replace("\r\n", " ").Replace("\n", " ") });
+                    }
+                    return list;
+                };
+                fill(_notes.Notes);
+                grid.CellEndEdit += (s, e) =>
+                {
+                    if (e.ColumnIndex == 1 && e.RowIndex >= 0)
+                        grid.Rows[e.RowIndex].Cells[1].Style.BackColor = Convert.ToString(grid.Rows[e.RowIndex].Cells[1].Value ?? "").Trim().Length > 0 ? Color.White : missingBack;
+                };
+
                 var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
                 var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
                 var load = new RoundButton { Text = L.T("Aggiungi le note salvate"), AutoSize = true };
                 load.Click += (s, e) =>
                 {
-                    List<FootNote> cur = ParseNotes(box.Text);
+                    grid.EndEdit();
+                    List<FootNote> cur = read();
                     foreach (FootNote n in ChecklistNotes.LoadLibrary())
                         if (!cur.Any(x => x.Number == n.Number)) cur.Add(n);   // i numeri già usati qui restano
-                    box.Text = NotesText(cur);
+                    fill(cur);
                 };
                 var save = new RoundButton { Text = L.T("Salva queste note"), AutoSize = true };
+                new ToolTip().SetToolTip(save, L.T("Salva le note della tabella per le altre checklist (una checklist nuova parte con quelle)."));
                 save.Click += (s, e) =>
                 {
+                    grid.EndEdit();
                     List<FootNote> lib = ChecklistNotes.LoadLibrary();
-                    foreach (FootNote n in ParseNotes(box.Text))
+                    foreach (FootNote n in read())
                     {
                         lib.RemoveAll(x => x.Number == n.Number);
                         lib.Add(n);
@@ -1264,14 +1320,19 @@ namespace ModelProof
                 };
                 var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
                 bar.Controls.Add(cancel); bar.Controls.Add(ok); bar.Controls.Add(save); bar.Controls.Add(load);
+                var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
+                pad.Controls.Add(grid);
                 f.Controls.Add(pad); f.Controls.Add(help); f.Controls.Add(bar);
                 f.CancelButton = cancel;
                 UiTheme.Apply(f, ok);
                 if (f.ShowDialog(this) != DialogResult.OK) return;
-                _notes.Notes = ParseNotes(box.Text);
+                grid.EndEdit();
+                _notes.Notes = read();
             }
             Commit();
             UpdatePreview();
+            RenderSheet();
+            CheckNoteTexts();
         }
 
         private string Prompt(string title, string value, bool multi)

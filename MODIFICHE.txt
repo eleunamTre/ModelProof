@@ -823,3 +823,6 @@ ModelProof – registro delle modifiche
    - facciate continue (muri di tipo facciata continua) chiamate «facciata continua / facciate continue»;
    - note: un numero già scritto nella cella delle note della voce («1 Gli ID…») non si riscrive; avviso se una nota
      usata non ha testo (da aggiungere con «Note…»).
+
+143. «Note…»: tabella con numero, testo e voci dove la nota è usata (al posto del testo «numero = testo»); le note usate
+   nelle annotazioni ma senza testo compaiono già, in giallo; righe nuove in fondo, Canc per togliere.

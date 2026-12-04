@@ -273,6 +273,10 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["Il numero è quello in apice nei commenti, il testo va nella colonna delle note. In giallo le note usate nelle annotazioni ma ancora senza testo. Le note salvate valgono per tutte le checklist."] = "The number is the superscript in the comments, the text goes into the notes column. In yellow the notes used in annotations but still without text. Saved notes apply to all checklists.";
+            d["N."] = "No.";
+            d["Usata in"] = "Used in";
+            d["Salva le note della tabella per le altre checklist (una checklist nuova parte con quelle)."] = "Save the table's notes for other checklists (a new checklist starts with them).";
             d["Sistema la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura» per l'immagine del Word."] = "Set up the view in Revit (selection, rotation, zoom), then «📷 Capture» for the Word image.";
             d["📷 Cattura ora"] = "📷 Capture now";
             d["📷 Cattura"] = "📷 Capture";
