@@ -583,3 +583,7 @@ ModelProof – registro delle modifiche
 95. Avvisi sul locale (94): la riga tiene gli ID dei locali citati (quelli trovati per l'elemento e quello con il
    numero cercato). Clic destro nella finestra dei risultati: «Copia ID dei locali citati (n)» e «Seleziona i locali
    citati nel modello».
+
+96. Funzione muri, locali ai lati: nuova chiave «locali_esterni = nome ; nome*» (nomi dei locali, con * e ?): i locali
+   con quei nomi rappresentano l'esterno e ai lati del muro contano come «nessun locale». Prima un muro esterno con
+   un'area esterna modellata come locale risultava «muro esterno con locali da entrambi i lati».
