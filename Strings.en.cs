@@ -598,6 +598,7 @@ namespace ModelProof
             d["Cattura non riuscita: {0}"] = "Capture failed: {0}";
             d["Immagine salvata per {0} annotazioni."] = "Image saved for {0} notes.";
             d["Trascina per scegliere la parte da tenere · Invio o doppio clic: conferma · clic destro: tutta la vista · Esc: annulla"] = "Drag to choose the area to keep · Enter or double click: confirm · right click: whole view · Esc: cancel";
+            d["il numero {0} del gruppo {1} è usato da un tipo di {2}, categoria esclusa dal controllo: la progressione lo conta"] = "number {0} of group {1} is used by a {2} type, a category excluded from the check: the sequence counts it";
         }
     }
 }
