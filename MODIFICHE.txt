@@ -728,3 +728,6 @@ ModelProof – registro delle modifiche
 115. Annotazioni checklist: temi salvati. Pulsante ★ accanto al Tema: salva il tema scritto con il numero della nota per
    la voce scelta (file temi_salvati.json del plugin, valido in ogni checklist); tasto destro sul ★ per toglierlo. I temi
    proposti sono quelli del file delle regole, quelli già usati nella voce e quelli salvati.
+
+116. Gestione annotazioni salvate: «Elimina le immagini» toglie solo le immagini delle checklist scelte (annotazioni, temi
+   e note restano); avviso se alcune annotazioni non sono ancora nel Word (ci andrebbero senza immagine).
