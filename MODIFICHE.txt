@@ -608,7 +608,6 @@ ModelProof – registro delle modifiche
    Stairs: Supports, categoria esclusa dal controllo: la progressione lo conta»), perché è strano che un componente
    abbia la numerazione della scala.
 
-92. Locale dell'elemento (coerenza con il locale, es. ZBS): per gli elementi sottili si cerca il locale su ciascun lato
-   prima a 30 cm dalla faccia, come prima; se lì non c'è un locale si prova più lontano (60 cm, 1 m, 1,5 m) e ci si
-   ferma al primo trovato. Caso visto: rivestimento sopra una finestra, 45 cm dentro lo sguincio di un muro spesso;
-   risultava solo il locale oltre la finestra.
+93. Annullata la 92 (ricerca del locale oltre i 30 cm): poteva aggiungere il locale dall'altra parte di un muro spesso
+   (es. rivestimento su un contro-terra) e nascondere ZBS sbagliate. Il caso dello sguincio profondo resta segnalato e
+   si valuta a mano.
