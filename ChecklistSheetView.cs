@@ -45,6 +45,8 @@ namespace ModelProof
 
         /// <summary>Clic su una voce: id della voce.</summary>
         public event Action<string> VoceClicked;
+        /// <summary>Clic destro su una voce: id della voce e punto (coordinate della vista).</summary>
+        public event Action<string, Point> VoceRightClicked;
 
         /// <summary>Colori dell'esito (sfondo, testo).</summary>
         public static Func<string, Tuple<Color, Color>> EsitoColors = v => Tuple.Create(Color.FromArgb(241, 239, 232), Color.FromArgb(95, 94, 90));
@@ -227,10 +229,11 @@ namespace ModelProof
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button != MouseButtons.Left) return;
             var p = new Point(e.X - AutoScrollPosition.X, e.Y - AutoScrollPosition.Y);
             SheetBlock hit = _blocks.Find(b => b.Bounds.Contains(p));
-            if (hit != null && VoceClicked != null) VoceClicked(hit.Id);
+            if (hit == null) return;
+            if (e.Button == MouseButtons.Left && VoceClicked != null) VoceClicked(hit.Id);
+            if (e.Button == MouseButtons.Right && VoceRightClicked != null) VoceRightClicked(hit.Id, e.Location);
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)

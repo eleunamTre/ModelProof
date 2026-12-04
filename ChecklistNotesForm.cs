@@ -287,6 +287,8 @@ namespace ModelProof
                 catch (Exception ex) { Log.Error("Copie di sicurezza", ex); }
             });
             copiesMenu.Items.Add(L.T("Scegli la cartella delle copie…"), null, (s, e) => ChooseBackupDir());
+            copiesMenu.Items.Add(new ToolStripSeparator());
+            copiesMenu.Items.Add(L.T("Gestisci annotazioni salvate…"), null, (s, e) => ManageSaved());
             copiesMenu.Items.Add(L.T("Usa la cartella del plugin"), null, (s, e) =>
             {
                 if (_notes == null) return;
@@ -318,7 +320,7 @@ namespace ModelProof
             right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var bar = Grid(5, 3);
+            var bar = Grid(6, 4);
             bar.BackColor = UiTheme.Panel;
             var reload = new RoundButton { Text = L.T("Ricarica"), AutoSize = true };
             reload.Click += (s, e) => ReloadSheet();
@@ -334,10 +336,22 @@ namespace ModelProof
                 RenderSheet();
             };
             _source = new Label { AutoSize = true, Margin = new Padding(8, 7, 0, 0), ForeColor = UiTheme.Muted };
-            bar.Controls.Add(reload); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
+            var rewriteAll = new RoundButton { Text = L.T("Riscrivi tutto…"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
+            new ToolTip().SetToolTip(rewriteAll, L.T("Rimette nella checklist tutte le annotazioni, anche quelle già scritte (es. Excel nuovo o celle svuotate). Tasto destro su una voce per riscrivere solo quella."));
+            rewriteAll.Click += (s, e) => RewriteAll();
+            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
             _sheet.VoceClicked += PickVoce;
+            _sheet.VoceRightClicked += (id, pt) =>
+            {
+                PickVoce(id);
+                var m = new ContextMenuStrip();
+                m.Items.Add(L.T("Riscrivi commenti e note"), null, (s, e) => Rewrite(id, "M", "N"));
+                m.Items.Add(L.T("Riscrivi solo i commenti"), null, (s, e) => Rewrite(id, "M"));
+                m.Items.Add(L.T("Riscrivi solo le note"), null, (s, e) => Rewrite(id, "N"));
+                m.Show(_sheet, pt);
+            };
             ChecklistSheetView.EsitoColors = v => { Color b, f; EsitoColors(v, out b, out f); return Tuple.Create(b, f); };
             right.Controls.Add(_sheet);
             _split.Panel2.Controls.Add(right);
@@ -1061,6 +1075,42 @@ namespace ModelProof
                 _lastShown = cur;
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
+        }
+
+        // ------------------------------------------------------------------ riscrittura e dati salvati
+
+        /// <summary>Alla prossima scrittura le annotazioni della voce tornano nelle celle indicate (anteprima in blu a destra).</summary>
+        private void Rewrite(string voce, params string[] cols)
+        {
+            if (_notes == null) return;
+            if (!_notes.Entries.Any(e => e.Voce == voce)) { _status.Text = L.T("Questa voce non ha annotazioni del plugin da riscrivere."); return; }
+            _notes.Rewrite(voce, cols);
+            _notes.Save();
+            FillList();
+            _status.Text = L.T("Pronta da riscrivere: controlla a destra (in blu) e poi «Scrivi nella checklist».");
+        }
+
+        private void RewriteAll()
+        {
+            if (_notes == null || _notes.Entries.Count == 0) return;
+            string msg = L.T("Rimetto nella checklist tutte le annotazioni del plugin, anche quelle già scritte?\n\nSi aggiungono dopo il testo che c'è nelle celle: utile con un Excel nuovo o con celle svuotate. Prima di scrivere le vedi in blu a destra.");
+            if (MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            _notes.RewriteAll();
+            _notes.Save();
+            FillList();
+            _status.Text = L.T("Pronta da riscrivere: controlla a destra (in blu) e poi «Scrivi nella checklist».");
+        }
+
+        private void ManageSaved()
+        {
+            using (var f = new NotesManagerForm())
+            {
+                f.ShowDialog(this);
+                if (!f.Changed || _notes == null) return;
+            }
+            string path = _notes.ChecklistPath;
+            _notes = ChecklistNotes.Load(path);
+            VoceChanged();
         }
 
         // ------------------------------------------------------------------ copie di sicurezza

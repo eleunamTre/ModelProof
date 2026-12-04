@@ -154,6 +154,117 @@ namespace ModelProof
             return System.IO.Path.Combine(Log.Folder, "checklist", name + "_" + h.ToString("x8") + ".json");
         }
 
+        // ------------------------------------------------------------------ riscrittura e gestione dei dati salvati
+
+        /// <summary>
+        /// Riscrivere una voce (colonne «M» commenti, «N» note): alla prossima scrittura il testo di tutte le sue
+        /// annotazioni si aggiunge di nuovo alla cella, dopo quello che c'è (es. Excel nuovo o cella svuotata).
+        /// Il plugin dimentica il testo che aveva scritto lì e tratta la cella come testo dell'utente.
+        /// </summary>
+        public void Rewrite(string voce, params string[] cols)
+        {
+            foreach (string c in cols) SetGenerated(voce + "|" + c, "");
+            foreach (NoteEntry e in Entries.Where(x => x.Voce == voce)) e.Written = false;
+        }
+
+        public void RewriteAll()
+        {
+            foreach (string v in Entries.Select(e => e.Voce).Distinct().ToList()) Rewrite(v, "M", "N");
+        }
+
+        /// <summary>
+        /// Toglie dal plugin le annotazioni già scritte nell'Excel (restano nel file). Le celle delle voci toccate
+        /// diventano «testo dell'utente», così la prossima scrittura non toglie dall'Excel quello che non c'è più qui.
+        /// Salva e cancella le immagini non più usate. Restituisce quante annotazioni ha tolto.
+        /// </summary>
+        public int RemoveWritten()
+        {
+            var gone = Entries.Where(e => e.Written && (!e.ToWord || e.InWord || WordTarget.Length == 0)).ToList();
+            foreach (string v in gone.Select(e => e.Voce).Distinct()) { SetGenerated(v + "|M", ""); SetGenerated(v + "|N", ""); }
+            foreach (NoteEntry e in gone) Entries.Remove(e);
+            Save();
+            DeleteImages(gone.Select(e => e.Image));   // dopo il salvataggio: le immagini tolte non risultano più usate
+            return gone.Count;
+        }
+
+        /// <summary>Checklist di cui il plugin tiene dati (per la finestra di gestione).</summary>
+        internal sealed class SavedInfo
+        {
+            public string NotesFile = "", ChecklistPath = "";
+            public bool FileExists;
+            public int Entries, Written, Images;
+            public long ImageBytes;
+            public DateTime Modified;
+        }
+
+        private static string NotesFolder { get { return System.IO.Path.Combine(Log.Folder, "checklist"); } }
+
+        public static List<SavedInfo> AllSaved()
+        {
+            var list = new List<SavedInfo>();
+            if (!Directory.Exists(NotesFolder)) return list;
+            foreach (string f in Directory.GetFiles(NotesFolder, "*.json"))
+            {
+                if (string.Equals(f, LibraryPath, StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    ChecklistNotes c;
+                    using (FileStream fs = File.OpenRead(f))
+                        c = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+                    if (c == null) continue;
+                    var info = new SavedInfo { NotesFile = f, ChecklistPath = c.ChecklistPath ?? "", Modified = File.GetLastWriteTime(f) };
+                    info.FileExists = info.ChecklistPath.Length > 0 && File.Exists(info.ChecklistPath);
+                    var entries = c.Entries ?? new List<NoteEntry>();
+                    info.Entries = entries.Count;
+                    info.Written = entries.Count(e => e.Written);
+                    foreach (string img in entries.Select(e => e.Image).Where(x => !string.IsNullOrEmpty(x)).Distinct())
+                        if (File.Exists(img)) { info.Images++; info.ImageBytes += new FileInfo(img).Length; }
+                    list.Add(info);
+                }
+                catch (Exception ex) { Log.Error("Gestione annotazioni", ex); }
+            }
+            return list.OrderByDescending(i => i.Modified).ToList();
+        }
+
+        /// <summary>Elimina tutti i dati del plugin di quella checklist (annotazioni, copia .bak, immagini). L'Excel non si tocca.</summary>
+        public static void DeleteSaved(SavedInfo info)
+        {
+            var imgs = new List<string>();
+            try
+            {
+                using (FileStream fs = File.OpenRead(info.NotesFile))
+                {
+                    var c = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+                    if (c != null && c.Entries != null) imgs.AddRange(c.Entries.Select(e => e.Image));
+                }
+            }
+            catch { }
+            foreach (string f in new[] { info.NotesFile, info.NotesFile + ".bak", info.NotesFile + ".tmp" })
+                try { if (File.Exists(f)) File.Delete(f); } catch (Exception ex) { Log.Error("Gestione annotazioni", ex); }
+            DeleteImages(imgs);
+            Log.Write("Gestione annotazioni", "eliminati i dati di " + info.ChecklistPath);
+        }
+
+        /// <summary>Cancella le immagini non più usate da nessuna checklist.</summary>
+        private static void DeleteImages(IEnumerable<string> images)
+        {
+            var candidates = images.Where(x => !string.IsNullOrEmpty(x) && File.Exists(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (candidates.Count == 0) return;
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string f in Directory.Exists(NotesFolder) ? Directory.GetFiles(NotesFolder, "*.json") : new string[0])
+                try
+                {
+                    using (FileStream fs = File.OpenRead(f))
+                    {
+                        var c = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
+                        if (c != null && c.Entries != null) foreach (NoteEntry e in c.Entries) if (!string.IsNullOrEmpty(e.Image)) used.Add(e.Image);
+                    }
+                }
+                catch { }
+            foreach (string img in candidates)
+                if (!used.Contains(img)) try { File.Delete(img); } catch { }
+        }
+
         /// <summary>La checklist ha già annotazioni salvate dal plugin (per quel percorso).</summary>
         public static bool HasSaved(string checklist)
         {
