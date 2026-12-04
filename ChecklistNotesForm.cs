@@ -664,6 +664,58 @@ namespace ModelProof
             AddSelection();
         }
 
+        private static readonly System.Text.RegularExpressions.Regex RxId = new System.Text.RegularExpressions.Regex(@"(?<!\d)\d{4,9}(?!\d)");
+
+        private static HashSet<long> IdsIn(string text)
+        {
+            var set = new HashSet<long>();
+            foreach (System.Text.RegularExpressions.Match m in RxId.Matches(text ?? ""))
+            {
+                long v;
+                if (long.TryParse(m.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out v)) set.Add(v);
+            }
+            return set;
+        }
+
+        /// <summary>
+        /// Elementi già citati nella voce: in un'annotazione con lo stesso tema (probabile doppione), con un altro tema,
+        /// o nella cella dei commenti dell'Excel (anche scritti a mano). Se ce ne sono, si chiede se aggiungere comunque.
+        /// </summary>
+        private bool ConfirmDuplicates(string voce, string theme, List<Tuple<string, long>> ids)
+        {
+            if (_notes == null || ids.Count == 0) return true;
+            var found = new List<string>();
+            var reported = new HashSet<long>();
+            foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce))
+            {
+                HashSet<long> inEntry = IdsIn(e.Text);
+                var same = ids.Where(t => string.Equals(t.Item1, e.File, StringComparison.OrdinalIgnoreCase) && inEntry.Contains(t.Item2) && !reported.Contains(t.Item2))
+                    .Select(t => t.Item2).Distinct().ToList();
+                if (same.Count == 0) continue;
+                foreach (long id in same) reported.Add(id);
+                string where = string.Equals(e.Theme, theme, StringComparison.CurrentCultureIgnoreCase)
+                    ? (theme.Length > 0 ? L.F("stesso tema «{0}»", theme) : L.T("stessa voce, senza tema"))
+                    : (e.Theme.Length > 0 ? L.F("altro tema «{0}»", e.Theme) : L.T("frase senza tema"));
+                found.Add(string.Join(", ", same) + " – " + where + (e.Written ? "" : " " + L.T("(da scrivere)")));
+            }
+            // cella dei commenti dell'Excel (testo dell'utente compreso)
+            try
+            {
+                ChecklistItem item = _items.FirstOrDefault(i => i.Id == voce);
+                if (item != null && _xlsx != null)
+                {
+                    HashSet<long> inCell = IdsIn(_xlsx.GetText(item.Row, "M"));
+                    var cell = ids.Select(t => t.Item2).Where(id => inCell.Contains(id) && !reported.Contains(id)).Distinct().ToList();
+                    if (cell.Count > 0) found.Add(string.Join(", ", cell) + " – " + L.T("già scritti nella cella della checklist"));
+                }
+            }
+            catch (Exception ex) { Log.Debug("Doppioni", ex.Message); }
+            if (found.Count == 0) return true;
+            string msg = L.F("Nella voce {0} questi ID ci sono già:", voce) + "\n\n• " + string.Join("\n• ", found.Take(12)) +
+                (found.Count > 12 ? "\n…" : "") + "\n\n" + L.T("Aggiungo comunque l'annotazione?");
+            return MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes;
+        }
+
         /// <summary>Il testo contiene già tutti gli ID: gli elementi non vanno ripetuti davanti.</summary>
         private static bool MentionsAll(string text, IEnumerable<long> ids)
         {
@@ -680,6 +732,11 @@ namespace ModelProof
             int note = (int)_note.Value;
             int added = 0;
             var created = new List<NoteEntry>();
+            // ID già presenti nella voce: si chiede prima di aggiungere
+            var newIds = _dropped != null
+                ? _dropped.Where(i => i.ElementId >= 0).Select(i => Tuple.Create(i.File ?? "", i.ElementId)).ToList()
+                : _picked.Select(p => Tuple.Create(p.File ?? "", p.Id)).ToList();
+            if (!ConfirmDuplicates(voce, theme, newIds)) return;
             if (_dropped != null)
             {
                 foreach (var byFile in _dropped.GroupBy(i => i.File))
