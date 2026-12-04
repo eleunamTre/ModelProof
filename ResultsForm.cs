@@ -188,9 +188,20 @@ namespace ModelProof
                 ShowElementHandler.Request(_run.DocumentKey, ids, ShowMode.Select);
             };
             var instSep = new ToolStripSeparator();
+            // avvisi sul locale (quota diversa, sguincio, From/To Room): ID dei locali citati
+            var roomCopy = new ToolStripMenuItem(L.T("Copia ID dei locali citati"));
+            roomCopy.Click += (s, e) => SetClipboard(string.Join(", ", RoomIdsOfSelection()));
+            var roomSel = new ToolStripMenuItem(L.T("Seleziona i locali citati nel modello"));
+            roomSel.Click += (s, e) =>
+            {
+                List<long> ids = RoomIdsOfSelection();
+                if (_run == null || ids.Count == 0) return;
+                _lastSent = new HashSet<long>(ids);
+                ShowElementHandler.Request(_run.DocumentKey, ids, ShowMode.Select);
+            };
             var zoomItem = new ToolStripMenuItem(L.T("Inquadra"));
             zoomItem.Click += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
-            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, instSep, instAll, instOne, instSel, new ToolStripSeparator(), zoomItem });
+            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, instSep, instAll, instOne, instSel, roomCopy, roomSel, new ToolStripSeparator(), zoomItem });
             issueMenu.Opening += (s, e) =>
             {
                 if (_issues.SelectedItems.Count == 0) { e.Cancel = true; return; }
@@ -205,7 +216,11 @@ namespace ModelProof
                 copyInline.Text = L.F("Copia «{0}» in riga (separati da virgola)", head);
                 copyInline.Visible = many;
                 bool types = SelectedIssues().Any(i => i.InstanceIds != null);
-                instSep.Visible = instAll.Visible = instOne.Visible = instSel.Visible = types;
+                int rooms = RoomIdsOfSelection().Count;
+                roomCopy.Visible = roomSel.Visible = rooms > 0;
+                roomCopy.Text = L.F("Copia ID dei locali citati ({0})", rooms);
+                instAll.Visible = instOne.Visible = instSel.Visible = types;
+                instSep.Visible = types || rooms > 0;
                 if (types)
                 {
                     int n = InstanceIds(false).Count;
@@ -420,6 +435,11 @@ namespace ModelProof
         {
             var ids = SelectedIssues().Where(i => i.ElementId >= 0).Select(i => i.ElementId).Distinct().ToList();
             SetClipboard(string.Join(", ", ids));
+        }
+
+        private List<long> RoomIdsOfSelection()
+        {
+            return SelectedIssues().Where(i => i.RoomIds != null).SelectMany(i => i.RoomIds).Distinct().ToList();
         }
 
         /// <summary>Istanze dei tipi/famiglie delle righe selezionate (una per tipo o tutte), senza doppioni.</summary>

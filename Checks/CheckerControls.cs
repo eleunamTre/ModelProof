@@ -1251,6 +1251,7 @@ namespace ModelProof
         /// </summary>
         private string RevitRoomHint(Element e, Rule rule, Coherence c, string actual)
         {
+            _hintRoom = null;
             var fi = e as FamilyInstance;
             if (fi == null || fi.Category == null) return null;
             long cat = fi.Category.Id.Value;
@@ -1267,6 +1268,15 @@ namespace ModelProof
         }
 
         private List<Tuple<Room, BoundingBoxXYZ>> _allRooms;
+        private Room _hintRoom;   // locale con il numero cercato trovato da RoomHint
+
+        /// <summary>Locali da citare in un avviso sul locale: quelli trovati per l'elemento più quello con il numero cercato.</summary>
+        private List<long> HintRoomIds(Element e)
+        {
+            var ids = RoomsOf(e).Select(r => r.Id.Value).ToList();
+            if (_hintRoom != null && !ids.Contains(_hintRoom.Id.Value)) ids.Insert(0, _hintRoom.Id.Value);
+            return ids;
+        }
 
         /// <summary>
         /// Quando il numero della ZBS (o simile) non è tra i locali trovati e da un lato dell'elemento non c'era nessun
@@ -1277,6 +1287,7 @@ namespace ModelProof
         /// </summary>
         private string RoomHint(Element e, Rule rule, Coherence c, string actual, List<string> found)
         {
+            _hintRoom = null;
             List<EmptySide> sides;
             if (!_emptySides.TryGetValue(e.Id.Value, out sides) || sides.Count == 0) return null;
             if (_allRooms == null)
@@ -1306,6 +1317,7 @@ namespace ModelProof
                     bool inside = false;
                     foreach (double z in new[] { bb.Min.Z + 0.3, (bb.Min.Z + bb.Max.Z) / 2.0 })
                         try { if (rb.Item1.IsPointInRoom(new XYZ(x, y, z))) { inside = true; break; } } catch { }
+                    if (inside) _hintRoom = rb.Item1;
                     if (inside)
                         return L.F("{0} è «{1}»: il locale «{1}» è dall'altro lato ma a una quota diversa (il suo volume non arriva all'elemento); da questo lato «{2}»",
                             c.Group, actual, found.Count > 0 ? string.Join(", ", found) : "-");
@@ -1319,7 +1331,7 @@ namespace ModelProof
                         if (phases.Count == 0) rooms.Add(_doc.GetRoomAtPoint(pt));
                         else foreach (Phase ph in phases) rooms.Add(_doc.GetRoomAtPoint(pt, ph));
                         foreach (Room r in rooms)
-                            if (r != null && matches(r))
+                            if (r != null && matches(r) && (_hintRoom = r) != null)
                                 return L.F("{0} è «{1}»: il locale «{1}» è dall'altro lato ma a circa {2} cm dalla faccia (oltre i 30 cm controllati, es. sguincio); da questo lato «{3}»",
                                     c.Group, actual, Math.Round(step * 30.48), found.Count > 0 ? string.Join(", ", found) : "-");
                     }

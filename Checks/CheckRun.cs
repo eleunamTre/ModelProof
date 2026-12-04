@@ -27,6 +27,7 @@ namespace ModelProof
         public long ElementId = -1;    // oggetto controllato (-1 = nessuno)
         public long ShowId = -1;       // elemento da inquadrare (per tipi e famiglie: una loro istanza)
         public List<long> InstanceIds; // per tipi e famiglie del file verificato: tutte le loro istanze (null = non è un tipo)
+        public List<long> RoomIds;     // locali citati nel messaggio (coerenza con il locale), da copiare o selezionare
         public string Category = "";
         public string FamilyType = "";
         public string Field = "";
