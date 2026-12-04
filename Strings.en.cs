@@ -273,6 +273,9 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
+            d["da inserire"] = "to insert";
+            d["da inserire, con immagine"] = "to insert, with image";
+            d["da scrivere"] = "to write";
             d["＋ Nuova annotazione"] = "＋ New annotation";
             d["Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."] = "Creates an annotation with the elements selected in Revit (if any) and the text in the box (if any). If the IDs are already written in the text they are not repeated.";
             d["Inserisci ID nel testo"] = "Insert IDs into text";
