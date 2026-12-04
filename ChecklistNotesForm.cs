@@ -942,6 +942,7 @@ namespace ModelProof
             string t = Prompt(L.T("Modifica testo"), sel[0].Text, false);
             if (t == null) return;
             sel[0].Text = t.Trim();
+            sel[0].Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
             Commit();
             FillList();
         }
