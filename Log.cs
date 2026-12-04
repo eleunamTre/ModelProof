@@ -88,6 +88,8 @@ namespace ModelProof
         [DataMember] public bool ChecklistToWord;
         /// <summary>Checklist a destra nascosta nella finestra delle annotazioni.</summary>
         [DataMember] public bool ChecklistPaneHidden;
+        /// <summary>Copie di sicurezza tenute per ogni file (checklist Excel, Word): le più vecchie si cancellano. 0 = 20, negativo = tutte.</summary>
+        [DataMember] public int BackupMax = 20;
 
         private static Settings _current;
 

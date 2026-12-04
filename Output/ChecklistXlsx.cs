@@ -358,7 +358,26 @@ namespace ModelProof
             string ext = System.IO.Path.GetExtension(path), backup = stem + ext;
             for (int i = 2; File.Exists(backup); i++) backup = stem + "_" + i.ToString(CultureInfo.InvariantCulture) + ext;
             File.Copy(path, backup, false);
+            Prune(path);
             return backup;
+        }
+
+        /// <summary>Tiene solo le ultime N copie di quel file (impostazione «BackupMax», di base 20; negativo = tutte).</summary>
+        private static void Prune(string path)
+        {
+            try
+            {
+                int max = Settings.Current.BackupMax;
+                if (max == 0) max = 20;     // non impostato (impostazioni vecchie): 20
+                if (max < 0) return;        // negativo = tienile tutte
+                var rx = new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(System.IO.Path.GetFileNameWithoutExtension(path)) +
+                    @"_\d{8}_\d{6}(_\d+)?" + System.Text.RegularExpressions.Regex.Escape(System.IO.Path.GetExtension(path)) + "$",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+                var mine = new DirectoryInfo(BackupFolder).GetFiles()
+                    .Where(f => rx.IsMatch(f.Name)).OrderByDescending(f => f.CreationTimeUtc).ThenByDescending(f => f.Name).ToList();
+                foreach (FileInfo old in mine.Skip(max)) { try { old.Delete(); } catch { } }
+            }
+            catch (Exception ex) { Log.Error("Copie di sicurezza", ex); }
         }
     }
 
