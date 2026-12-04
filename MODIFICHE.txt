@@ -805,3 +805,6 @@ ModelProof – registro delle modifiche
    del file regole; con più voci per la stessa regola si preferisce quella del modello e della parte: mancanti/formato);
    tema proposto se non scelto: il messaggio se uno solo, altrimenti il nome della regola. Testo: elementi, più il
    messaggio quando il tema non è il messaggio stesso.
+
+139. Annotazioni: dopo «Sposta nel tema», «Togli dal tema», «Imposta la nota» o «Imposta il file» l'annotazione torna
+   «da scrivere».
