@@ -746,3 +746,9 @@ ModelProof – registro delle modifiche
 121. Annotazioni: «Invia al Word» del menu dell'elenco rinominato «Segna per il Word» (ci va con «Scrivi nella
    checklist» o subito con «al cursore», detto nel messaggio); il contatore in basso mostra anche le annotazioni che
    aspettano di andare nel Word e il clic porta anche a quelle.
+
+122. Word organizzato per file come nei report dell'utente: «File ARC» una volta, sotto le sue annotazioni in ordine di
+   checklist, poi «File MEP», «File URS», altri (niente più titoli per voce). Annotazioni nuove in fondo alla parte del loro
+   file; file nuovo al suo posto. Il titolo del file si riconosce anche se scritto a mano. «Al cursore»: se nel documento
+   non c'è ancora il titolo del file, lo scrive prima. Immagini «sopra e sotto» (ancorate al paragrafo) invece che in
+   linea, in tutti i casi (report nuovo, Word chiuso, Word aperto, al cursore).
