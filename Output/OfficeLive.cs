@@ -15,6 +15,16 @@ namespace ModelProof
     /// </summary>
     internal static class Com
     {
+        /// <summary>
+        /// Lascia subito Word ed Excel: i riferimenti COM rimasti in memoria si chiudono adesso e non alla chiusura di
+        /// Revit (dove potevano tenerlo appeso in background).
+        /// </summary>
+        public static void Release()
+        {
+            try { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); GC.WaitForPendingFinalizers(); }
+            catch (Exception) { }
+        }
+
         [DllImport("ole32.dll")]
         private static extern int CLSIDFromProgID([MarshalAs(UnmanagedType.LPWStr)] string progId, out Guid clsid);
 

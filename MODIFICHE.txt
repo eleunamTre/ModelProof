@@ -830,3 +830,6 @@ ModelProof – registro delle modifiche
 144. Cattura con schermi a ridimensionamento diverso (es. 100% e 125%): la foto dello schermo e lo strumento di ritaglio
    lavorano in pixel reali dello schermo della vista («DPI per schermo»), così Windows non ingrandisce più né la cattura
    né la finestra di ritaglio; il riquadro proposto della vista è riportato in pixel reali.
+
+145. Chiusura di Revit: la finestra delle annotazioni si chiude e i collegamenti a Word ed Excel vengono lasciati subito
+   (anche dopo ogni scrittura), perché non tengano Revit aperto in background.

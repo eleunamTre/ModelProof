@@ -26,6 +26,7 @@ namespace ModelProof
 
         public Result OnShutdown(UIControlledApplication application)
         {
+            ChecklistNotesForm.Shutdown();   // finestra annotazioni chiusa e Word/Excel lasciati: Revit non resta appeso
             return Result.Succeeded;
         }
 

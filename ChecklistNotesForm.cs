@@ -19,6 +19,14 @@ namespace ModelProof
         public const string DragFormat = "ModelProof.Issues";
 
         private static ChecklistNotesForm _instance;
+        /// <summary>Chiusura di Revit: chiude la finestra e lascia Word ed Excel.</summary>
+        public static void Shutdown()
+        {
+            try { if (_instance != null && !_instance.IsDisposed) _instance.Dispose(); } catch (Exception) { }
+            _instance = null;
+            Com.Release();
+        }
+
         public static bool IsOpen { get { return _instance != null && !_instance.IsDisposed && _instance.Visible; } }
         public static ProjectConfig Config { get { return _instance != null ? _instance._cfg : null; } }
 
@@ -1608,6 +1616,11 @@ namespace ModelProof
         /// <summary>Annotazioni selezionate nell'elenco → Word aperto, dove c'è il cursore.</summary>
         private void InsertAtCursor()
         {
+            try { InsertAtCursorCore(); } finally { Com.Release(); }
+        }
+
+        private void InsertAtCursorCore()
+        {
             var sel = SelectedEntries();
             if (sel.Count == 0) { _status.Text = L.T("Seleziona nell'elenco le annotazioni da inserire."); return; }
             try
@@ -1654,6 +1667,11 @@ namespace ModelProof
         // ------------------------------------------------------------------ scrittura
 
         private void Write()
+        {
+            try { WriteCore(); } finally { Com.Release(); }
+        }
+
+        private void WriteCore()
         {
             if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
             try
