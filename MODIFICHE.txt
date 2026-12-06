@@ -826,3 +826,7 @@ ModelProof – registro delle modifiche
 
 143. «Note…»: tabella con numero, testo e voci dove la nota è usata (al posto del testo «numero = testo»); le note usate
    nelle annotazioni ma senza testo compaiono già, in giallo; righe nuove in fondo, Canc per togliere.
+
+144. Cattura con schermi a ridimensionamento diverso (es. 100% e 125%): la foto dello schermo e lo strumento di ritaglio
+   lavorano in pixel reali dello schermo della vista («DPI per schermo»), così Windows non ingrandisce più né la cattura
+   né la finestra di ritaglio; il riquadro proposto della vista è riportato in pixel reali.

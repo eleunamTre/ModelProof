@@ -23,6 +23,9 @@ namespace ModelProof
         /// <summary>Parte scelta dell'immagine (nuova bitmap) o null se annullato.</summary>
         public static Bitmap Pick(Bitmap shot, Rectangle proposal)
         {
+            // finestra creata e mostrata in modalità «DPI per schermo»: coordinate in pixel reali come la cattura,
+            // e Windows non la ingrandisce sugli schermi con ridimensionamento diverso
+            using (new DpiScope())
             using (var f = new SnipForm(shot, proposal))
             {
                 if (f.ShowDialog() != DialogResult.OK) return null;
@@ -44,7 +47,7 @@ namespace ModelProof
             }
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
-            Rectangle vs = ViewCapture.LastScreen.Width > 0 ? ViewCapture.LastScreen : SystemInformation.VirtualScreen;   // lo schermo fotografato
+            Rectangle vs = ViewCapture.LastScreen.Width > 0 ? ViewCapture.LastScreen : SystemInformation.VirtualScreen;   // lo schermo fotografato (pixel reali)
             AutoScaleMode = AutoScaleMode.None;   // niente ridimensionamento di Windows: l'immagine resta 1:1
             Bounds = new Rectangle(vs.Left, vs.Top, shot.Width, shot.Height);
             TopMost = true;

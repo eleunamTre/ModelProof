@@ -212,17 +212,34 @@ namespace ModelProof
                     }
                 }
                 catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); }
+                // schermo della vista nelle coordinate di Revit, poi lo stesso schermo in pixel reali (DPI per schermo):
+                // con schermi a ridimensionamento diverso Revit vede coordinate «virtuali» e Windows ingrandiva la cattura
                 System.Windows.Forms.Screen screen = abs.Width > 0 ? System.Windows.Forms.Screen.FromRectangle(abs)
                     : System.Windows.Forms.Screen.FromHandle(app.MainWindowHandle);
-                System.Drawing.Rectangle vs = screen.Bounds;
-                LastScreen = vs;
-                if (abs.Width > 0) view = System.Drawing.Rectangle.Intersect(new System.Drawing.Rectangle(abs.Left - vs.Left, abs.Top - vs.Top, abs.Width, abs.Height),
-                    new System.Drawing.Rectangle(0, 0, vs.Width, vs.Height));
+                System.Drawing.Rectangle logical = screen.Bounds;
+                IntPtr monitor = DpiScope.MonitorOf(abs.Width > 0 ? abs : logical);
+                System.Drawing.Rectangle lb = DpiScope.BoundsOf(monitor);
+                if (lb.Width > 0) logical = lb;
                 if (_hide != null && !_hide.IsDisposed) { opacity = _hide.Opacity; _hide.Opacity = 0; _hide.Update(); }
                 System.Threading.Thread.Sleep(150);
-                shot = new System.Drawing.Bitmap(vs.Width, vs.Height);
-                using (var g = System.Drawing.Graphics.FromImage(shot))
-                    g.CopyFromScreen(vs.Left, vs.Top, 0, 0, vs.Size);
+                using (new DpiScope())
+                {
+                    System.Drawing.Rectangle vs = DpiScope.BoundsOf(monitor);
+                    if (vs.Width <= 0) vs = logical;
+                    LastScreen = vs;
+                    LastMonitor = monitor;
+                    if (abs.Width > 0)
+                    {
+                        double sx = (double)vs.Width / logical.Width, sy = (double)vs.Height / logical.Height;
+                        var scaled = new System.Drawing.Rectangle((int)Math.Round((abs.Left - logical.Left) * sx), (int)Math.Round((abs.Top - logical.Top) * sy),
+                            (int)Math.Round(abs.Width * sx), (int)Math.Round(abs.Height * sy));
+                        view = System.Drawing.Rectangle.Intersect(scaled, new System.Drawing.Rectangle(0, 0, vs.Width, vs.Height));
+                    }
+                    shot = new System.Drawing.Bitmap(vs.Width, vs.Height);
+                    shot.SetResolution(96, 96);
+                    using (var g = System.Drawing.Graphics.FromImage(shot))
+                        g.CopyFromScreen(vs.Left, vs.Top, 0, 0, vs.Size);
+                }
             }
             catch (Exception ex) { Log.Error("Immagine della vista", ex); if (shot != null) shot.Dispose(); shot = null; }
             finally
@@ -234,6 +251,9 @@ namespace ModelProof
 
         /// <summary>Schermo dell'ultima cattura (coordinate dello schermo): lì si apre lo strumento di ritaglio.</summary>
         public static System.Drawing.Rectangle LastScreen = System.Drawing.Rectangle.Empty;
+
+        /// <summary>Schermo dell'ultima cattura (handle), per riaprire lì lo strumento di ritaglio.</summary>
+        public static IntPtr LastMonitor = IntPtr.Zero;
 
         public string GetName() { return "ModelProof – immagine della vista"; }
     }
