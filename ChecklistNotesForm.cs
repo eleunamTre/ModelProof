@@ -1246,6 +1246,9 @@ namespace ModelProof
                 UiTheme.Apply(f, ok);
                 theme.FlatStyle = FlatStyle.Standard; file.FlatStyle = FlatStyle.Standard;
                 if (f.ShowDialog(this) != DialogResult.OK) return;
+                // già nell'Excel: si ricorda il testo scritto, per correggerlo lì al suo posto (stessi file e tema)
+                if (e.Written && string.IsNullOrEmpty(e.OldText)) e.OldText = e.Text;
+                if (file.Text.Trim() != e.File || theme.Text.Trim() != e.Theme) e.OldText = "";
                 e.File = file.Text.Trim();
                 e.Theme = theme.Text.Trim();
                 e.Text = text.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");

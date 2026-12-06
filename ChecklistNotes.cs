@@ -23,6 +23,7 @@ namespace ModelProof
         [DataMember] public bool ToWord;            // va anche nel report Word
         [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
+        [DataMember] public string OldText = "";    // testo com'era nell'Excel prima di una modifica (si corregge lì, al suo posto)
     }
 
     /// <summary>Tema salvato dall'utente per una voce (con il numero della nota), valido per tutte le checklist.</summary>
@@ -667,7 +668,7 @@ namespace ModelProof
                     voci++;
                 }
             }
-            foreach (NoteEntry e in Entries) e.Written = true;
+            foreach (NoteEntry e in Entries) { e.Written = true; e.OldText = ""; }
             Replace.Clear();   // la sostituzione vale una volta: dopo, il testo corretto a mano resta
             return log.ToString();
         }
@@ -697,7 +698,13 @@ namespace ModelProof
                 added = compose(null, Plain(existing));
             }
             else if (previous.Length > 0)
-                added = compose(e => !e.Written, existingText);   // modificato a mano: resta, si aggiunge solo il nuovo
+            {
+                // modificato a mano: resta, si aggiunge solo il nuovo; le annotazioni modificate si correggono al loro posto
+                HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref existing, voce) : new HashSet<NoteEntry>();
+                existingText = Plain(existing);
+                added = compose(e => !e.Written && !fixedHere.Contains(e), existingText);
+                if (fixedHere.Count > 0 && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
+            }
             else
                 added = compose(null, existingText);
             string addedText = Plain(added);
@@ -748,13 +755,61 @@ namespace ModelProof
                 added = Plain(compose(null, kept));
                 changed = added.Length > 0 && (kept.Trim().Length > 0 ? "\n\n" + added : added) != previous;
             }
+            else if (previous.Length > 0)
+            {
+                List<TextRun> runs = x.GetRuns(row, col);
+                HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref runs, voce) : new HashSet<NoteEntry>();
+                kept = Plain(runs);
+                added = Plain(compose(e => !e.Written && !fixedHere.Contains(e), kept));
+                changed = added.Length > 0 || fixedHere.Count > 0;
+                if (added.Length == 0) return;
+            }
             else
             {
                 kept = existing;
-                added = Plain(previous.Length > 0 ? compose(e => !e.Written, existing) : compose(null, existing));
+                added = Plain(compose(null, existing));
                 changed = added.Length > 0;
             }
             if (added.Length == 0) { kept = existing; changed = false; }
+        }
+
+        /// <summary>
+        /// Annotazioni della voce modificate dopo essere state scritte: il vecchio testo, se compare una volta sola nella
+        /// cella, si sostituisce lì con quello nuovo (l'annotazione resta al suo posto). Restituisce quelle corrette.
+        /// </summary>
+        private HashSet<NoteEntry> ReplaceEdited(ref List<TextRun> runs, string voce)
+        {
+            var done = new HashSet<NoteEntry>();
+            foreach (NoteEntry e in Entries.Where(x => x.Voce == voce && !x.Written && !string.IsNullOrEmpty(x.OldText)))
+            {
+                string oldT = e.OldText.TrimEnd(';', ' '), newT = (e.Text ?? "").TrimEnd(';', ' ');
+                if (oldT.Length == 0) continue;
+                string plain = Plain(runs);
+                int at = plain.IndexOf(oldT, StringComparison.Ordinal);
+                if (at < 0 || plain.IndexOf(oldT, at + 1, StringComparison.Ordinal) >= 0) continue;   // assente o ripetuto: in coda come prima
+                runs = Splice(runs, at, oldT.Length, newT);
+                done.Add(e);
+            }
+            return done;
+        }
+
+        /// <summary>Sostituisce «length» caratteri dalla posizione «at» con un testo (formattazione del primo pezzo toccato).</summary>
+        private static List<TextRun> Splice(List<TextRun> runs, int at, int length, string text)
+        {
+            var res = new List<TextRun>();
+            int pos = 0, end = at + length;
+            bool inserted = false;
+            foreach (TextRun r in runs)
+            {
+                int rs = pos, re = pos + r.Text.Length;
+                pos = re;
+                if (re <= at || rs >= end && inserted) { res.Add(r); continue; }
+                if (rs < at) res.Add(new TextRun { Text = r.Text.Substring(0, at - rs), Superscript = r.Superscript, RawProps = r.RawProps });
+                if (!inserted) { res.Add(new TextRun { Text = text, Superscript = false, RawProps = r.RawProps }); inserted = true; }
+                if (re > end) res.Add(new TextRun { Text = r.Text.Substring(end - rs), Superscript = r.Superscript, RawProps = r.RawProps });
+            }
+            if (!inserted) res.Add(new TextRun(text));
+            return res;
         }
 
         /// <summary>I primi «length» caratteri dei pezzi di testo (con la loro formattazione).</summary>

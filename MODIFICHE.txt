@@ -844,3 +844,7 @@ ModelProof – registro delle modifiche
 148. «Modifica annotazione…»: «＋ ID della selezione» aggiunge al testo gli ID selezionati in Revit che non ci sono
    già; si accodano all'elenco della stessa categoria («muri ID: 1,2» → «muri ID: 1,2,3», singolare → plurale), le
    altre categorie si inseriscono al cursore (in fondo se non si sceglie un punto). Vale anche per le frasi senza tema.
+
+149. Annotazione modificata dopo essere stata scritta nell'Excel: se nella cella c'è ancora il suo testo (una volta
+   sola), alla prossima scrittura si corregge lì, al suo posto, anche se la cella è stata ritoccata a mano (prima la
+   versione nuova finiva in coda e la vecchia restava). Cambiando file o tema si aggiunge in coda come prima.
