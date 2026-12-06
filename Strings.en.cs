@@ -766,11 +766,14 @@ namespace ModelProof
             d["Vai alla voce"] = "Go to item";
             d["Nessun risultato: l'ID non è ancora in nessuna annotazione."] = "No results: the ID is not in any annotation yet.";
             d["{0} risultati"] = "{0} results";
-            d["＋ ID della selezione ({0})"] = "＋ Selection IDs ({0})";
-            d["Aggiunge al testo gli ID degli elementi selezionati in Revit che non ci sono già: si accodano all'elenco della stessa categoria (es. «muri ID: …»), le altre categorie vanno dove c'è il cursore. Seleziona gli elementi prima di aprire questa finestra."] = "Adds to the text the IDs of the elements selected in Revit that are not there yet: they are appended to the list of the same category (e.g. «walls ID: …»), other categories go where the cursor is. Select the elements before opening this window.";
-            d["Gli ID selezionati sono già nel testo."] = "The selected IDs are already in the text.";
-            d["1 ID aggiunto."] = "1 ID added.";
-            d["{0} ID aggiunti."] = "{0} IDs added.";
+            d["✕ Annulla modifica"] = "✕ Cancel edit";
+            d["Modifica annullata."] = "Edit cancelled.";
+            d["✓ Salva modifica"] = "✓ Save edit";
+            d["Modifica dell'annotazione nei campi in alto: cambia testo, ID, tema o nota, poi «✓ Salva modifica» (Esc per annullare)."] = "Editing the annotation in the fields above: change text, IDs, topic or note, then «✓ Save edit» (Esc to cancel).";
+            d["L'annotazione non c'è più: modifica annullata."] = "The annotation no longer exists: edit cancelled.";
+            d["Il testo è vuoto: scrivi qualcosa o annulla la modifica."] = "The text is empty: write something or cancel the edit.";
+            d["Annotazione modificata (resta al suo posto)."] = "Annotation edited (it keeps its place).";
+            d["Prima salva o annulla la modifica in corso."] = "First save or cancel the edit in progress.";
         }
     }
 }

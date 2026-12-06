@@ -848,3 +848,8 @@ ModelProof – registro delle modifiche
 149. Annotazione modificata dopo essere stata scritta nell'Excel: se nella cella c'è ancora il suo testo (una volta
    sola), alla prossima scrittura si corregge lì, al suo posto, anche se la cella è stata ritoccata a mano (prima la
    versione nuova finiva in coda e la vecchia restava). Cambiando file o tema si aggiunge in coda come prima.
+
+150. «Modifica annotazione…» (doppio clic) non apre più una finestra a parte: l'annotazione si riapre nei campi in alto
+   (file, tema, nota, testo, Word) e si modifica come una nuova, con cursore, «Inserisci ID nel testo» e controllo
+   ortografico. «✓ Salva modifica» la aggiorna al suo posto; «✕ Annulla modifica» o Esc rimettono i campi com'erano.
+   Tolto «＋ ID della selezione» della finestra (sostituito da «Inserisci ID nel testo»).

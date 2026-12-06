@@ -54,6 +54,9 @@ namespace ModelProof
         private readonly Label _source, _pending;
         private readonly Button _addText;
         private Button _capture;
+        private NoteEntry _editing;                 // annotazione riaperta nei campi in alto per modificarla
+        private string _editFile, _editTheme, _editText; private int _editNote; private bool _editWord;   // campi com'erano prima
+        private RoundButton _add, _cancelEdit;
         private List<NoteEntry> _select;   // annotazioni da selezionare nell'elenco al prossimo riempimento
         private readonly List<CheckBox> _esitoButtons = new List<CheckBox>();
         private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
@@ -232,16 +235,18 @@ namespace ModelProof
             _free = new FreeTextBox { Height = 44, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
             ann.Controls.Add(_free);
             var r5 = Flow();
-            var add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
+            var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
             new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."));
-            add.Click += (s, e) => AddAnnotation();
+            add.Click += (s, e) => { if (_editing != null) SaveEdit(); else AddAnnotation(); };
+            _cancelEdit = new RoundButton { Text = L.T("✕ Annulla modifica"), AutoSize = true, Visible = false };
+            _cancelEdit.Click += (s, e) => { EndEdit(); _status.Text = L.T("Modifica annullata."); };
             var insertSel = new RoundButton { Text = L.T("Inserisci ID nel testo"), AutoSize = true };
             new ToolTip().SetToolTip(insertSel, L.T("Scrive gli elementi selezionati (es. «muro ID: 123») nel riquadro, dove hai il cursore: per comporre la frase."));
             insertSel.Click += (s, e) => InsertSelection();
             var append = _addText = new RoundButton { Text = L.T("Aggiungi alla riga selezionata"), AutoSize = true };
             new ToolTip().SetToolTip(append, L.T("Aggiunge il testo del riquadro in coda all'annotazione selezionata nell'elenco (un commento a quegli ID)."));
             append.Click += (s, e) => AppendToSelected();
-            r5.Controls.Add(add); r5.Controls.Add(insertSel); r5.Controls.Add(append);
+            r5.Controls.Add(add); r5.Controls.Add(_cancelEdit); r5.Controls.Add(insertSel); r5.Controls.Add(append);
             ann.Controls.Add(r5);
             root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Seleziona gli elementi in Revit (o trascina righe dai risultati), scrivi se vuoi un commento, poi «Nuova annotazione»."), false));
 
@@ -249,7 +254,7 @@ namespace ModelProof
             _toWord = new CheckBox { Text = L.T("Invia al Word"), AutoSize = true, Margin = new Padding(0, 6, 8, 0) };
             new ToolTip().SetToolTip(_toWord, L.T("Le annotazioni aggiunte vanno anche nel report Word, con l'immagine della vista di Revit come la vedi in quel momento (con la selezione evidenziata). Il Word si crea con «Scrivi nella checklist»."));
             _toWord.Checked = Settings.Current.ChecklistToWord;
-            _toWord.CheckedChanged += (s, e) => { Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
+            _toWord.CheckedChanged += (s, e) => { if (_editing != null) return; Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
             _wordFile = new RoundButton { Text = L.T("Word…"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
             _wordFile.Click += (s, e) => ChooseWord();
             var atCursor = new RoundButton { Text = L.T("Al cursore"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
@@ -452,6 +457,7 @@ namespace ModelProof
                     e.Handled = e.SuppressKeyPress = true;
                 }
                 else if (e.Control && e.KeyCode == Keys.F) { SearchNotes(); e.Handled = e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Escape && _editing != null) { EndEdit(); _status.Text = L.T("Modifica annullata."); e.Handled = e.SuppressKeyPress = true; }
             };
 
             UiTheme.Apply(this, write);
@@ -618,6 +624,7 @@ namespace ModelProof
 
         private void VoceChanged()
         {
+            if (_editing != null && _editing.Voce != CurrentVoce) EndEdit();   // la modifica vale per la voce dell'annotazione
             string voce = CurrentVoce;
             _filling = true;
             _esito.SelectedItem = _notes != null && voce != null ? _notes.Outcome(voce) : "";
@@ -654,7 +661,7 @@ namespace ModelProof
         {
             _picked = picked ?? new List<PickedElement>();
             _dropped = null;
-            if (_picked.Count > 0) _file.Text = _picked.Select(p => p.File).Distinct().Count() == 1 ? _picked[0].File : _file.Text;
+            if (_picked.Count > 0 && _editing == null) _file.Text = _picked.Select(p => p.File).Distinct().Count() == 1 ? _picked[0].File : _file.Text;
             UpdateSelectionLabel();
         }
 
@@ -961,6 +968,7 @@ namespace ModelProof
         private void AppendToSelected()
         {
             if (!Ready()) return;
+            if (_editing != null) { _status.Text = L.T("Prima salva o annulla la modifica in corso."); return; }
             if (_list.SelectedItems.Count != 1) { _status.Text = L.T("Seleziona nell'elenco l'annotazione a cui aggiungere il testo."); return; }
             string t = _free.Text.Trim();
             if (t.Length == 0) { _status.Text = L.T("Scrivi nel riquadro il testo da aggiungere."); return; }
@@ -1194,73 +1202,72 @@ namespace ModelProof
             _note.Value = 0;
         }
 
-        /// <summary>Modifica di tutta l'annotazione: file, tema, testo, nota, Word. Dopo torna «da scrivere».</summary>
+        /// <summary>
+        /// Modifica di un'annotazione: si riapre nei campi in alto (file, tema, nota, testo, Word) e lì si lavora come per
+        /// una nuova (cursore, «Inserisci ID nel testo», controllo ortografico); «✓ Salva modifica» la aggiorna al suo
+        /// posto, «✕ Annulla modifica» o Esc rimette i campi com'erano. Dopo torna «da scrivere».
+        /// </summary>
         private void EditEntry()
         {
             var sel = SelectedEntries();
             if (sel.Count != 1) return;
+            if (_editing != null) EndEdit();
             NoteEntry e = sel[0];
-            using (var f = new MpForm { Text = L.T("Modifica annotazione"), StartPosition = FormStartPosition.CenterParent, Size = new Size(620, 360), MinimumSize = new Size(480, 300), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
-            {
-                var g = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(10) };
-                g.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-                g.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                for (int i = 0; i < 5; i++) g.RowStyles.Add(i == 2 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
-                var file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 160, Text = e.File };
-                foreach (object o in _file.Items) file.Items.Add(o);
-                var theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Text = e.Theme };
-                foreach (object o in _theme.Items) theme.Items.Add(o.ToString());
-                var text = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, Text = e.Text };
-                text.SelectionStart = text.Text.Length;   // gli ID nuovi vanno in fondo se non si sceglie un punto
-                var note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 60, Value = Math.Max(0, Math.Min(30, e.Note)) };
-                var word = new CheckBox { Text = L.T("Va nel Word"), AutoSize = true, Checked = e.ToWord };
-                g.Controls.Add(Lbl(L.T("File")), 0, 0); g.Controls.Add(file, 1, 0);
-                g.Controls.Add(Lbl(L.T("Tema")), 0, 1); g.Controls.Add(theme, 1, 1);
-                g.Controls.Add(Lbl(L.T("Testo")), 0, 2); g.Controls.Add(text, 1, 2);
-                g.Controls.Add(Lbl(L.T("Nota")), 0, 3); g.Controls.Add(note, 1, 3);
-                // ID della selezione di Revit aggiunti al testo (quelli già scritti no): una frase che riguarda più elementi
-                var addIds = new RoundButton { Text = L.F("＋ ID della selezione ({0})", _picked.Select(p => p.Id).Distinct().Count()), AutoSize = true, Enabled = _picked.Count > 0, Margin = new Padding(12, 0, 0, 0) };
-                new ToolTip().SetToolTip(addIds, L.T("Aggiunge al testo gli ID degli elementi selezionati in Revit che non ci sono già: si accodano all'elenco della stessa categoria (es. «muri ID: …»), le altre categorie vanno dove c'è il cursore. Seleziona gli elementi prima di aprire questa finestra."));
-                var idsInfo = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(8, 6, 0, 0) };
-                addIds.Click += (s2, e2) =>
-                {
-                    int caret = text.SelectionStart;
-                    int added;
-                    string t = ChecklistNaming.AddIds(text.Text, _picked, _cfg, ref caret, out added);
-                    if (added == 0) { idsInfo.Text = L.T("Gli ID selezionati sono già nel testo."); return; }
-                    text.Text = t;
-                    text.Focus();
-                    text.SelectionStart = Math.Min(caret, text.Text.Length);
-                    text.SelectionLength = 0;
-                    idsInfo.Text = added == 1 ? L.T("1 ID aggiunto.") : L.F("{0} ID aggiunti.", added);
-                };
-                var row4 = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
-                row4.Controls.Add(word); row4.Controls.Add(addIds); row4.Controls.Add(idsInfo);
-                g.Controls.Add(new Label { AutoSize = true }, 0, 4); g.Controls.Add(row4, 1, 4);
-                var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
-                var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
-                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
-                bar.Controls.Add(cancel); bar.Controls.Add(ok);
-                f.Controls.Add(g); f.Controls.Add(bar);
-                f.CancelButton = cancel;
-                UiTheme.Apply(f, ok);
-                theme.FlatStyle = FlatStyle.Standard; file.FlatStyle = FlatStyle.Standard;
-                if (f.ShowDialog(this) != DialogResult.OK) return;
-                // già nell'Excel: si ricorda il testo scritto, per correggerlo lì al suo posto (stessi file e tema)
-                if (e.Written && string.IsNullOrEmpty(e.OldText)) e.OldText = e.Text;
-                if (file.Text.Trim() != e.File || theme.Text.Trim() != e.Theme) e.OldText = "";
-                e.File = file.Text.Trim();
-                e.Theme = theme.Text.Trim();
-                e.Text = text.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
-                e.Note = (int)note.Value;
-                if (word.Checked && !e.ToWord) e.InWord = false;
-                e.ToWord = word.Checked;
-                e.Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
-            }
+            _editFile = _file.Text; _editTheme = _theme.Text; _editText = _free.Text; _editNote = (int)_note.Value; _editWord = _toWord.Checked;
+            _editing = e;
+            _file.Text = e.File;
+            _theme.Text = e.Theme;
+            _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, e.Note));
+            _toWord.Checked = e.ToWord;
+            _free.Text = e.Text;
+            _add.Text = L.T("✓ Salva modifica");
+            _cancelEdit.Visible = true;
+            _status.Text = L.T("Modifica dell'annotazione nei campi in alto: cambia testo, ID, tema o nota, poi «✓ Salva modifica» (Esc per annullare).");
+            _free.FocusText();
+            _free.SelectionStart = _free.Text.Length;
+        }
+
+        private void SaveEdit()
+        {
+            NoteEntry e = _editing;
+            if (e == null) return;
+            // dopo un Ctrl+Z le annotazioni sono copie nuove: si ritrova la stessa
+            if (_notes == null || !_notes.Entries.Contains(e))
+                e = _notes == null ? null : _notes.Entries.FirstOrDefault(x => x.Voce == _editing.Voce && x.Order == _editing.Order);
+            if (e == null) { EndEdit(); _status.Text = L.T("L'annotazione non c'è più: modifica annullata."); return; }
+            string text = _free.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
+            if (text.Length == 0) { _status.Text = L.T("Il testo è vuoto: scrivi qualcosa o annulla la modifica."); return; }
+            string file = _file.Text.Trim(), theme = _theme.Text.Trim();
+            // già nell'Excel: si ricorda il testo scritto, per correggerlo lì al suo posto (stessi file e tema)
+            if (e.Written && string.IsNullOrEmpty(e.OldText)) e.OldText = e.Text;
+            if (file != e.File || theme != e.Theme) e.OldText = "";
+            e.File = file;
+            e.Theme = theme;
+            e.Text = text;
+            e.Note = (int)_note.Value;
+            if (_toWord.Checked && !e.ToWord) e.InWord = false;
+            e.ToWord = _toWord.Checked;
+            e.Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
+            EndEdit();
             Commit();
             _select = new List<NoteEntry> { e };
             VoceChanged();
             CheckNoteTexts();
+            _status.Text = L.T("Annotazione modificata (resta al suo posto).");
+        }
+
+        /// <summary>Fine della modifica: i campi in alto tornano com'erano prima.</summary>
+        private void EndEdit()
+        {
+            if (_editing == null) return;
+            _editing = null;
+            _file.Text = _editFile ?? "";
+            _theme.Text = _editTheme ?? "";
+            _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, _editNote));
+            _toWord.Checked = _editWord;
+            _free.Text = _editText ?? "";
+            _add.Text = L.T("＋ Nuova annotazione");
+            _cancelEdit.Visible = false;
         }
 
         private static string NotesText(IEnumerable<FootNote> notes)
