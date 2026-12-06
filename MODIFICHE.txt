@@ -836,3 +836,7 @@ ModelProof – registro delle modifiche
 
 146. Testo nella checklist in ordine di inserimento: ogni frase senza tema resta dove è stata aggiunta (prima finivano
    tutte insieme al posto della prima); un tema ricorrente si raccoglie ancora dove compare la prima volta.
+
+147. Annotazioni: «🔍 Cerca…» (o Ctrl+F) sotto «Dai collegamenti…»: cerca gli ID selezionati in Revit (o un testo
+   scritto a mano) nelle annotazioni di tutte le voci e nella colonna dei commenti dell'Excel; per ogni risultato voce,
+   file, tema, testo e se è già scritta. Doppio clic (o Invio) porta alla voce con l'annotazione selezionata.

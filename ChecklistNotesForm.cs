@@ -219,7 +219,14 @@ namespace ModelProof
                 if (!ChecklistLinkPick.Request()) { _status.Text = L.T("Riapri la finestra dal pulsante della barra di Revit e riprova."); return; }
                 _status.Text = L.T("Scegli gli elementi in Revit, poi «Fine» nella barra delle opzioni (Esc per annullare).");
             };
-            r3.Controls.Add(_selection); r3.Controls.Add(pickLinks);
+            var search = new RoundButton { Text = L.T("🔍 Cerca…"), AutoSize = true };
+            new ToolTip().SetToolTip(search, L.T("Cerca gli ID selezionati (o un testo) nelle annotazioni di tutte le voci e nei commenti dell'Excel: dove sono già stati scritti e cosa (Ctrl+F)."));
+            search.Click += (s, e) => SearchNotes();
+            var pickBox = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = Padding.Empty };
+            pickLinks.Margin = new Padding(0, 0, 0, 2); search.Margin = new Padding(0, 2, 0, 0);
+            search.MinimumSize = new Size(pickLinks.PreferredSize.Width, 0);
+            pickBox.Controls.Add(pickLinks); pickBox.Controls.Add(search);
+            r3.Controls.Add(_selection); r3.Controls.Add(pickBox);
             WrapIn(_selection, ann, 150);
             ann.Controls.Add(r3);
             _free = new FreeTextBox { Height = 44, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
@@ -444,6 +451,7 @@ namespace ModelProof
                     UndoLast();
                     e.Handled = e.SuppressKeyPress = true;
                 }
+                else if (e.Control && e.KeyCode == Keys.F) { SearchNotes(); e.Handled = e.SuppressKeyPress = true; }
             };
 
             UiTheme.Apply(this, write);
@@ -911,6 +919,23 @@ namespace ModelProof
         }
 
         /// <summary>Prossima voce (dopo quella scelta, poi dall'inizio) con annotazioni non ancora scritte.</summary>
+        /// <summary>«Cerca»: ID selezionati (o testo) nelle annotazioni di tutte le voci e nei commenti dell'Excel.</summary>
+        private void SearchNotes()
+        {
+            if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            string initial = _picked.Count > 0 ? string.Join(" ", _picked.Select(p => p.Id.ToString(CultureInfo.InvariantCulture)).Distinct()) : "";
+            using (var f = new SearchNotesForm(_notes, _xlsx, _items, initial))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK || f.PickedVoce == null) return;
+                ChecklistItem it = _items.FirstOrDefault(i => i.Id == f.PickedVoce);
+                if (it == null) return;
+                if (f.PickedEntry != null) _select = new List<NoteEntry> { f.PickedEntry };
+                if (CurrentVoce != it.Id) _voce.SelectedItem = it;
+                else FillList();
+                _status.Text = L.F("Voce {0}.", it.Id);
+            }
+        }
+
         private void GoToPending()
         {
             if (_notes == null || _items.Count == 0) return;

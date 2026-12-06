@@ -756,6 +756,16 @@ namespace ModelProof
             d["Copia ID dei locali citati"] = "Copy IDs of the rooms mentioned";
             d["Seleziona i locali citati nel modello"] = "Select the rooms mentioned in the model";
             d["Copia ID dei locali citati ({0})"] = "Copy IDs of the rooms mentioned ({0})";
+            d["Dove"] = "Where";
+            d["annotazione"] = "annotation";
+            d["Voce {0}."] = "Item {0}.";
+            d["🔍 Cerca…"] = "🔍 Search…";
+            d["Cerca gli ID selezionati (o un testo) nelle annotazioni di tutte le voci e nei commenti dell'Excel: dove sono già stati scritti e cosa (Ctrl+F)."] = "Search the selected IDs (or a text) in the annotations of all items and in the Excel comments: where they were already written and what (Ctrl+F).";
+            d["ModelProof – Cerca nelle annotazioni"] = "ModelProof – Search annotations";
+            d["ID o testo da cercare in tutte le voci: annotazioni del plugin e commenti già nell'Excel. Più ID separati da spazio o virgola. Doppio clic: vai alla voce."] = "ID or text to search in all items: plugin annotations and comments already in the Excel. Several IDs separated by space or comma. Double-click: go to the item.";
+            d["Vai alla voce"] = "Go to item";
+            d["Nessun risultato: l'ID non è ancora in nessuna annotazione."] = "No results: the ID is not in any annotation yet.";
+            d["{0} risultati"] = "{0} results";
         }
     }
 }
