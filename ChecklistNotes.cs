@@ -862,6 +862,49 @@ namespace ModelProof
             return JoinItalian(parts);
         }
 
+        /// <summary>
+        /// Aggiunge al testo di un'annotazione gli ID della selezione che non ci sono già: se c'è già l'elenco della stessa
+        /// categoria («muri ID: 1,2») gli ID si accodano lì (e il nome passa al plurale), altrimenti «pilastri ID: …» si
+        /// inserisce alla posizione del cursore. added = quanti ID nuovi.
+        /// </summary>
+        public static string AddIds(string text, IEnumerable<PickedElement> items, ProjectConfig cfg, ref int caret, out int added)
+        {
+            text = text ?? "";
+            added = 0;
+            var extra = new List<string>();
+            foreach (var g in items.GroupBy(i => i.Category))
+            {
+                var ids = g.Select(i => i.Id).Distinct()
+                    .Where(id => !System.Text.RegularExpressions.Regex.IsMatch(text, "(?<!\\d)" + id.ToString(CultureInfo.InvariantCulture) + "(?!\\d)"))
+                    .ToList();
+                if (ids.Count == 0) continue;
+                added += ids.Count;
+                string one = ItalianName(g.Key, cfg, true), many = ItalianName(g.Key, cfg, false);
+                var rx = new System.Text.RegularExpressions.Regex("(?<![\\p{L}])(" + System.Text.RegularExpressions.Regex.Escape(many) + "|" +
+                    System.Text.RegularExpressions.Regex.Escape(one) + ") ID: \\d+(?:\\s*,\\s*\\d+)*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var m = rx.Match(text);
+                if (m.Success)
+                {
+                    string list = m.Value.Substring(m.Groups[1].Length) + "," + string.Join(",", ids);
+                    string merged = (string.Equals(m.Groups[1].Value, many, StringComparison.CurrentCultureIgnoreCase) ? m.Groups[1].Value : many) + list;
+                    text = text.Substring(0, m.Index) + merged + text.Substring(m.Index + m.Length);
+                    if (caret > m.Index) caret += merged.Length - m.Length;
+                }
+                else extra.Add((ids.Count == 1 ? one : many) + " ID: " + string.Join(",", ids));
+            }
+            if (extra.Count > 0)
+            {
+                string ins = JoinItalian(extra);
+                caret = Math.Max(0, Math.Min(caret, text.Length));
+                string before = text.Substring(0, caret), after = text.Substring(caret);
+                if (before.Length > 0 && !char.IsWhiteSpace(before[before.Length - 1])) ins = (after.Trim().Length == 0 ? " e " : " ") + ins;
+                if (after.Length > 0 && !char.IsWhiteSpace(after[0])) ins += " ";
+                text = before + ins + after;
+                caret = before.Length + ins.Length;
+            }
+            return text;
+        }
+
         /// <summary>Elenco all'italiana: «a», «a e b», «a, b e c».</summary>
         public static string JoinItalian(IList<string> parts)
         {

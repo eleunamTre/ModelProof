@@ -1211,13 +1211,32 @@ namespace ModelProof
                 var theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Text = e.Theme };
                 foreach (object o in _theme.Items) theme.Items.Add(o.ToString());
                 var text = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, Text = e.Text };
+                text.SelectionStart = text.Text.Length;   // gli ID nuovi vanno in fondo se non si sceglie un punto
                 var note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 60, Value = Math.Max(0, Math.Min(30, e.Note)) };
                 var word = new CheckBox { Text = L.T("Va nel Word"), AutoSize = true, Checked = e.ToWord };
                 g.Controls.Add(Lbl(L.T("File")), 0, 0); g.Controls.Add(file, 1, 0);
                 g.Controls.Add(Lbl(L.T("Tema")), 0, 1); g.Controls.Add(theme, 1, 1);
                 g.Controls.Add(Lbl(L.T("Testo")), 0, 2); g.Controls.Add(text, 1, 2);
                 g.Controls.Add(Lbl(L.T("Nota")), 0, 3); g.Controls.Add(note, 1, 3);
-                g.Controls.Add(new Label { AutoSize = true }, 0, 4); g.Controls.Add(word, 1, 4);
+                // ID della selezione di Revit aggiunti al testo (quelli già scritti no): una frase che riguarda più elementi
+                var addIds = new RoundButton { Text = L.F("＋ ID della selezione ({0})", _picked.Select(p => p.Id).Distinct().Count()), AutoSize = true, Enabled = _picked.Count > 0, Margin = new Padding(12, 0, 0, 0) };
+                new ToolTip().SetToolTip(addIds, L.T("Aggiunge al testo gli ID degli elementi selezionati in Revit che non ci sono già: si accodano all'elenco della stessa categoria (es. «muri ID: …»), le altre categorie vanno dove c'è il cursore. Seleziona gli elementi prima di aprire questa finestra."));
+                var idsInfo = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(8, 6, 0, 0) };
+                addIds.Click += (s2, e2) =>
+                {
+                    int caret = text.SelectionStart;
+                    int added;
+                    string t = ChecklistNaming.AddIds(text.Text, _picked, _cfg, ref caret, out added);
+                    if (added == 0) { idsInfo.Text = L.T("Gli ID selezionati sono già nel testo."); return; }
+                    text.Text = t;
+                    text.Focus();
+                    text.SelectionStart = Math.Min(caret, text.Text.Length);
+                    text.SelectionLength = 0;
+                    idsInfo.Text = added == 1 ? L.T("1 ID aggiunto.") : L.F("{0} ID aggiunti.", added);
+                };
+                var row4 = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
+                row4.Controls.Add(word); row4.Controls.Add(addIds); row4.Controls.Add(idsInfo);
+                g.Controls.Add(new Label { AutoSize = true }, 0, 4); g.Controls.Add(row4, 1, 4);
                 var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
                 var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
                 var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };

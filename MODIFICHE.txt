@@ -840,3 +840,7 @@ ModelProof – registro delle modifiche
 147. Annotazioni: «🔍 Cerca…» (o Ctrl+F) sotto «Dai collegamenti…»: cerca gli ID selezionati in Revit (o un testo
    scritto a mano) nelle annotazioni di tutte le voci e nella colonna dei commenti dell'Excel; per ogni risultato voce,
    file, tema, testo e se è già scritta. Doppio clic (o Invio) porta alla voce con l'annotazione selezionata.
+
+148. «Modifica annotazione…»: «＋ ID della selezione» aggiunge al testo gli ID selezionati in Revit che non ci sono
+   già; si accodano all'elenco della stessa categoria («muri ID: 1,2» → «muri ID: 1,2,3», singolare → plurale), le
+   altre categorie si inseriscono al cursore (in fondo se non si sceglie un punto). Vale anche per le frasi senza tema.

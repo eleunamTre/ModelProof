@@ -766,6 +766,11 @@ namespace ModelProof
             d["Vai alla voce"] = "Go to item";
             d["Nessun risultato: l'ID non è ancora in nessuna annotazione."] = "No results: the ID is not in any annotation yet.";
             d["{0} risultati"] = "{0} results";
+            d["＋ ID della selezione ({0})"] = "＋ Selection IDs ({0})";
+            d["Aggiunge al testo gli ID degli elementi selezionati in Revit che non ci sono già: si accodano all'elenco della stessa categoria (es. «muri ID: …»), le altre categorie vanno dove c'è il cursore. Seleziona gli elementi prima di aprire questa finestra."] = "Adds to the text the IDs of the elements selected in Revit that are not there yet: they are appended to the list of the same category (e.g. «walls ID: …»), other categories go where the cursor is. Select the elements before opening this window.";
+            d["Gli ID selezionati sono già nel testo."] = "The selected IDs are already in the text.";
+            d["1 ID aggiunto."] = "1 ID added.";
+            d["{0} ID aggiunti."] = "{0} IDs added.";
         }
     }
 }
