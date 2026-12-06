@@ -833,3 +833,6 @@ ModelProof – registro delle modifiche
 
 145. Chiusura di Revit: la finestra delle annotazioni si chiude e i collegamenti a Word ed Excel vengono lasciati subito
    (anche dopo ogni scrittura), perché non tengano Revit aperto in background.
+
+146. Testo nella checklist in ordine di inserimento: ogni frase senza tema resta dove è stata aggiunta (prima finivano
+   tutte insieme al posto della prima); un tema ricorrente si raccoglie ancora dove compare la prima volta.

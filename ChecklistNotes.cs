@@ -554,7 +554,8 @@ namespace ModelProof
         /// <summary>
         /// Testo della colonna «commenti» di una voce, come lo scrive l'utente: un blocco per file («File ARC - …»),
         /// blocchi separati da una riga vuota; nel blocco i temi con gli elementi tra parentesi («Tema (muri ID: …;
-        /// muri ID: …)¹») e le frasi singole, separati da «; ».
+        /// muri ID: …)¹») e le frasi singole, separati da «; », in ordine di inserimento (un tema ricorrente si raccoglie
+        /// dove compare la prima volta).
         /// </summary>
         public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null)
         {
@@ -567,9 +568,13 @@ namespace ModelProof
                 firstBlock = false;
                 if (byFile.Key.Length > 0) runs.Add(new TextRun(byFile.Key + " - "));
                 bool firstPart = true;
-                foreach (var byTheme in byFile.GroupBy(e => e.Theme).OrderBy(g => g.Min(e => e.Order)))
+                // in ordine di inserimento: un tema ricorrente sta tutto insieme dove compare la prima volta,
+                // ogni frase senza tema resta al suo posto (es. dalla base dell'edificio in su)
+                foreach (var byTheme in byFile.GroupBy(e => e.Theme.Length > 0 ? "T|" + e.Theme : "S|" + e.Order.ToString(CultureInfo.InvariantCulture))
+                    .Select(g => g.ToList()).OrderBy(g => g.Min(e => e.Order)))
                 {
-                    if (byTheme.Key.Length == 0)
+                    string theme = byTheme[0].Theme;
+                    if (theme.Length == 0)
                     {
                         foreach (NoteEntry e in byTheme)
                         {
@@ -581,7 +586,7 @@ namespace ModelProof
                         continue;
                     }
                     if (!firstPart) runs.Add(new TextRun(" "));
-                    runs.Add(new TextRun(byTheme.Key + " (" + string.Join("; ", byTheme.Select(e => e.Text.TrimEnd(';', ' '))) + ")"));
+                    runs.Add(new TextRun(theme + " (" + string.Join("; ", byTheme.Select(e => e.Text.TrimEnd(';', ' '))) + ")"));
                     int note = byTheme.Max(e => e.Note);
                     if (note > 0) runs.Add(new TextRun(note.ToString(CultureInfo.InvariantCulture), true));
                     runs.Add(new TextRun(";"));
