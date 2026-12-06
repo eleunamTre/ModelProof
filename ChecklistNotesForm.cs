@@ -292,8 +292,8 @@ namespace ModelProof
                 FillList();
             });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(L.T("Sposta su"), null, (s, e) => Move(-1));
-            menu.Items.Add(L.T("Sposta giù"), null, (s, e) => Move(1));
+            menu.Items.Add(L.T("Sposta su"), null, (s, e) => MoveEntry(-1));
+            menu.Items.Add(L.T("Sposta giù"), null, (s, e) => MoveEntry(1));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Elimina"), null, (s, e) => ForSelected(null));
             _list.ContextMenuStrip = menu;
@@ -853,10 +853,10 @@ namespace ModelProof
             }
             _awaitCapture = null;
             ShowCaptureButton();
-            Capture(targets);
+            CaptureView(targets);
         }
 
-        private void Capture(List<NoteEntry> created)
+        private void CaptureView(List<NoteEntry> created)
         {
             bool asked = ViewCapture.Request(this, (shot, view) =>
             {
@@ -1142,7 +1142,7 @@ namespace ModelProof
             }
         }
 
-        private void Move(int dir)
+        private void MoveEntry(int dir)
         {
             var sel = SelectedEntries();
             if (sel.Count != 1 || _notes == null) return;
