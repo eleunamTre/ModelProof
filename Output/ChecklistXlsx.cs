@@ -51,6 +51,8 @@ namespace ModelProof
 
         /// <summary>Testo delle celle letto dall'Excel aperto («riga|colonna»): ha la precedenza su quello del file.</summary>
         public Dictionary<string, string> Live;
+        /// <summary>Excel aperto: pezzi di testo delle celle dei commenti e delle note con i numeri in apice (se letti).</summary>
+        public Dictionary<string, List<TextRun>> LiveRuns;
         /// <summary>Celle cambiate (per scriverle anche nell'Excel aperto).</summary>
         public readonly List<CellChange> Changes = new List<CellChange>();
 
@@ -197,6 +199,15 @@ namespace ModelProof
             if (Live != null && Live.TryGetValue(row.ToString(CultureInfo.InvariantCulture) + "|" + col, out live)) return live;
             XElement x = RowOf(row);
             return x == null ? "" : Text(Cell(x, col, row));
+        }
+
+        /// <summary>Come GetRuns, ma con l'Excel aperto anche i numeri in apice già nella cella (per l'anteprima).</summary>
+        public List<TextRun> GetRunsRich(int row, string col)
+        {
+            List<TextRun> rich;
+            if (Live != null && LiveRuns != null && LiveRuns.TryGetValue(row.ToString(CultureInfo.InvariantCulture) + "|" + col, out rich))
+                return rich.Select(r => new TextRun(r.Text, r.Superscript)).ToList();
+            return GetRuns(row, col);
         }
 
         public List<TextRun> GetRuns(int row, string col)

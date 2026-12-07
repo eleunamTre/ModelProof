@@ -199,7 +199,71 @@ namespace ModelProof
                     live[it.Row.ToString(CultureInfo.InvariantCulture) + "|" + Cols[c]] = (t ?? "").Replace("\r\n", "\n");
                 }
             x.Live = live;
+            x.LiveRuns = null;
+            try { x.LiveRuns = SuperscriptRuns(Com.Get(Sheet(wb, x.SheetName), "Range", "M" + first + ":N" + last), first, live); }
+            catch (Exception ex) { Log.Error("Apici dall'Excel aperto", ex); }   // senza: l'anteprima li riconosce dalla posizione
             return true;
+        }
+
+        /// <summary>
+        /// Celle con numeri in apice, lette in una volta sola dal formato «XML Spreadsheet» del range (Value(11)): i pezzi
+        /// dentro &lt;Sup&gt; sono in apice. Solo le celle il cui testo coincide con quello letto normalmente.
+        /// </summary>
+        private static Dictionary<string, List<TextRun>> SuperscriptRuns(object range, int firstRow, Dictionary<string, string> plain)
+        {
+            var res = new Dictionary<string, List<TextRun>>();
+            string xml = Com.Get(range, "Value", 11) as string;
+            if (string.IsNullOrEmpty(xml) || xml.IndexOf("Sup", StringComparison.Ordinal) < 0 && xml.IndexOf("uperscript", StringComparison.Ordinal) < 0) return res;
+            System.Xml.Linq.XNamespace ss = "urn:schemas-microsoft-com:office:spreadsheet";
+            System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Parse(xml);
+            System.Xml.Linq.XElement table = doc.Descendants(ss + "Table").FirstOrDefault();
+            if (table == null) return res;
+            string[] cols = { "M", "N" };
+            int r = 0;
+            foreach (System.Xml.Linq.XElement row in table.Elements(ss + "Row"))
+            {
+                string ri = (string)row.Attribute(ss + "Index");
+                r = ri != null ? int.Parse(ri, CultureInfo.InvariantCulture) : r + 1;
+                int c = 0;
+                foreach (System.Xml.Linq.XElement cell in row.Elements(ss + "Cell"))
+                {
+                    string ci = (string)cell.Attribute(ss + "Index");
+                    c = ci != null ? int.Parse(ci, CultureInfo.InvariantCulture) : c + 1;
+                    System.Xml.Linq.XElement data = cell.Element(ss + "Data") ?? cell.Elements().FirstOrDefault(e => e.Name.LocalName == "Data");
+                    string merge = (string)cell.Attribute(ss + "MergeAcross");
+                    int col = c;
+                    if (merge != null) c += int.Parse(merge, CultureInfo.InvariantCulture);
+                    if (data == null || col < 1 || col > cols.Length) continue;
+                    var runs = new List<TextRun>();
+                    Collect(data, false, runs);
+                    if (!runs.Any(t => t.Superscript)) continue;
+                    string key = (firstRow + r - 1).ToString(CultureInfo.InvariantCulture) + "|" + cols[col - 1];
+                    string text = string.Concat(runs.Select(t => t.Text));
+                    string expected;
+                    if (plain.TryGetValue(key, out expected) && expected == text) res[key] = runs;
+                }
+            }
+            return res;
+        }
+
+        private static void Collect(System.Xml.Linq.XElement el, bool sup, List<TextRun> runs)
+        {
+            foreach (System.Xml.Linq.XNode n in el.Nodes())
+            {
+                var t = n as System.Xml.Linq.XText;
+                if (t != null)
+                {
+                    string v = t.Value.Replace("\r\n", "\n");
+                    if (v.Length == 0) continue;
+                    if (runs.Count > 0 && runs[runs.Count - 1].Superscript == sup) runs[runs.Count - 1].Text += v;
+                    else runs.Add(new TextRun(v, sup));
+                    continue;
+                }
+                var e = n as System.Xml.Linq.XElement;
+                if (e != null)
+                    Collect(e, sup || e.Name.LocalName == "Sup" || e.Attributes().Any(a => a.Name.LocalName == "VerticalAlign" &&
+                        a.Value.IndexOf("super", StringComparison.OrdinalIgnoreCase) >= 0), runs);
+            }
         }
 
         /// <summary>
@@ -402,11 +466,16 @@ namespace ModelProof
         /// c'è ancora il titolo del file («File ARC»), lo scrive prima. Un paragrafo per annotazione, l'immagine sotto
         /// («sopra e sotto»). Un solo Ctrl+Z in Word le toglie tutte. false = Word non aperto.
         /// </summary>
-        public static bool InsertAtCursor(IEnumerable<NoteEntry> entries)
+        public static bool InsertAtCursor(IEnumerable<NoteEntry> entries, string backupDir, out bool saved)
         {
+            saved = false;
             object app = App();
             if (app == null || Com.Int(Com.Get(Com.Get(app, "Documents"), "Count")) == 0) return false;
             object doc = Com.Get(app, "ActiveDocument");
+            // documento già salvato su disco: copia di sicurezza prima, salvataggio dopo (Ctrl+Z in Word resta possibile)
+            string full = (Com.Get(doc, "Path") as string ?? "").Length > 0 ? Com.Get(doc, "FullName") as string ?? "" : "";
+            if (full.Length > 0 && File.Exists(full))
+                try { ChecklistXlsx.BackupFile(full, backupDir); } catch (Exception ex) { Log.Error("Copia del Word", ex); }
             object sel = Com.Get(app, "Selection");
             SetHalfPage(doc);   // due annotazioni per pagina
             var have = new HashSet<string>(FileHeads(doc).Select(h => h.Label), StringComparer.OrdinalIgnoreCase);
@@ -438,6 +507,7 @@ namespace ModelProof
                 }
             }
             finally { Undo(app, false); }
+            if (full.Length > 0) { Com.Call(doc, "Save"); saved = true; }
             return true;
         }
 

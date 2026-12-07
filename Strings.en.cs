@@ -778,6 +778,7 @@ namespace ModelProof
             d["Mette la nota scelta nel testo, dove hai il cursore (es. dopo l'ID a cui si riferisce): nel testo compare come «^2», nell'Excel come 2 in apice e rosso. Allora non va più in fondo all'annotazione."] = "Puts the chosen note in the text where the cursor is (e.g. after the ID it refers to): in the text it shows as «^2», in Excel as a red superscript 2. Then it no longer goes at the end of the annotation.";
             d["Scegli prima il numero della nota (accanto a «Nota»)."] = "First choose the note number (next to «Note»).";
             d["Nota {0} messa nel testo: nell'Excel sarà in apice in quel punto."] = "Note {0} placed in the text: in Excel it will be superscript at that point.";
+            d["{0} annotazioni inserite nel Word al cursore e salvato (Ctrl+Z in Word per toglierle)."] = "{0} annotations inserted in Word at the cursor and saved (Ctrl+Z in Word to remove them).";
         }
     }
 }

@@ -782,7 +782,7 @@ namespace ModelProof
             // testi restituiti con i numeri in apice segnati (Marked), i confronti sul testo semplice come in WriteCell
             Func<Func<NoteEntry, bool>, string, List<TextRun>> compose = col == "N"
                 ? (Func<Func<NoteEntry, bool>, string, List<TextRun>>)((f, k) => ComposeNotes(voce, f, NotesIn(k))) : ((f, k) => Compose(voce, f));
-            List<TextRun> existingRuns = x.GetRuns(row, col);
+            List<TextRun> existingRuns = x.GetRunsRich(row, col);
             string existing = Plain(existingRuns);
             string previous = GetGenerated(voce + "|" + col);
             lost = "";

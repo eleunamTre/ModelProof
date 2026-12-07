@@ -860,3 +860,8 @@ ModelProof – registro delle modifiche
      rosso in quel punto (es. solo dopo il primo muro) e non si ripete in fondo; nel Word il segno non compare;
    - la colonna delle note (N), il controllo dei testi mancanti e «Note…» contano anche le note messe nel testo;
    - anteprima a destra: i numeri in apice scritti dal plugin si vedono nella posizione esatta.
+
+152. Word aperto, «Al cursore»: dopo l'inserimento il documento si salva da solo (prima una copia di sicurezza nella
+   cartella delle copie); Ctrl+Z in Word resta possibile. Solo per documenti già salvati su disco.
+153. Anteprima con l'Excel aperto: i numeri in apice già nella cella si leggono dall'Excel (in una volta sola, formato
+   XML del range) e si vedono nella posizione esatta, anche quelli messi a mano. Se la lettura non riesce, come prima.

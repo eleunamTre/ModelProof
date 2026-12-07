@@ -1697,11 +1697,13 @@ namespace ModelProof
             if (sel.Count == 0) { _status.Text = L.T("Seleziona nell'elenco le annotazioni da inserire."); return; }
             try
             {
-                if (!WordLive.InsertAtCursor(sel)) { _status.Text = L.T("Word non è aperto (o non ha documenti aperti)."); return; }
+                bool saved;
+                if (!WordLive.InsertAtCursor(sel, _notes.BackupDir, out saved)) { _status.Text = L.T("Word non è aperto (o non ha documenti aperti)."); return; }
                 foreach (NoteEntry e in sel) { e.ToWord = true; e.InWord = true; }   // la scrittura in ordine non le ripete
                 Commit();
                 FillList();
-                _status.Text = L.F("{0} annotazioni inserite nel Word al cursore (Ctrl+Z in Word per toglierle).", sel.Count);
+                _status.Text = saved ? L.F("{0} annotazioni inserite nel Word al cursore e salvato (Ctrl+Z in Word per toglierle).", sel.Count)
+                    : L.F("{0} annotazioni inserite nel Word al cursore (Ctrl+Z in Word per toglierle).", sel.Count);
             }
             catch (Exception ex)
             {
