@@ -799,6 +799,7 @@ namespace ModelProof
             d["{0} elementi selezionati in Revit, {1} non trovati."] = "{0} elements selected in Revit, {1} not found.";
             d["Immagine della vista non riuscita: riprova con «📷 Cattura ora»."] = "View image failed: try again with «📷 Capture now».";
             d["Cattura annullata: «📷 Cattura ora» resta attivo finché non fai l'immagine."] = "Capture cancelled: «📷 Capture now» stays active until you take the image.";
+            d["Annotazione modificata: sistema la vista in Revit e premi «📷 Cattura ora» per l'immagine del Word."] = "Annotation edited: set up the view in Revit and press «📷 Capture now» for the Word image.";
         }
     }
 }

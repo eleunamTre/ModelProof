@@ -896,3 +896,6 @@ ModelProof – registro delle modifiche
 
 161. Cattura annullata (Esc) o non riuscita: le annotazioni aspettano ancora l'immagine e «📷 Cattura ora» resta attivo
    finché non se ne fa una.
+
+162. Modifica di un'annotazione: se dopo la modifica va nel Word e non ha ancora un'immagine, «📷 Cattura ora» si attiva
+   per lei (come per una nuova).

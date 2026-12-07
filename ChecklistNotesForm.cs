@@ -1419,6 +1419,7 @@ namespace ModelProof
             e.Theme = theme;
             e.Text = text;
             e.Note = (int)_note.Value;
+            bool wantsImage = _toWord.Checked && (!e.ToWord || string.IsNullOrEmpty(e.Image));   // per il Word, ancora senza immagine
             if (_toWord.Checked && !e.ToWord) e.InWord = false;
             e.ToWord = _toWord.Checked;
             e.Color = _color;
@@ -1429,6 +1430,11 @@ namespace ModelProof
             VoceChanged();
             CheckNoteTexts();
             _status.Text = L.T("Annotazione modificata (resta al suo posto).");
+            if (wantsImage && string.IsNullOrEmpty(e.Image))
+            {
+                StillWaiting(new List<NoteEntry> { e });   // «📷 Cattura ora» attivo per la sua immagine
+                _status.Text = L.T("Annotazione modificata: sistema la vista in Revit e premi «📷 Cattura ora» per l'immagine del Word.");
+            }
         }
 
         /// <summary>Fine della modifica: i campi in alto tornano com'erano prima.</summary>
