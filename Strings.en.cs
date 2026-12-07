@@ -791,6 +791,12 @@ namespace ModelProof
             d["Viola"] = "Purple";
             d["Altro colore…"] = "Other colour…";
 
+            d["Seleziona in Revit gli elementi dell'annotazione scelta"] = "Select in Revit the elements of the chosen annotation";
+            d["Nel testo dell'annotazione non ci sono ID da selezionare."] = "There are no IDs to select in the annotation text.";
+            d["Revit non risponde: riapri la finestra delle annotazioni dal comando."] = "Revit is not responding: reopen the annotations window from the command.";
+            d["Elementi dell'annotazione non trovati nel modello aperto né nei collegamenti."] = "Annotation elements not found in the open model or in the links.";
+            d["{0} elementi selezionati in Revit."] = "{0} elements selected in Revit.";
+            d["{0} elementi selezionati in Revit, {1} non trovati."] = "{0} elements selected in Revit, {1} not found.";
         }
     }
 }

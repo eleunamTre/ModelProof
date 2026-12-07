@@ -88,6 +88,8 @@ namespace ModelProof
         [DataMember] public bool ChecklistToWord;
         /// <summary>Tema e nota si svuotano dopo ogni «Nuova annotazione».</summary>
         [DataMember] public bool ChecklistClearAfterAdd;
+        /// <summary>Selezionando un'annotazione NON si selezionano in Revit i suoi elementi.</summary>
+        [DataMember] public bool ChecklistNoSelectInRevit;
         /// <summary>Checklist a destra nascosta nella finestra delle annotazioni.</summary>
         [DataMember] public bool ChecklistPaneHidden;
         /// <summary>Copie di sicurezza tenute per ogni file (checklist Excel, Word): le più vecchie si cancellano. 0 = 20, negativo = tutte.</summary>

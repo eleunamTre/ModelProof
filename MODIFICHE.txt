@@ -883,3 +883,8 @@ ModelProof – registro delle modifiche
    dall'Excel aperto. Colore «normale» della cella: il nero se c'è.
 
 157. Riquadro del testo dell'annotazione più alto (una riga in più).
+
+158. Selezionando un'annotazione nell'elenco, i suoi elementi (gli ID scritti nel testo) si selezionano anche in Revit:
+   nel modello del suo file («File ARC»…: il modello aperto o i collegamenti con quell'etichetta; se il file non si
+   riconosce, dappertutto). Con più annotazioni selezionate, quelle dello stesso file della prima. Nella barra in
+   basso quanti elementi sono stati selezionati e quanti non trovati. Si spegne dal tasto destro dell'elenco.

@@ -109,6 +109,12 @@ namespace ModelProof
             if (IsOpen) try { _instance.Activate(); } catch { }
         }
 
+        /// <summary>Messaggio nella barra di stato della finestra (da Revit).</summary>
+        public static void ShowStatus(string text)
+        {
+            if (IsOpen) try { _instance._status.Text = text; } catch { }
+        }
+
         /// <summary>Selezione cambiata in Revit (dal gestore dell'evento, già tradotta in elementi con file e categoria).</summary>
         public static void OnRevitSelection(List<PickedElement> picked)
         {
@@ -316,6 +322,16 @@ namespace ModelProof
             };
             _list.MouseLeave += (s, e) => { tipSub = null; cellTip.Hide(_list); };
             _list.SelectedIndexChanged += (s, e) => UpdateAddTextButton();
+            // annotazioni selezionate: i loro elementi (ID nel testo) si selezionano anche in Revit (un attimo dopo,
+            // così scorrendo l'elenco non si chiede a Revit a ogni riga)
+            var showTimer = new Timer { Interval = 300 };
+            showTimer.Tick += (s, e) => { showTimer.Stop(); SelectInRevit(); };
+            _list.SelectedIndexChanged += (s, e) =>
+            {
+                if (_filling || Settings.Current.ChecklistNoSelectInRevit) return;
+                showTimer.Stop();
+                if (_list.SelectedItems.Count > 0) showTimer.Start();
+            };
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Modifica annotazione…"), null, (s, e) => EditEntry());
             menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
@@ -332,6 +348,15 @@ namespace ModelProof
                 x.Written = false;
             }));
             menu.Items.Add(colorItem);
+            var selInRevit = new ToolStripMenuItem(L.T("Seleziona in Revit gli elementi dell'annotazione scelta")) { CheckOnClick = true, Checked = !Settings.Current.ChecklistNoSelectInRevit };
+            selInRevit.CheckedChanged += (s, e) =>
+            {
+                Settings.Current.ChecklistNoSelectInRevit = !selInRevit.Checked;
+                Settings.Current.Save();
+                if (selInRevit.Checked) SelectInRevit();
+            };
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(selInRevit);
             menu.Items.Add(L.T("Segna per il Word (senza nuova immagine)"), null, (s, e) =>
             {
                 ForSelected(x => x.ToWord = true);
@@ -1004,6 +1029,34 @@ namespace ModelProof
                 }));
             });
             if (!asked) _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra.");
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxIdList =
+            new System.Text.RegularExpressions.Regex(@"ID:\s*(\d+(?:\s*,\s*\d+)*)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>ID scritti nel testo di un'annotazione («muri ID: 1,2 … porta ID: 3»).</summary>
+        internal static List<long> IdsIn(string text)
+        {
+            var ids = new List<long>();
+            foreach (System.Text.RegularExpressions.Match m in RxIdList.Matches(text ?? ""))
+                foreach (string part in m.Groups[1].Value.Split(','))
+                {
+                    long id;
+                    if (long.TryParse(part.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0) ids.Add(id);
+                }
+            return ids.Distinct().ToList();
+        }
+
+        /// <summary>Elementi delle annotazioni selezionate nell'elenco → selezione di Revit (per file).</summary>
+        private void SelectInRevit()
+        {
+            var sel = SelectedEntries();
+            if (sel.Count == 0) return;
+            // un file alla volta (Revit seleziona un insieme solo): quello della prima annotazione
+            string file = sel[0].File ?? "";
+            var ids = sel.Where(e => (e.File ?? "") == file).SelectMany(e => IdsIn(e.Text)).Distinct().ToList();
+            if (ids.Count == 0) { _status.Text = L.T("Nel testo dell'annotazione non ci sono ID da selezionare."); return; }
+            if (!ChecklistShow.Request(file, ids)) _status.Text = L.T("Revit non risponde: riapri la finestra delle annotazioni dal comando.");
         }
 
         /// <summary>«^n» nel testo al cursore: la nota va in apice in quel punto (e non più in fondo all'annotazione).</summary>

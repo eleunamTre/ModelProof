@@ -162,6 +162,82 @@ namespace ModelProof
     }
 
     /// <summary>
+    /// Annotazione selezionata nella finestra: i suoi elementi (ID scritti nel testo) si selezionano in Revit, nel modello
+    /// del suo file («File ARC»…: il modello aperto o i collegamenti con quell'etichetta); se il file non si riconosce,
+    /// si cercano nel modello aperto e poi nei collegamenti.
+    /// </summary>
+    internal sealed class ChecklistShow : IExternalEventHandler
+    {
+        private static ExternalEvent _event;
+        private static ChecklistShow _instance;
+        private string _label = "";
+        private List<long> _ids = new List<long>();
+
+        /// <summary>Elementi selezionati l'ultima volta da qui (per riconoscere la selezione che torna dalla finestra).</summary>
+        public static int LastCount;
+
+        public static void Init()
+        {
+            if (_event != null) return;
+            _instance = new ChecklistShow();
+            _event = ExternalEvent.Create(_instance);
+        }
+
+        public static bool Request(string fileLabel, List<long> ids)
+        {
+            if (_event == null || ids == null || ids.Count == 0) return false;
+            _instance._label = fileLabel ?? "";
+            _instance._ids = ids.Distinct().ToList();
+            _event.Raise();
+            return true;
+        }
+
+        public void Execute(UIApplication app)
+        {
+            try
+            {
+                UIDocument uidoc = app.ActiveUIDocument;
+                if (uidoc == null) return;
+                Document doc = uidoc.Document;
+                ProjectConfig cfg = ChecklistNotesForm.Config;
+                string hostLabel = ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg);
+                var links = new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>()
+                    .Select(li => new { Li = li, Doc = li.GetLinkDocument() }).Where(x => x.Doc != null)
+                    .Select(x => new { x.Li, x.Doc, Label = ChecklistNaming.FileLabel(RevitUtil.FileName(x.Doc), cfg) }).ToList();
+                bool hostFirst = _label.Length == 0 || string.Equals(_label, hostLabel, StringComparison.OrdinalIgnoreCase);
+                var inLinks = links.Where(x => _label.Length == 0 || string.Equals(x.Label, _label, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (!hostFirst && inLinks.Count == 0) { hostFirst = true; inLinks = links; }   // etichetta sconosciuta: dappertutto
+                var refs = new List<Reference>();
+                var found = new HashSet<long>();
+                if (hostFirst)
+                    foreach (long id in _ids)
+                    {
+                        Element el = doc.GetElement(new ElementId(id));
+                        if (el == null || el is RevitLinkInstance || el.Category == null) continue;
+                        try { refs.Add(new Reference(el)); found.Add(id); } catch { }
+                    }
+                foreach (var l in inLinks)
+                    foreach (long id in _ids)
+                    {
+                        if (found.Contains(id) && hostFirst) continue;
+                        Element el = l.Doc.GetElement(new ElementId(id));
+                        if (el == null || el.Category == null) continue;
+                        try { refs.Add(new Reference(el).CreateLinkReference(l.Li)); found.Add(id); } catch { }
+                    }
+                LastCount = refs.Count;
+                if (refs.Count == 0) { ChecklistNotesForm.ShowStatus(L.T("Elementi dell'annotazione non trovati nel modello aperto né nei collegamenti.")); return; }
+                uidoc.Selection.SetReferences(refs);
+                int missing = _ids.Count(i => !found.Contains(i));
+                ChecklistNotesForm.ShowStatus(missing == 0 ? L.F("{0} elementi selezionati in Revit.", found.Count)
+                    : L.F("{0} elementi selezionati in Revit, {1} non trovati.", found.Count, missing));
+            }
+            catch (Exception ex) { Log.Error("Elementi dell'annotazione", ex); }
+        }
+
+        public string GetName() { return "ModelProof – elementi dell'annotazione in Revit"; }
+    }
+
+    /// <summary>
     /// Immagine per il report Word: si cattura tutto lo schermo come lo vede l'utente (con la selezione evidenziata),
     /// rendendo invisibile per un attimo la finestra delle annotazioni, e si passa insieme al rettangolo della vista
     /// attiva di Revit (proposto come ritaglio nello strumento di cattura).
@@ -276,6 +352,7 @@ namespace ModelProof
                 Document doc = uidoc.Document;
                 ViewCapture.Init();
                 ChecklistLinkPick.Init();
+                ChecklistShow.Init();
                 ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null);
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());
                 ChecklistNotesForm.OnRevitSelection(picked);
