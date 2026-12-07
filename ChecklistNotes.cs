@@ -24,6 +24,23 @@ namespace ModelProof
         [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
         [DataMember] public string OldText = "";    // testo com'era nell'Excel prima di una modifica (si corregge lì, al suo posto)
+
+        /// <summary>Note messe dall'utente dentro il testo («^2» = nota 2 in apice in quel punto).</summary>
+        public static readonly System.Text.RegularExpressions.Regex RxMark = new System.Text.RegularExpressions.Regex(@"\^(\d{1,2})");
+
+        /// <summary>Tutte le note dell'annotazione: quella in fondo («Nota») e quelle messe nel testo.</summary>
+        public IEnumerable<int> AllNotes()
+        {
+            if (Note > 0) yield return Note;
+            foreach (System.Text.RegularExpressions.Match m in RxMark.Matches(Text ?? ""))
+            {
+                int n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                if (n > 0) yield return n;
+            }
+        }
+
+        /// <summary>Testo senza i segni delle note («^2»), per il Word.</summary>
+        public string TextWithoutMarks() { return RxMark.Replace(Text ?? "", ""); }
     }
 
     /// <summary>Tema salvato dall'utente per una voce (con il numero della nota), valido per tutte le checklist.</summary>
@@ -580,14 +597,21 @@ namespace ModelProof
                         foreach (NoteEntry e in byTheme)
                         {
                             if (!firstPart) runs.Add(new TextRun(" "));
-                            runs.Add(new TextRun(e.Text.TrimEnd(';', ' ') + ";"));
-                            if (e.Note > 0) runs.Add(new TextRun(e.Note.ToString(CultureInfo.InvariantCulture), true));
+                            AddMarked(runs, e.Text.TrimEnd(';', ' '));
+                            if (e.Note > 0) runs.Add(new TextRun(e.Note.ToString(CultureInfo.InvariantCulture), true));   // la nota prima del «;»
+                            runs.Add(new TextRun(";"));
                             firstPart = false;
                         }
                         continue;
                     }
                     if (!firstPart) runs.Add(new TextRun(" "));
-                    runs.Add(new TextRun(theme + " (" + string.Join("; ", byTheme.Select(e => e.Text.TrimEnd(';', ' '))) + ")"));
+                    runs.Add(new TextRun(theme + " ("));
+                    for (int i = 0; i < byTheme.Count; i++)
+                    {
+                        if (i > 0) runs.Add(new TextRun("; "));
+                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '));
+                    }
+                    runs.Add(new TextRun(")"));
                     int note = byTheme.Max(e => e.Note);
                     if (note > 0) runs.Add(new TextRun(note.ToString(CultureInfo.InvariantCulture), true));
                     runs.Add(new TextRun(";"));
@@ -595,6 +619,25 @@ namespace ModelProof
                 }
             }
             return runs;
+        }
+
+        /// <summary>Testo con le note messe dall'utente («^2») trasformate in numeri in apice, in quel punto.</summary>
+        private static void AddMarked(List<TextRun> runs, string text)
+        {
+            int at = 0;
+            foreach (System.Text.RegularExpressions.Match m in NoteEntry.RxMark.Matches(text))
+            {
+                if (m.Index > at) runs.Add(new TextRun(text.Substring(at, m.Index - at)));
+                runs.Add(new TextRun(m.Groups[1].Value, true));
+                at = m.Index + m.Length;
+            }
+            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)));
+        }
+
+        /// <summary>Testo dei pezzi con i numeri in apice racchiusi tra \u0001 e \u0002 (per l'anteprima).</summary>
+        public static string Marked(IEnumerable<TextRun> runs)
+        {
+            return string.Concat(runs.Select(r => r.Superscript && r.Text.Length > 0 ? "\u0001" + r.Text + "\u0002" : r.Text));
         }
 
         /// <summary>Note (colonna N) richiamate dalle annotazioni della voce: «1 testo», separate da una riga vuota.</summary>
@@ -625,7 +668,7 @@ namespace ModelProof
         public List<TextRun> ComposeNotes(string voce, Func<NoteEntry, bool> filter = null, HashSet<int> already = null)
         {
             var runs = new List<TextRun>();
-            var numbers = Entries.Where(e => e.Voce == voce && e.Note > 0 && (filter == null || filter(e))).Select(e => e.Note).Distinct()
+            var numbers = Entries.Where(e => e.Voce == voce && (filter == null || filter(e))).SelectMany(e => e.AllNotes()).Distinct()
                 .Where(n => already == null || !already.Contains(n)).OrderBy(n => n);
             foreach (int n in numbers)
             {
@@ -736,41 +779,54 @@ namespace ModelProof
         /// </summary>
         public void PreviewCell(ChecklistXlsx x, int row, string voce, string col, out string kept, out string added, out bool changed, out string lost)
         {
+            // testi restituiti con i numeri in apice segnati (Marked), i confronti sul testo semplice come in WriteCell
             Func<Func<NoteEntry, bool>, string, List<TextRun>> compose = col == "N"
                 ? (Func<Func<NoteEntry, bool>, string, List<TextRun>>)((f, k) => ComposeNotes(voce, f, NotesIn(k))) : ((f, k) => Compose(voce, f));
-            string existing = Plain(x.GetRuns(row, col));
+            List<TextRun> existingRuns = x.GetRuns(row, col);
+            string existing = Plain(existingRuns);
             string previous = GetGenerated(voce + "|" + col);
             lost = "";
             if (IsReplace(voce))
             {
-                added = Plain(compose(null, ""));
-                kept = added.Length > 0 ? "" : existing;
-                lost = added.Length > 0 ? existing : "";
-                changed = added.Length > 0 && added != existing;
+                List<TextRun> all = compose(null, "");
+                string allText = Plain(all);
+                added = Marked(all);
+                kept = allText.Length > 0 ? "" : Marked(existingRuns);
+                lost = allText.Length > 0 ? Marked(existingRuns) : "";
+                changed = allText.Length > 0 && allText != existing;
                 return;
             }
+            string addedPlain;
             if (previous.Length > 0 && existing.EndsWith(previous, StringComparison.Ordinal))
             {
-                kept = existing.Substring(0, existing.Length - previous.Length);
-                added = Plain(compose(null, kept));
-                changed = added.Length > 0 && (kept.Trim().Length > 0 ? "\n\n" + added : added) != previous;
+                List<TextRun> keptRuns = Cut(existingRuns, existing.Length - previous.Length);
+                string keptPlain = Plain(keptRuns);
+                List<TextRun> a = compose(null, keptPlain);
+                addedPlain = Plain(a);
+                kept = Marked(keptRuns);
+                added = Marked(a);
+                changed = addedPlain.Length > 0 && (keptPlain.Trim().Length > 0 ? "\n\n" + addedPlain : addedPlain) != previous;
             }
             else if (previous.Length > 0)
             {
-                List<TextRun> runs = x.GetRuns(row, col);
+                List<TextRun> runs = existingRuns;
                 HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref runs, voce) : new HashSet<NoteEntry>();
-                kept = Plain(runs);
-                added = Plain(compose(e => !e.Written && !fixedHere.Contains(e), kept));
-                changed = added.Length > 0 || fixedHere.Count > 0;
-                if (added.Length == 0) return;
+                List<TextRun> a = compose(e => !e.Written && !fixedHere.Contains(e), Plain(runs));
+                addedPlain = Plain(a);
+                kept = Marked(runs);
+                added = Marked(a);
+                changed = addedPlain.Length > 0 || fixedHere.Count > 0;
+                if (addedPlain.Length == 0) return;
             }
             else
             {
-                kept = existing;
-                added = Plain(compose(null, existing));
-                changed = added.Length > 0;
+                List<TextRun> a = compose(null, existing);
+                addedPlain = Plain(a);
+                kept = Marked(existingRuns);
+                added = Marked(a);
+                changed = addedPlain.Length > 0;
             }
-            if (added.Length == 0) { kept = existing; changed = false; }
+            if (addedPlain.Length == 0) { kept = Marked(existingRuns); added = ""; changed = false; }
         }
 
         /// <summary>
@@ -782,19 +838,22 @@ namespace ModelProof
             var done = new HashSet<NoteEntry>();
             foreach (NoteEntry e in Entries.Where(x => x.Voce == voce && !x.Written && !string.IsNullOrEmpty(x.OldText)))
             {
-                string oldT = e.OldText.TrimEnd(';', ' '), newT = (e.Text ?? "").TrimEnd(';', ' ');
+                // nella cella le note del testo («^2») sono solo il numero (in apice)
+                string oldT = NoteEntry.RxMark.Replace(e.OldText.TrimEnd(';', ' '), "$1");
                 if (oldT.Length == 0) continue;
                 string plain = Plain(runs);
                 int at = plain.IndexOf(oldT, StringComparison.Ordinal);
                 if (at < 0 || plain.IndexOf(oldT, at + 1, StringComparison.Ordinal) >= 0) continue;   // assente o ripetuto: in coda come prima
-                runs = Splice(runs, at, oldT.Length, newT);
+                var newRuns = new List<TextRun>();
+                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '));
+                runs = Splice(runs, at, oldT.Length, newRuns);
                 done.Add(e);
             }
             return done;
         }
 
-        /// <summary>Sostituisce «length» caratteri dalla posizione «at» con un testo (formattazione del primo pezzo toccato).</summary>
-        private static List<TextRun> Splice(List<TextRun> runs, int at, int length, string text)
+        /// <summary>Sostituisce «length» caratteri dalla posizione «at» con dei pezzi di testo (formattazione del primo pezzo toccato).</summary>
+        private static List<TextRun> Splice(List<TextRun> runs, int at, int length, List<TextRun> text)
         {
             var res = new List<TextRun>();
             int pos = 0, end = at + length;
@@ -805,10 +864,14 @@ namespace ModelProof
                 pos = re;
                 if (re <= at || rs >= end && inserted) { res.Add(r); continue; }
                 if (rs < at) res.Add(new TextRun { Text = r.Text.Substring(0, at - rs), Superscript = r.Superscript, RawProps = r.RawProps });
-                if (!inserted) { res.Add(new TextRun { Text = text, Superscript = false, RawProps = r.RawProps }); inserted = true; }
+                if (!inserted)
+                {
+                    foreach (TextRun t in text) res.Add(new TextRun { Text = t.Text, Superscript = t.Superscript, RawProps = t.Superscript ? null : r.RawProps });
+                    inserted = true;
+                }
                 if (re > end) res.Add(new TextRun { Text = r.Text.Substring(end - rs), Superscript = r.Superscript, RawProps = r.RawProps });
             }
-            if (!inserted) res.Add(new TextRun(text));
+            if (!inserted) res.AddRange(text);
             return res;
         }
 

@@ -271,7 +271,8 @@ namespace ModelProof
 
         internal static string EntryText(NoteEntry e)
         {
-            return e.Theme.Length > 0 ? e.Theme + " (" + e.Text.TrimEnd(';', ' ') + ")" : e.Text;
+            string t = e.TextWithoutMarks();   // le note nel testo («^2») sono per la checklist, non per il Word
+            return e.Theme.Length > 0 ? e.Theme + " (" + t.TrimEnd(';', ' ') + ")" : t;
         }
 
         private static readonly System.Text.RegularExpressions.Regex RxFileTitle =

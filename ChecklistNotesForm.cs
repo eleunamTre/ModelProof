@@ -211,7 +211,11 @@ namespace ModelProof
             clearMenu.Items.Add(always);
             clear.ContextMenuStrip = clearMenu;
             r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(star); r2.Controls.Add(clear); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
-            r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(notes);
+            // nota nel punto del testo dove si trova il cursore (es. solo dopo il primo muro) invece che in fondo
+            var noteHere = new RoundButton { Text = L.T("al cursore"), AutoSize = true };
+            new ToolTip().SetToolTip(noteHere, L.T("Mette la nota scelta nel testo, dove hai il cursore (es. dopo l'ID a cui si riferisce): nel testo compare come «^2», nell'Excel come 2 in apice e rosso. Allora non va più in fondo all'annotazione."));
+            noteHere.Click += (s, e) => InsertNoteMark();
+            r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(noteHere); r2.Controls.Add(notes);
             ann.Controls.Add(r2);
             var r3 = Grid(2, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 0), Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
@@ -722,7 +726,7 @@ namespace ModelProof
             }
             catch { }
             HashSet<int> inCell = ChecklistNotes.NotesIn(cell);
-            var missing = _notes.Entries.Where(e => e.Voce == voce && e.Note > 0).Select(e => e.Note).Distinct()
+            var missing = _notes.Entries.Where(e => e.Voce == voce).SelectMany(e => e.AllNotes()).Distinct()
                 .Where(n => _notes.NoteText(n).Length == 0 && !inCell.Contains(n)).OrderBy(n => n).ToList();
             if (missing.Count > 0)
                 _status.Text = L.F("La nota {0} non ha un testo: aggiungilo con «Note…» (altrimenti nell'Excel c'è solo il numero).", string.Join(", ", missing));
@@ -909,6 +913,20 @@ namespace ModelProof
             if (!asked) _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra.");
         }
 
+        /// <summary>«^n» nel testo al cursore: la nota va in apice in quel punto (e non più in fondo all'annotazione).</summary>
+        private void InsertNoteMark()
+        {
+            int n = (int)_note.Value;
+            if (n <= 0) { _status.Text = L.T("Scegli prima il numero della nota (accanto a «Nota»)."); return; }
+            string t = "^" + n.ToString(CultureInfo.InvariantCulture);
+            int at = Math.Max(0, Math.Min(_free.SelectionStart, _free.Text.Length));
+            _free.Text = _free.Text.Insert(at, t);
+            _free.SelectionStart = at + t.Length;
+            _note.Value = 0;   // già nel testo: non si ripete in fondo
+            _free.FocusText();
+            _status.Text = L.F("Nota {0} messa nel testo: nell'Excel sarà in apice in quel punto.", n);
+        }
+
         private void InsertSelection()
         {
             if (_picked.Count == 0) return;
@@ -925,7 +943,6 @@ namespace ModelProof
             return _notes != null && _notes.WordTarget.Length > 0 && e.ToWord && !e.InWord;
         }
 
-        /// <summary>Prossima voce (dopo quella scelta, poi dall'inizio) con annotazioni non ancora scritte.</summary>
         /// <summary>«Cerca»: ID selezionati (o testo) nelle annotazioni di tutte le voci e nei commenti dell'Excel.</summary>
         private void SearchNotes()
         {
@@ -943,6 +960,7 @@ namespace ModelProof
             }
         }
 
+        /// <summary>Prossima voce (dopo quella scelta, poi dall'inizio) con annotazioni non ancora scritte.</summary>
         private void GoToPending()
         {
             if (_notes == null || _items.Count == 0) return;
@@ -1082,7 +1100,7 @@ namespace ModelProof
                     bool waits = WaitsForWord(e);
                     string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
                         : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
-                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, e.Note > 0 ? e.Note.ToString(CultureInfo.InvariantCulture) : "", e.Written ? L.T("sì") : L.T("da scrivere"), word }) { Tag = e };
+                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, string.Join(",", e.AllNotes().Distinct()), e.Written ? L.T("sì") : L.T("da scrivere"), word }) { Tag = e };
                     // colori come nella vista a destra: blu = ancora da scrivere, verde = già nel file
                     it.UseItemStyleForSubItems = false;
                     Color pendingBlue = Color.FromArgb(24, 95, 165), doneGreen = Color.FromArgb(59, 109, 17);
@@ -1319,8 +1337,8 @@ namespace ModelProof
                 var missingBack = Color.FromArgb(250, 238, 218);
 
                 // voci in cui è usata ogni nota
-                var usedIn = _notes.Entries.Where(e => e.Note > 0).GroupBy(e => e.Note)
-                    .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(e => e.Voce).Distinct()));
+                var usedIn = _notes.Entries.SelectMany(e => e.AllNotes().Distinct().Select(n => new { N = n, e.Voce })).GroupBy(x => x.N)
+                    .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.Voce).Distinct()));
                 Action<List<FootNote>> fill = list =>
                 {
                     grid.Rows.Clear();
@@ -1472,7 +1490,7 @@ namespace ModelProof
         {
             t = (t ?? "").Replace("\r\n", "\n").Trim();
             if (t.Length == 0) return;
-            t = System.Text.RegularExpressions.Regex.Replace(t, @"\);[ \t]+", ");\n");
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"\)(\u0001?\d{0,2}\u0002?);[ \t]+", ")$1;\n");   // un tema per riga (anche con la nota)
             foreach (string raw in t.Split('\n'))
             {
                 string line = raw.Trim();

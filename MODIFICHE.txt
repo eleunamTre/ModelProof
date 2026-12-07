@@ -853,3 +853,10 @@ ModelProof – registro delle modifiche
    (file, tema, nota, testo, Word) e si modifica come una nuova, con cursore, «Inserisci ID nel testo» e controllo
    ortografico. «✓ Salva modifica» la aggiorna al suo posto; «✕ Annulla modifica» o Esc rimettono i campi com'erano.
    Tolto «＋ ID della selezione» della finestra (sostituito da «Inserisci ID nel testo»).
+
+151. Note nelle annotazioni:
+   - frase senza tema: il numero della nota ora va prima del «;» («… ID: 226880²;»), come già per i temi;
+   - «al cursore» accanto a «Nota»: mette la nota nel testo dove c'è il cursore («^2»); nell'Excel diventa 2 in apice e
+     rosso in quel punto (es. solo dopo il primo muro) e non si ripete in fondo; nel Word il segno non compare;
+   - la colonna delle note (N), il controllo dei testi mancanti e «Note…» contano anche le note messe nel testo;
+   - anteprima a destra: i numeri in apice scritti dal plugin si vedono nella posizione esatta.

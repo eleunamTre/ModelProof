@@ -238,6 +238,24 @@ namespace ModelProof
         {
             var list = new List<Tuple<string, bool>>();
             string t = l.Text;
+            if (t.IndexOf('\u0001') >= 0 || t.IndexOf('\u0002') >= 0)
+            {
+                // numeri in apice segnati dal plugin (\u0001…\u0002): posizione esatta, anche dentro il testo
+                bool sup = false;
+                var sb = new System.Text.StringBuilder();
+                foreach (char ch in t)
+                {
+                    if (ch == '\u0001' || ch == '\u0002')
+                    {
+                        if (sb.Length > 0) list.Add(Tuple.Create(sb.ToString(), sup));
+                        sb.Clear();
+                        sup = ch == '\u0001';
+                    }
+                    else sb.Append(ch);
+                }
+                if (sb.Length > 0) list.Add(Tuple.Create(sb.ToString(), sup));
+                return list;
+            }
             if (l.Notes)
             {
                 System.Text.RegularExpressions.Match m = RxNoteAtStart.Match(t);
