@@ -904,3 +904,7 @@ ModelProof – registro delle modifiche
    un'immagine. Premendolo l'immagine va a quelle selezionate tra queste, altrimenti alla prima della voce senza
    immagine (che si seleziona nell'elenco, per vedere a quale va); senza annotazioni in attesa, come prima, a quelle
    selezionate.
+
+164. «Scrivi»: se ci sono annotazioni per il Word senza immagine, il plugin chiede: «📷 Prima le immagini» (si ferma
+   e va alla prima senza immagine, con «📷 Cattura ora» acceso), «Scrivi, nel Word solo quelle con immagine» (la
+   checklist si scrive; quelle senza immagine restano per il Word e ci vanno quando l'avranno) o «Annulla».

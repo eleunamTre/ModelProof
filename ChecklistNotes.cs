@@ -143,13 +143,24 @@ namespace ModelProof
                 .ToList();
         }
 
+        /// <summary>Questa volta nel Word solo le annotazioni con l'immagine (le altre aspettano la loro).</summary>
+        public bool SkipWithoutImage;
+
+        public static bool HasImage(NoteEntry e) { return !string.IsNullOrEmpty(e.Image) && File.Exists(e.Image); }
+
+        /// <summary>Annotazioni che alla prossima scrittura andrebbero nel Word senza immagine.</summary>
+        public List<NoteEntry> ForWordWithoutImage()
+        {
+            return Entries.Where(e => e.ToWord && !e.InWord && !HasImage(e)).ToList();
+        }
+
         public string WriteWord(List<ChecklistItem> items)
         {
             WordWasOpen = false;
             if (WordTarget.Length > 0)
             {
                 if (!File.Exists(WordTarget)) throw new FileNotFoundException(L.F("Word non trovato: {0}", WordTarget));
-                var news = Entries.Where(e => e.ToWord && !e.InWord).ToList();
+                var news = Entries.Where(e => e.ToWord && !e.InWord && (!SkipWithoutImage || HasImage(e))).ToList();
                 if (news.Count == 0) return null;
                 var byFile = ByFile(news, items);
                 // copia del Word com'è salvato, poi: aperto in Word → nel documento aperto (e si salva); altrimenti nel file
@@ -161,7 +172,7 @@ namespace ModelProof
                 foreach (NoteEntry e in news) e.InWord = true;
                 return WordTarget;
             }
-            var entries = Entries.Where(e => e.ToWord).ToList();
+            var entries = Entries.Where(e => e.ToWord && (!SkipWithoutImage || HasImage(e))).ToList();
             if (entries.Count == 0) return null;
             string dir = System.IO.Path.GetDirectoryName(ChecklistPath) ?? "";
             string path = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(ChecklistPath) + "_Report.docx");

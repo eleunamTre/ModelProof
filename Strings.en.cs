@@ -800,6 +800,12 @@ namespace ModelProof
             d["Immagine della vista non riuscita: riprova con «📷 Cattura ora»."] = "View image failed: try again with «📷 Capture now».";
             d["Cattura annullata: «📷 Cattura ora» resta attivo finché non fai l'immagine."] = "Capture cancelled: «📷 Capture now» stays active until you take the image.";
             d["Annotazione modificata: sistema la vista in Revit e premi «📷 Cattura ora» per l'immagine del Word."] = "Annotation edited: set up the view in Revit and press «📷 Capture now» for the Word image.";
+            d["{0} annotazioni per il Word non hanno ancora l'immagine (voci {1})."] = "{0} annotations for Word have no image yet (items {1}).";
+            d["Nel Word andrebbero solo come testo. Cosa vuoi fare?"] = "In Word they would go as text only. What do you want to do?";
+            d["📷 Prima le immagini"] = "📷 Images first";
+            d["Scrivi, nel Word solo quelle con immagine"] = "Write, in Word only those with an image";
+            d["Sistema la vista in Revit e premi «📷 Cattura ora»; poi di nuovo «Scrivi»."] = "Set up the view in Revit and press «📷 Capture now»; then «Write» again.";
+            d["{0} annotazioni restano per il Word: ci andranno quando avranno l'immagine."] = "{0} annotations remain for Word: they will go there once they have an image.";
         }
     }
 }

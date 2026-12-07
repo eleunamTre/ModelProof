@@ -1091,6 +1091,34 @@ namespace ModelProof
             if (!ChecklistShow.Request(file, ids)) _status.Text = L.T("Revit non risponde: riapri la finestra delle annotazioni dal comando.");
         }
 
+        /// <summary>Domanda con pulsanti a scelta: restituisce l'indice del pulsante premuto (-1 = chiusa).</summary>
+        private int Choice(string message, params string[] buttons)
+        {
+            int result = -1;
+            using (var f = new MpForm { Text = Text, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink })
+            {
+                var root = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Padding = new Padding(14), WrapContents = false };
+                root.Controls.Add(new Label { Text = message, AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(0, 0, 0, 12) });
+                var bar = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false };
+                for (int i = 0; i < buttons.Length; i++)
+                {
+                    int idx = i;
+                    var b = new RoundButton { Text = buttons[i], AutoSize = true, Margin = new Padding(0, 0, 8, 0) };
+                    b.Click += (s, e) => { result = idx; f.Close(); };
+                    bar.Controls.Add(b);
+                    if (i == 0) f.AcceptButton = b;
+                }
+                root.Controls.Add(bar);
+                f.Controls.Add(root);
+                f.KeyPreview = true;
+                f.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) f.Close(); };
+                UiTheme.Apply(f, null);
+                f.ShowDialog(this);
+            }
+            return result;
+        }
+
         /// <summary>«^n» nel testo al cursore: la nota va in apice in quel punto (e non più in fondo all'annotazione).</summary>
         private void InsertNoteMark()
         {
@@ -1952,6 +1980,28 @@ namespace ModelProof
         private void WriteCore()
         {
             if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            // annotazioni per il Word senza immagine: nel Word non hanno senso da sole
+            _notes.SkipWithoutImage = false;
+            List<NoteEntry> noImage = _notes.ForWordWithoutImage();
+            if (noImage.Count > 0)
+            {
+                string voci = string.Join(", ", noImage.Select(e => e.Voce).Distinct().Take(8));
+                int choice = Choice(L.F("{0} annotazioni per il Word non hanno ancora l'immagine (voci {1}).", noImage.Count, voci) + "\n\n" +
+                    L.T("Nel Word andrebbero solo come testo. Cosa vuoi fare?"),
+                    L.T("📷 Prima le immagini"), L.T("Scrivi, nel Word solo quelle con immagine"), L.T("Annulla"));
+                if (choice == 0)
+                {
+                    // alla prima senza immagine: voce, annotazione selezionata, «📷 Cattura ora» acceso
+                    NoteEntry first = noImage.OrderBy(e => _items.FindIndex(i => i.Id == e.Voce)).ThenBy(e => e.Order).First();
+                    ChecklistItem it = _items.FirstOrDefault(i => i.Id == first.Voce);
+                    _select = new List<NoteEntry> { first };
+                    if (it != null && CurrentVoce != it.Id) _voce.SelectedItem = it; else FillList();
+                    _status.Text = L.T("Sistema la vista in Revit e premi «📷 Cattura ora»; poi di nuovo «Scrivi».");
+                    return;
+                }
+                if (choice != 1) return;
+                _notes.SkipWithoutImage = true;   // restano per il Word: ci vanno quando avranno l'immagine
+            }
             try
             {
                 ChecklistXlsx x = ChecklistXlsx.Read(_notes.ChecklistPath);
@@ -1979,6 +2029,12 @@ namespace ModelProof
                                      : L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup))) +
                     (word != null ? " " + (_notes.WordWasOpen ? L.F("Word aperto aggiornato e salvato ({0}).", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
                     (wordError != null ? " " + wordError : "") + (problems.Length > 0 ? " " + problems.Trim() : "");
+                if (_notes.SkipWithoutImage)
+                {
+                    int waiting = _notes.ForWordWithoutImage().Count;
+                    if (waiting > 0) _status.Text += " " + L.F("{0} annotazioni restano per il Word: ci andranno quando avranno l'immagine.", waiting);
+                    _notes.SkipWithoutImage = false;
+                }
                 FillList();
             }
             catch (OfficeBusyException ex) { DiscardUnsaved(); _status.Text = ex.Message; }
