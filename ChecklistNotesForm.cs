@@ -1035,7 +1035,7 @@ namespace ModelProof
             new System.Text.RegularExpressions.Regex(@"ID:\s*(\d+(?:\s*,\s*\d+)*)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         /// <summary>ID scritti nel testo di un'annotazione («muri ID: 1,2 … porta ID: 3»).</summary>
-        internal static List<long> IdsIn(string text)
+        internal static List<long> IdsListedIn(string text)
         {
             var ids = new List<long>();
             foreach (System.Text.RegularExpressions.Match m in RxIdList.Matches(text ?? ""))
@@ -1054,7 +1054,7 @@ namespace ModelProof
             if (sel.Count == 0) return;
             // un file alla volta (Revit seleziona un insieme solo): quello della prima annotazione
             string file = sel[0].File ?? "";
-            var ids = sel.Where(e => (e.File ?? "") == file).SelectMany(e => IdsIn(e.Text)).Distinct().ToList();
+            var ids = sel.Where(e => (e.File ?? "") == file).SelectMany(e => IdsListedIn(e.Text)).Distinct().ToList();
             if (ids.Count == 0) { _status.Text = L.T("Nel testo dell'annotazione non ci sono ID da selezionare."); return; }
             if (!ChecklistShow.Request(file, ids)) _status.Text = L.T("Revit non risponde: riapri la finestra delle annotazioni dal comando.");
         }
