@@ -869,3 +869,10 @@ ModelProof – registro delle modifiche
 
 154. Elenco delle annotazioni: passando il mouse su una colonna in cui il testo non si legge tutto (tema, testo…)
    compare il testo intero, a capo.
+
+155. Annotazioni colorate: «● Colore» accanto alla nota sceglie il colore del testo nell'Excel per le nuove annotazioni
+   (e per quella in modifica): rosso = provvisoria, da riprendere; arancione, blu, verde, viola o «Altro colore…».
+   Per quelle già fatte: tasto destro nell'elenco, «Colore» (nell'Excel si ricolorano al loro posto). Nell'elenco il
+   testo ha il suo colore; l'anteprima a destra mostra i colori (anche quelli già nella cella, messi a mano).
+   Con l'Excel aperto, riscrivendo una cella i colori del testo che resta (anche quelli messi a mano) si conservano;
+   gli apici si controllano solo sui numeri di una o due cifre (più veloce).

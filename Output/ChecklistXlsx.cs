@@ -15,6 +15,8 @@ namespace ModelProof
         public string Text = "";
         public bool Superscript;
         public XElement RawProps;   // formattazione originale di un pezzo già presente nella cella (si conserva)
+        public string Color = "";   // colore del testo scelto per l'annotazione («RRGGBB»; vuoto = normale)
+        public bool Generated;      // pezzo composto dal plugin (non testo già presente nella cella)
         public TextRun() { }
         public TextRun(string text, bool sup = false) { Text = text ?? ""; Superscript = sup; }
     }
@@ -201,12 +203,12 @@ namespace ModelProof
             return x == null ? "" : Text(Cell(x, col, row));
         }
 
-        /// <summary>Come GetRuns, ma con l'Excel aperto anche i numeri in apice già nella cella (per l'anteprima).</summary>
+        /// <summary>Come GetRuns, ma con l'Excel aperto anche i numeri in apice e i colori già nella cella (per l'anteprima).</summary>
         public List<TextRun> GetRunsRich(int row, string col)
         {
             List<TextRun> rich;
             if (Live != null && LiveRuns != null && LiveRuns.TryGetValue(row.ToString(CultureInfo.InvariantCulture) + "|" + col, out rich))
-                return rich.Select(r => new TextRun(r.Text, r.Superscript)).ToList();
+                return rich.Select(r => new TextRun(r.Text, r.Superscript) { Color = r.Color ?? "" }).ToList();
             return GetRuns(row, col);
         }
 
@@ -269,9 +271,21 @@ namespace ModelProof
         /// <summary>Scrive pezzi di testo in una cella (testo in linea, formattazione dei pezzi conservata).</summary>
         public void SetRuns(int r, string col, List<TextRun> runs)
         {
-            Changes.Add(new CellChange { Row = r, Col = col, Runs = runs.Select(x => new TextRun { Text = x.Text, Superscript = x.Superscript || IsSuperscript(x.RawProps) }).ToList() });
+            Changes.Add(new CellChange { Row = r, Col = col, Runs = runs.Select(x => new TextRun { Text = x.Text, Superscript = x.Superscript || IsSuperscript(x.RawProps),
+                Color = (x.Color ?? "").Length > 0 ? x.Color : ColorOf(x.RawProps), Generated = x.Generated }).ToList() });
             SetRunsXml(r, col, runs);
         }
+
+        /// <summary>Colore esplicito di un pezzo già nella cella («RRGGBB»), vuoto se normale o colore del tema.</summary>
+        public static string ColorOf(XElement rPr)
+        {
+            XElement c = rPr != null ? rPr.Element(S + "color") : null;
+            string rgb = c != null ? (string)c.Attribute("rgb") ?? "" : "";
+            if (rgb.Length == 8) rgb = rgb.Substring(2);
+            return rgb.Length == 6 && rgb != "000000" ? rgb.ToUpperInvariant() : "";
+        }
+
+        public static bool IsSuperscriptProps(XElement rPr) { return IsSuperscript(rPr); }
 
         private static bool IsSuperscript(XElement rPr)
         {
@@ -293,6 +307,8 @@ namespace ModelProof
                 else if (run.Superscript)   // numero della nota: in apice e rosso
                     rEl.Add(new XElement(S + "rPr", new XElement(S + "color", new XAttribute("rgb", "FFFF0000")),
                         new XElement(S + "vertAlign", new XAttribute("val", "superscript"))));
+                else if ((run.Color ?? "").Length == 6)   // annotazione colorata (es. provvisoria in rosso)
+                    rEl.Add(new XElement(S + "rPr", new XElement(S + "color", new XAttribute("rgb", "FF" + run.Color))));
                 var t = new XElement(S + "t", run.Text);
                 t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
                 rEl.Add(t);

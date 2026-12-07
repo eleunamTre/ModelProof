@@ -234,26 +234,31 @@ namespace ModelProof
         /// Pezzi della riga, con i numeri delle note a parte (come nell'Excel): dopo «)» nei commenti, all'inizio della
         /// riga nelle note. Il testo arriva senza formattazione, quindi si riconoscono dalla posizione.
         /// </summary>
-        private static List<Tuple<string, bool>> Segments(SheetLine l)
+        private static List<Tuple<string, bool, string>> Segments(SheetLine l)
         {
-            var list = new List<Tuple<string, bool>>();
+            var list = new List<Tuple<string, bool, string>>();
             string t = l.Text;
-            if (t.IndexOf('\u0001') >= 0 || t.IndexOf('\u0002') >= 0)
+            if (t.IndexOfAny(new[] { '\u0001', '\u0002', '\u0003', '\u0004' }) >= 0)
             {
-                // numeri in apice segnati dal plugin (\u0001…\u0002): posizione esatta, anche dentro il testo
+                // apici (\u0001…\u0002) e colori (\u0003RRGGBB…\u0004) segnati dal plugin: posizione esatta
                 bool sup = false;
+                string color = "";
                 var sb = new System.Text.StringBuilder();
-                foreach (char ch in t)
+                for (int i = 0; i < t.Length; i++)
                 {
-                    if (ch == '\u0001' || ch == '\u0002')
+                    char ch = t[i];
+                    if (ch >= '\u0001' && ch <= '\u0004')
                     {
-                        if (sb.Length > 0) list.Add(Tuple.Create(sb.ToString(), sup));
+                        if (sb.Length > 0) list.Add(Tuple.Create(sb.ToString(), sup, sup ? "" : color));
                         sb.Clear();
-                        sup = ch == '\u0001';
+                        if (ch == '\u0001') sup = true;
+                        else if (ch == '\u0002') sup = false;
+                        else if (ch == '\u0003') { color = i + 6 < t.Length ? t.Substring(i + 1, 6) : ""; i += 6; }
+                        else color = "";
                     }
                     else sb.Append(ch);
                 }
-                if (sb.Length > 0) list.Add(Tuple.Create(sb.ToString(), sup));
+                if (sb.Length > 0) list.Add(Tuple.Create(sb.ToString(), sup, sup ? "" : color));
                 return list;
             }
             if (l.Notes)
@@ -261,22 +266,29 @@ namespace ModelProof
                 System.Text.RegularExpressions.Match m = RxNoteAtStart.Match(t);
                 if (m.Success)
                 {
-                    if (m.Groups[1].Success) list.Add(Tuple.Create(m.Groups[1].Value, false));
-                    list.Add(Tuple.Create(m.Groups[2].Value, true));
+                    if (m.Groups[1].Success) list.Add(Tuple.Create(m.Groups[1].Value, false, ""));
+                    list.Add(Tuple.Create(m.Groups[2].Value, true, ""));
                     t = t.Substring(m.Length);
                 }
-                list.Add(Tuple.Create(t, false));
+                list.Add(Tuple.Create(t, false, ""));
                 return list;
             }
             int at = 0;
             foreach (System.Text.RegularExpressions.Match m in RxNoteInText.Matches(t))
             {
-                if (m.Index > at) list.Add(Tuple.Create(t.Substring(at, m.Index - at), false));
-                list.Add(Tuple.Create(m.Value, true));
+                if (m.Index > at) list.Add(Tuple.Create(t.Substring(at, m.Index - at), false, ""));
+                list.Add(Tuple.Create(m.Value, true, ""));
                 at = m.Index + m.Length;
             }
-            if (at < t.Length) list.Add(Tuple.Create(t.Substring(at), false));
+            if (at < t.Length) list.Add(Tuple.Create(t.Substring(at), false, ""));
             return list;
+        }
+
+        private static Color HexColor(string rgb, Color fallback)
+        {
+            int v;
+            return int.TryParse(rgb, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out v)
+                ? Color.FromArgb((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF) : fallback;
         }
 
         private static int W(string s, Font f) { return s.Length == 0 ? 0 : TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), One).Width; }
@@ -291,10 +303,10 @@ namespace ModelProof
             int extraN = Math.Max(0, 2 * W("n", font) - W("nn", font)), extraS = Math.Max(0, 2 * W("1", _sup) - W("11", _sup));
             int lineH = font.Height, x = 0, y = 0, space = Math.Max(2, W("n n", font) - W("nn", font));
             width = Math.Max(40, width);
-            foreach (Tuple<string, bool> seg in Segments(l))
+            foreach (Tuple<string, bool, string> seg in Segments(l))
             {
                 Font f = seg.Item2 ? _sup : font;
-                Color c = seg.Item2 ? NoteRed : color;
+                Color c = seg.Item2 ? NoteRed : seg.Item3.Length == 6 && l.Kind != SheetLineKind.Lost ? HexColor(seg.Item3, color) : color;
                 foreach (System.Text.RegularExpressions.Match m in RxWord.Matches(seg.Item1))
                 {
                     string w = m.Value;

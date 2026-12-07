@@ -164,6 +164,41 @@ namespace ModelProof
         }
 
         /// <summary>Numero della nota: in apice e rosso (Color di Excel è BGR: 255 = rosso).</summary>
+        /// <summary>«RRGGBB» → colore di Excel (BGR).</summary>
+        internal static int Bgr(string rgb)
+        {
+            int v = int.Parse(rgb, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            return ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >> 16) & 0xFF);
+        }
+
+        /// <summary>Colore di Excel (BGR) → «RRGGBB».</summary>
+        internal static string Rgb(int bgr)
+        {
+            return ((bgr & 0xFF) << 16 | (bgr & 0xFF00) | ((bgr >> 16) & 0xFF)).ToString("X6", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Pezzi di testo dello stesso colore ({inizio da 1, lunghezza, colore BGR}): si divide a metà solo dove il colore
+        /// è misto, quindi poche letture anche nelle celle lunghe.
+        /// </summary>
+        private static void ColorSegments(object cell, int start, int len, List<int[]> segs)
+        {
+            if (len <= 0) return;
+            object c = Com.Get(Com.Get(Com.Get(cell, "Characters", start, len), "Font"), "Color");
+            if (c != null && !(c is DBNull))
+            {
+                int v = Convert.ToInt32(c, CultureInfo.InvariantCulture);
+                int[] last = segs.Count > 0 ? segs[segs.Count - 1] : null;
+                if (last != null && last[2] == v && last[0] + last[1] == start) last[1] += len;
+                else segs.Add(new[] { start, len, v });
+                return;
+            }
+            if (len == 1) return;
+            int h = len / 2;
+            ColorSegments(cell, start, h, segs);
+            ColorSegments(cell, start + h, len - h, segs);
+        }
+
         private static void NoteNumber(object font)
         {
             Com.Set(font, "Superscript", true);
@@ -216,56 +251,66 @@ namespace ModelProof
         private static Dictionary<string, List<TextRun>> SuperscriptRuns(object ws, List<int> rows, int first, int last, Dictionary<string, string> plain)
         {
             var res = new Dictionary<string, List<TextRun>>();
-            foreach (string col in new[] { "M", "N" })
+            foreach (string colName in new[] { "M", "N" })
             {
-                object colRange = Com.Get(ws, "Range", col + first + ":" + col + last);
-                object all = Com.Get(Com.Get(colRange, "Font"), "Superscript");
-                if (all != null && !(all is DBNull)) continue;   // nessuna cella con apici in questa colonna
+                object colFont = Com.Get(Com.Get(ws, "Range", colName + first + ":" + colName + last), "Font");
+                object allSup = Com.Get(colFont, "Superscript"), allColor = Com.Get(colFont, "Color");
+                bool anySup = allSup == null || allSup is DBNull, anyColor = allColor == null || allColor is DBNull;
+                if (!anySup && !anyColor) continue;   // nessuna cella con apici o colori in questa colonna
                 foreach (int row in rows)
                 {
-                    string key = row.ToString(CultureInfo.InvariantCulture) + "|" + col;
+                    string key = row.ToString(CultureInfo.InvariantCulture) + "|" + colName;
                     string text;
-                    if (!plain.TryGetValue(key, out text) || text.Length == 0 || !RxSmallNumber.IsMatch(text)) continue;
+                    if (!plain.TryGetValue(key, out text) || text.Length == 0) continue;
                     Tuple<string, List<TextRun>> cached;
                     if (_supCache.TryGetValue(key, out cached) && cached.Item1 == text)
                     {
                         if (cached.Item2 != null) res[key] = cached.Item2;
                         continue;
                     }
-                    object cell = Com.Get(ws, "Range", col + row.ToString(CultureInfo.InvariantCulture));
-                    object mixed = Com.Get(Com.Get(cell, "Font"), "Superscript");
                     List<TextRun> runs = null;
-                    if (mixed == null || mixed is DBNull)
-                    {
-                        // Excel conta i caratteri con «\r\n» come due: si legge il testo com'è nella cella
-                        string raw = Convert.ToString(Com.Get(cell, "Value2"), CultureInfo.InvariantCulture) ?? "";
-                        var supAt = new List<Tuple<int, int>>();   // posizione e lunghezza nel testo con «\n»
-                        int shift = 0, rawPos = 0;
-                        foreach (System.Text.RegularExpressions.Match m in RxSmallNumber.Matches(raw))
-                        {
-                            for (; rawPos < m.Index; rawPos++) if (raw[rawPos] == '\r' && rawPos + 1 < raw.Length && raw[rawPos + 1] == '\n') shift++;
-                            if (true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", m.Index + 1, m.Length), "Font"), "Superscript")))
-                                supAt.Add(Tuple.Create(m.Index - shift, m.Length));
-                        }
-                        if (supAt.Count > 0)
-                        {
-                            runs = new List<TextRun>();
-                            int at = 0;
-                            foreach (var sp in supAt)
-                            {
-                                if (sp.Item1 > at) runs.Add(new TextRun(text.Substring(at, sp.Item1 - at)));
-                                runs.Add(new TextRun(text.Substring(sp.Item1, sp.Item2), true));
-                                at = sp.Item1 + sp.Item2;
-                            }
-                            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)));
-                            if (string.Concat(runs.Select(r => r.Text)) != text) runs = null;   // non torna: meglio niente
-                        }
-                    }
+                    try { runs = RichRuns(Com.Get(ws, "Range", colName + row.ToString(CultureInfo.InvariantCulture)), text, anySup, anyColor); }
+                    catch (Exception) { runs = null; }
                     _supCache[key] = Tuple.Create(text, runs);
                     if (runs != null) res[key] = runs;
                 }
             }
             return res;
+        }
+
+        /// <summary>Pezzi di una cella con apici e colori (null se la cella è tutta uguale o se qualcosa non torna).</summary>
+        private static List<TextRun> RichRuns(object cell, string text, bool checkSup, bool checkColor)
+        {
+            object font = Com.Get(cell, "Font");
+            object mixedSup = checkSup ? Com.Get(font, "Superscript") : false, mixedColor = checkColor ? Com.Get(font, "Color") : 0;
+            bool supMixed = mixedSup == null || mixedSup is DBNull, colorMixed = mixedColor == null || mixedColor is DBNull;
+            if (!supMixed && !colorMixed) return null;
+            string raw = Convert.ToString(Com.Get(cell, "Value2"), CultureInfo.InvariantCulture) ?? "";
+            if (raw.Replace("\r\n", "\n") != text || raw.Length != text.Length) return null;   // posizioni sicure solo con «\n»
+            var sup = new bool[text.Length];
+            var color = new string[text.Length];
+            if (supMixed)
+                foreach (System.Text.RegularExpressions.Match m in RxSmallNumber.Matches(text))
+                    if (true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", m.Index + 1, m.Length), "Font"), "Superscript")))
+                        for (int i = 0; i < m.Length; i++) sup[m.Index + i] = true;
+            if (colorMixed)
+            {
+                var segs = new List<int[]>();
+                ColorSegments(cell, 1, text.Length, segs);
+                int baseColor = segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
+                foreach (int[] sg in segs)
+                    if (sg[2] != baseColor)
+                        for (int i = 0; i < sg[1] && sg[0] - 1 + i < text.Length; i++) color[sg[0] - 1 + i] = Rgb(sg[2]);
+            }
+            var runs = new List<TextRun>();
+            int start = 0;
+            for (int i = 1; i <= text.Length; i++)
+            {
+                if (i < text.Length && sup[i] == sup[start] && color[i] == color[start]) continue;
+                runs.Add(new TextRun(text.Substring(start, i - start), sup[start]) { Color = sup[start] ? "" : color[start] ?? "" });
+                start = i;
+            }
+            return runs.Any(r => r.Superscript || r.Color.Length > 0) ? runs : null;
         }
 
         /// <summary>
@@ -291,24 +336,50 @@ namespace ModelProof
                 string text = string.Concat(ch.Runs.Select(r => r.Text));
                 string old = Convert.ToString(Com.Get(cell, "Value2"), CultureInfo.InvariantCulture) ?? "";
                 old = old.Replace("\r\n", "\n");
-                // apici del testo che resta (solo se la cella li ha: Font.Superscript misto = null)
-                var keepSup = new List<int>();
                 int common = 0;
                 while (common < old.Length && common < text.Length && old[common] == text[common]) common++;
+                // formattazione del testo che resta: apici (solo i numeri di una o due cifre) e colori (es. testo in rosso
+                // messo a mano o annotazioni colorate), solo se la cella li ha (valore misto = null)
+                var keepSup = new List<int[]>();
                 object sup = Com.Get(Com.Get(cell, "Font"), "Superscript");
                 if (common > 0 && (sup == null || sup is DBNull))
-                    for (int i = 1; i <= common; i++)
-                        if (char.IsDigit(old[i - 1]) && true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", i, 1), "Font"), "Superscript"))) keepSup.Add(i);
+                    foreach (System.Text.RegularExpressions.Match m in RxSmallNumber.Matches(old.Substring(0, common)))
+                        if (true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", m.Index + 1, m.Length), "Font"), "Superscript")))
+                            keepSup.Add(new[] { m.Index + 1, m.Length });
+                var colors = new List<int[]>();
+                int baseColor = -1;
+                object col = Com.Get(Com.Get(cell, "Font"), "Color");
+                if (old.Length > 0 && (col == null || col is DBNull))
+                {
+                    ColorSegments(cell, 1, old.Length, colors);
+                    baseColor = colors.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
+                }
                 Com.Set(cell, "Value2", text);
                 if (text.Length == 0) continue;
                 Com.Set(Com.Get(cell, "Font"), "Superscript", false);
-                foreach (int i in keepSup) NoteNumber(Com.Get(Com.Get(cell, "Characters", i, 1), "Font"));
+                if (baseColor >= 0)
+                {
+                    Com.Set(Com.Get(cell, "Font"), "Color", baseColor);
+                    foreach (int[] c in colors)
+                    {
+                        int from = c[0], len = Math.Min(c[1], common - c[0] + 1);
+                        if (c[2] != baseColor && len > 0) Com.Set(Com.Get(Com.Get(cell, "Characters", from, len), "Font"), "Color", c[2]);
+                    }
+                }
+                foreach (int[] k in keepSup) NoteNumber(Com.Get(Com.Get(cell, "Characters", k[0], k[1]), "Font"));
                 int pos = 1;
                 foreach (TextRun r in ch.Runs)
                 {
-                    if (r.Superscript && r.Text.Length > 0 && pos > common)
-                        NoteNumber(Com.Get(Com.Get(cell, "Characters", pos, r.Text.Length), "Font"));
-                    pos += r.Text.Length;
+                    int n = r.Text.Length;
+                    if (n > 0 && r.Superscript)
+                    {
+                        if (pos > common) NoteNumber(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"));
+                    }
+                    else if (n > 0 && (r.Color ?? "").Length == 6)
+                        Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", Bgr(r.Color));   // annotazione colorata
+                    else if (n > 0 && r.Generated && baseColor >= 0)
+                        Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", baseColor);    // non più colorata
+                    pos += n;
                 }
             }
             Com.Call(wb, "Save");

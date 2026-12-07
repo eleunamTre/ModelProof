@@ -55,7 +55,9 @@ namespace ModelProof
         private readonly Button _addText;
         private Button _capture;
         private NoteEntry _editing;                 // annotazione riaperta nei campi in alto per modificarla
-        private string _editFile, _editTheme, _editText; private int _editNote; private bool _editWord;   // campi com'erano prima
+        private string _editFile, _editTheme, _editText, _editColor; private int _editNote; private bool _editWord;   // campi com'erano prima
+        private string _color = "";                 // colore delle annotazioni nuove nell'Excel («RRGGBB», vuoto = normale)
+        private RoundButton _colorBtn;
         private RoundButton _add, _cancelEdit;
         private List<NoteEntry> _select;   // annotazioni da selezionare nell'elenco al prossimo riempimento
         private readonly List<CheckBox> _esitoButtons = new List<CheckBox>();
@@ -215,7 +217,13 @@ namespace ModelProof
             var noteHere = new RoundButton { Text = L.T("al cursore"), AutoSize = true };
             new ToolTip().SetToolTip(noteHere, L.T("Mette la nota scelta nel testo, dove hai il cursore (es. dopo l'ID a cui si riferisce): nel testo compare come «^2», nell'Excel come 2 in apice e rosso. Allora non va più in fondo all'annotazione."));
             noteHere.Click += (s, e) => InsertNoteMark();
-            r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(noteHere); r2.Controls.Add(notes);
+            // colore del testo nell'Excel: rosso = provvisoria (da riprendere), o un colore per attirare l'attenzione
+            _colorBtn = new RoundButton { Text = L.T("● Colore"), AutoSize = true };
+            new ToolTip().SetToolTip(_colorBtn, L.T("Colore del testo dell'annotazione nell'Excel: rosso per segnarla come provvisoria (da riprendere), o un colore a scelta per attirare l'attenzione. Vale per le nuove annotazioni e per quella in modifica; per quelle già fatte: tasto destro nell'elenco, «Colore»."));
+            var colorMenu = new ContextMenuStrip();
+            FillColorMenu(colorMenu.Items, c => SetColor(c));
+            _colorBtn.Click += (s, e) => colorMenu.Show(_colorBtn, new Point(0, _colorBtn.Height));
+            r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(noteHere); r2.Controls.Add(notes); r2.Controls.Add(_colorBtn);
             ann.Controls.Add(r2);
             var r3 = Grid(2, 0);
             _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 0), Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
@@ -315,6 +323,15 @@ namespace ModelProof
             menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => { x.Theme = ""; x.Written = false; }));
             menu.Items.Add(L.T("Imposta la nota scelta sopra"), null, (s, e) => { ForSelected(x => { x.Note = (int)_note.Value; x.Written = false; }); CheckNoteTexts(); });
             menu.Items.Add(L.T("Imposta il file scelto sopra"), null, (s, e) => ForSelected(x => { x.File = _file.Text.Trim(); x.Written = false; }));
+            var colorItem = new ToolStripMenuItem(L.T("Colore"));
+            FillColorMenu(colorItem.DropDownItems, c => ForSelected(x =>
+            {
+                if ((x.Color ?? "") == c) return;
+                if (x.Written && string.IsNullOrEmpty(x.OldText)) x.OldText = x.Text;   // nell'Excel si ricolora al suo posto
+                x.Color = c;
+                x.Written = false;
+            }));
+            menu.Items.Add(colorItem);
             menu.Items.Add(L.T("Segna per il Word (senza nuova immagine)"), null, (s, e) =>
             {
                 ForSelected(x => x.ToWord = true);
@@ -704,7 +721,65 @@ namespace ModelProof
         {
             if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return false; }
             if (CurrentVoce == null) { _status.Text = L.T("Scegli la voce della checklist."); return false; }
+            _notes.NewColor = _color;   // le annotazioni nuove prendono il colore scelto
             return true;
+        }
+
+        private static readonly string[][] Colors =
+        {
+            new[] { "FF0000", "Rosso: provvisoria, da riprendere" },
+            new[] { "ED7D31", "Arancione" },
+            new[] { "0070C0", "Blu" },
+            new[] { "00B050", "Verde" },
+            new[] { "7030A0", "Viola" },
+        };
+
+        /// <summary>Voci del menu dei colori: normale, i colori proposti, «Altro colore…».</summary>
+        private void FillColorMenu(ToolStripItemCollection items, Action<string> pick)
+        {
+            items.Add(L.T("Normale (nessun colore)"), null, (s, e) => pick(""));
+            foreach (string[] c in Colors)
+            {
+                string hex = c[0];
+                var it = new ToolStripMenuItem(L.T(c[1]), ColorSwatch(hex), (s, e) => pick(hex));
+                items.Add(it);
+            }
+            items.Add(L.T("Altro colore…"), null, (s, e) =>
+            {
+                using (var d = new ColorDialog { FullOpen = true, AnyColor = true })
+                {
+                    if (_color.Length == 6) d.Color = ChecklistColor(_color);
+                    if (d.ShowDialog(this) == DialogResult.OK) pick((d.Color.R << 16 | d.Color.G << 8 | d.Color.B).ToString("X6", CultureInfo.InvariantCulture));
+                }
+            });
+        }
+
+        private static Image ColorSwatch(string hex)
+        {
+            var b = new Bitmap(12, 12);
+            using (var g = Graphics.FromImage(b))
+            using (var br = new SolidBrush(ChecklistColor(hex)))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.FillEllipse(br, 1, 1, 10, 10);
+            }
+            return b;
+        }
+
+        internal static Color ChecklistColor(string hex)
+        {
+            int v;
+            if (string.IsNullOrEmpty(hex) || !int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v)) return UiTheme.Ink;
+            return Color.FromArgb((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+        }
+
+        /// <summary>Colore scelto per le annotazioni nuove (o per quella in modifica): il pallino del pulsante lo mostra.</summary>
+        private void SetColor(string hex)
+        {
+            _color = hex ?? "";
+            _colorBtn.ForeColor = _color.Length == 6 ? ChecklistColor(_color) : UiTheme.Ink;
+            _colorBtn.Text = _color.Length == 6 ? (_color == "FF0000" ? L.T("● Provvisoria") : L.T("● Colorata")) : L.T("● Colore");
+            _colorBtn.Invalidate();
         }
 
         /// <summary>
@@ -1124,6 +1199,7 @@ namespace ModelProof
                     Color pendingBlue = Color.FromArgb(24, 95, 165), doneGreen = Color.FromArgb(59, 109, 17);
                     Color rowColor = e.Written ? UiTheme.Ink : pendingBlue;
                     for (int c = 0; c < 4; c++) it.SubItems[c].ForeColor = rowColor;
+                    if ((e.Color ?? "").Length == 6) it.SubItems[2].ForeColor = ChecklistColor(e.Color);   // colore scelto per l'annotazione
                     it.SubItems[4].ForeColor = e.Written ? doneGreen : pendingBlue;
                     it.SubItems[5].ForeColor = e.InWord ? doneGreen : waits ? pendingBlue : UiTheme.Muted;
                     _list.Items.Add(it);
@@ -1249,12 +1325,13 @@ namespace ModelProof
             if (sel.Count != 1) return;
             if (_editing != null) EndEdit();
             NoteEntry e = sel[0];
-            _editFile = _file.Text; _editTheme = _theme.Text; _editText = _free.Text; _editNote = (int)_note.Value; _editWord = _toWord.Checked;
+            _editFile = _file.Text; _editTheme = _theme.Text; _editText = _free.Text; _editNote = (int)_note.Value; _editWord = _toWord.Checked; _editColor = _color;
             _editing = e;
             _file.Text = e.File;
             _theme.Text = e.Theme;
             _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, e.Note));
             _toWord.Checked = e.ToWord;
+            SetColor(e.Color);
             _free.Text = e.Text;
             _add.Text = L.T("✓ Salva modifica");
             _cancelEdit.Visible = true;
@@ -1283,6 +1360,7 @@ namespace ModelProof
             e.Note = (int)_note.Value;
             if (_toWord.Checked && !e.ToWord) e.InWord = false;
             e.ToWord = _toWord.Checked;
+            e.Color = _color;
             e.Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
             EndEdit();
             Commit();
@@ -1301,6 +1379,7 @@ namespace ModelProof
             _theme.Text = _editTheme ?? "";
             _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, _editNote));
             _toWord.Checked = _editWord;
+            SetColor(_editColor);
             _free.Text = _editText ?? "";
             _add.Text = L.T("＋ Nuova annotazione");
             _cancelEdit.Visible = false;

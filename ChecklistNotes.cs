@@ -24,6 +24,7 @@ namespace ModelProof
         [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
         [DataMember] public string OldText = "";    // testo com'era nell'Excel prima di una modifica (si corregge lì, al suo posto)
+        [DataMember] public string Color = "";      // colore del testo nell'Excel («RRGGBB», es. rosso = provvisoria); vuoto = normale
 
         /// <summary>Note messe dall'utente dentro il testo («^2» = nota 2 in apice in quel punto).</summary>
         public static readonly System.Text.RegularExpressions.Regex RxMark = new System.Text.RegularExpressions.Regex(@"\^(\d{1,2})");
@@ -514,9 +515,12 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Note salvate", ex); }
         }
 
+        /// <summary>Colore delle annotazioni nuove (scelto nella finestra; non si salva).</summary>
+        public string NewColor = "";
+
         public NoteEntry Add(string voce, string file, string theme, string text, int note)
         {
-            var e = new NoteEntry { Voce = voce, File = file ?? "", Theme = (theme ?? "").Trim(), Text = (text ?? "").Trim(), Note = note, Order = NextOrder++ };
+            var e = new NoteEntry { Voce = voce, File = file ?? "", Theme = (theme ?? "").Trim(), Text = (text ?? "").Trim(), Note = note, Order = NextOrder++, Color = NewColor ?? "" };
             Entries.Add(e);
             return e;
         }
@@ -597,7 +601,7 @@ namespace ModelProof
                         foreach (NoteEntry e in byTheme)
                         {
                             if (!firstPart) runs.Add(new TextRun(" "));
-                            AddMarked(runs, e.Text.TrimEnd(';', ' '));
+                            AddMarked(runs, e.Text.TrimEnd(';', ' '), e.Color);
                             if (e.Note > 0) runs.Add(new TextRun(e.Note.ToString(CultureInfo.InvariantCulture), true));   // la nota prima del «;»
                             runs.Add(new TextRun(";"));
                             firstPart = false;
@@ -609,7 +613,7 @@ namespace ModelProof
                     for (int i = 0; i < byTheme.Count; i++)
                     {
                         if (i > 0) runs.Add(new TextRun("; "));
-                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '));
+                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color);
                     }
                     runs.Add(new TextRun(")"));
                     int note = byTheme.Max(e => e.Note);
@@ -618,26 +622,40 @@ namespace ModelProof
                     firstPart = false;
                 }
             }
+            foreach (TextRun r in runs) r.Generated = true;
             return runs;
         }
 
         /// <summary>Testo con le note messe dall'utente («^2») trasformate in numeri in apice, in quel punto.</summary>
-        private static void AddMarked(List<TextRun> runs, string text)
+        private static void AddMarked(List<TextRun> runs, string text, string color = "")
         {
             int at = 0;
+            color = color ?? "";
             foreach (System.Text.RegularExpressions.Match m in NoteEntry.RxMark.Matches(text))
             {
-                if (m.Index > at) runs.Add(new TextRun(text.Substring(at, m.Index - at)));
+                if (m.Index > at) runs.Add(new TextRun(text.Substring(at, m.Index - at)) { Color = color });
                 runs.Add(new TextRun(m.Groups[1].Value, true));
                 at = m.Index + m.Length;
             }
-            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)));
+            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)) { Color = color });
         }
 
-        /// <summary>Testo dei pezzi con i numeri in apice racchiusi tra \u0001 e \u0002 (per l'anteprima).</summary>
+        /// <summary>
+        /// Testo dei pezzi per l'anteprima: numeri in apice tra \u0001 e \u0002, testo colorato tra \u0003RRGGBB e \u0004.
+        /// </summary>
         public static string Marked(IEnumerable<TextRun> runs)
         {
-            return string.Concat(runs.Select(r => r.Superscript && r.Text.Length > 0 ? "\u0001" + r.Text + "\u0002" : r.Text));
+            var sb = new StringBuilder();
+            foreach (TextRun r in runs)
+            {
+                if (r.Text.Length == 0) continue;
+                bool sup = r.Superscript || ChecklistXlsx.IsSuperscriptProps(r.RawProps);
+                string color = (r.Color ?? "").Length > 0 ? r.Color : ChecklistXlsx.ColorOf(r.RawProps);
+                if (sup) sb.Append('\u0001').Append(r.Text).Append('\u0002');
+                else if (color.Length == 6) sb.Append('\u0003').Append(color).Append(r.Text).Append('\u0004');   // testo colorato
+                else sb.Append(r.Text);
+            }
+            return sb.ToString();
         }
 
         /// <summary>Note (colonna N) richiamate dalle annotazioni della voce: «1 testo», separate da una riga vuota.</summary>
@@ -845,7 +863,8 @@ namespace ModelProof
                 int at = plain.IndexOf(oldT, StringComparison.Ordinal);
                 if (at < 0 || plain.IndexOf(oldT, at + 1, StringComparison.Ordinal) >= 0) continue;   // assente o ripetuto: in coda come prima
                 var newRuns = new List<TextRun>();
-                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '));
+                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '), e.Color);
+                foreach (TextRun t in newRuns) t.Generated = true;
                 runs = Splice(runs, at, oldT.Length, newRuns);
                 done.Add(e);
             }
@@ -866,7 +885,9 @@ namespace ModelProof
                 if (rs < at) res.Add(new TextRun { Text = r.Text.Substring(0, at - rs), Superscript = r.Superscript, RawProps = r.RawProps });
                 if (!inserted)
                 {
-                    foreach (TextRun t in text) res.Add(new TextRun { Text = t.Text, Superscript = t.Superscript, RawProps = t.Superscript ? null : r.RawProps });
+                    foreach (TextRun t in text)
+                        res.Add(new TextRun { Text = t.Text, Superscript = t.Superscript, Color = t.Color, Generated = t.Generated,
+                            RawProps = t.Superscript || (t.Color ?? "").Length > 0 ? null : r.RawProps });
                     inserted = true;
                 }
                 if (re > end) res.Add(new TextRun { Text = r.Text.Substring(end - rs), Superscript = r.Superscript, RawProps = r.RawProps });

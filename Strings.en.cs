@@ -779,6 +779,18 @@ namespace ModelProof
             d["Scegli prima il numero della nota (accanto a «Nota»)."] = "First choose the note number (next to «Note»).";
             d["Nota {0} messa nel testo: nell'Excel sarà in apice in quel punto."] = "Note {0} placed in the text: in Excel it will be superscript at that point.";
             d["{0} annotazioni inserite nel Word al cursore e salvato (Ctrl+Z in Word per toglierle)."] = "{0} annotations inserted in Word at the cursor and saved (Ctrl+Z in Word to remove them).";
+            d["● Colore"] = "● Colour";
+            d["● Provvisoria"] = "● Provisional";
+            d["● Colorata"] = "● Coloured";
+            d["Colore del testo dell'annotazione nell'Excel: rosso per segnarla come provvisoria (da riprendere), o un colore a scelta per attirare l'attenzione. Vale per le nuove annotazioni e per quella in modifica; per quelle già fatte: tasto destro nell'elenco, «Colore»."] = "Colour of the annotation text in Excel: red to mark it as provisional (to come back to), or a colour of your choice to draw attention. Applies to new annotations and to the one being edited; for existing ones: right-click in the list, «Colour».";
+            d["Normale (nessun colore)"] = "Normal (no colour)";
+            d["Rosso: provvisoria, da riprendere"] = "Red: provisional, to come back to";
+            d["Arancione"] = "Orange";
+            d["Blu"] = "Blue";
+            d["Verde"] = "Green";
+            d["Viola"] = "Purple";
+            d["Altro colore…"] = "Other colour…";
+
         }
     }
 }
