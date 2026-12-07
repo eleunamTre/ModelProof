@@ -866,3 +866,6 @@ ModelProof – registro delle modifiche
 153. Anteprima con l'Excel aperto: i numeri in apice già nella cella si leggono dall'Excel e si vedono nella posizione
    esatta, anche quelli messi a mano. Si controllano solo le celle con formattazione mista e lì solo i numeri di una o
    due cifre; il risultato resta in memoria finché il testo della cella non cambia. Se la lettura non riesce, come prima.
+
+154. Elenco delle annotazioni: passando il mouse su una colonna in cui il testo non si legge tutto (tema, testo…)
+   compare il testo intero, a capo.

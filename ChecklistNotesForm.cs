@@ -289,6 +289,24 @@ namespace ModelProof
             _list.Columns.Add(L.T("Scritta"), 50);
             _list.Columns.Add(L.T("Word"), 70);
             _list.DoubleClick += (s, e) => EditEntry();
+            // testo intero della colonna sotto il mouse (quando nella colonna non si legge tutto)
+            var cellTip = new ToolTip { AutoPopDelay = 30000, InitialDelay = 400, ReshowDelay = 100 };
+            ListViewItem.ListViewSubItem tipSub = null;
+            _list.MouseMove += (s, e) =>
+            {
+                ListViewHitTestInfo hit = _list.HitTest(e.Location);
+                ListViewItem.ListViewSubItem sub = hit.SubItem;
+                if (sub == tipSub) return;
+                tipSub = sub;
+                cellTip.Hide(_list);
+                if (sub == null || sub.Text.Length == 0) return;
+                int width = TextRenderer.MeasureText(sub.Text, _list.Font).Width;
+                int idx = hit.Item.SubItems.IndexOf(sub);
+                int colW = idx == 0 ? _list.Columns[0].Width : sub.Bounds.Width;   // la prima colonna: Bounds è tutta la riga
+                if (width + 8 <= colW) return;   // si legge già tutto
+                cellTip.Show(WrapForTip(sub.Text, 90), _list, e.X + 12, e.Y + 18, 30000);
+            };
+            _list.MouseLeave += (s, e) => { tipSub = null; cellTip.Hide(_list); };
             _list.SelectedIndexChanged += (s, e) => UpdateAddTextButton();
             var menu = new ContextMenuStrip();
             menu.Items.Add(L.T("Modifica annotazione…"), null, (s, e) => EditEntry());
@@ -1286,6 +1304,21 @@ namespace ModelProof
             _free.Text = _editText ?? "";
             _add.Text = L.T("＋ Nuova annotazione");
             _cancelEdit.Visible = false;
+        }
+
+        /// <summary>Testo lungo a capo ogni circa «width» caratteri (tra le parole), per i suggerimenti.</summary>
+        private static string WrapForTip(string t, int width)
+        {
+            var sb = new System.Text.StringBuilder();
+            int line = 0;
+            foreach (string w in t.Split(' '))
+            {
+                if (line > 0 && line + w.Length + 1 > width) { sb.Append('\n'); line = 0; }
+                else if (line > 0) { sb.Append(' '); line++; }
+                sb.Append(w);
+                line += w.Length;
+            }
+            return sb.ToString();
         }
 
         private static string NotesText(IEnumerable<FootNote> notes)
