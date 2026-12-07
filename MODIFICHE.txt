@@ -881,3 +881,5 @@ ModelProof – registro delle modifiche
    testo di un'annotazione ha lo stesso colore, lo adotta come colore dell'annotazione (anche «normale» se è stato
    tolto); così alla riscrittura il colore resta e nell'elenco del plugin si vede. «Ricarica» rilegge i colori
    dall'Excel aperto. Colore «normale» della cella: il nero se c'è.
+
+157. Riquadro del testo dell'annotazione più alto (una riga in più).

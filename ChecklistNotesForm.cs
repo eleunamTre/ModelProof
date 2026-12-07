@@ -244,7 +244,7 @@ namespace ModelProof
             r3.Controls.Add(_selection); r3.Controls.Add(pickBox);
             WrapIn(_selection, ann, 150);
             ann.Controls.Add(r3);
-            _free = new FreeTextBox { Height = 44, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
+            _free = new FreeTextBox { Height = 62, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
             ann.Controls.Add(_free);
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
