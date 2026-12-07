@@ -58,6 +58,7 @@ namespace ModelProof
     {
         [DataMember] public int Number;
         [DataMember] public string Text = "";
+        [DataMember] public string Voce = "";   // vuoto = per tutte le voci; altrimenti testo solo per quella voce (es. un rimando)
     }
 
     [DataContract]
@@ -572,10 +573,13 @@ namespace ModelProof
             if (!string.IsNullOrEmpty(esito)) Outcomes.Add(new VoceOutcome { Voce = voce, Esito = esito });
         }
 
-        public string NoteText(int n)
+        /// <summary>Testo della nota: quello solo per la voce, se c'è, altrimenti quello per tutte le voci.</summary>
+        public string NoteText(int n, string voce = null)
         {
-            FootNote f = Notes.FirstOrDefault(x => x.Number == n);
-            return f == null ? "" : f.Text;
+            FootNote f = null;
+            if (!string.IsNullOrEmpty(voce)) f = Notes.FirstOrDefault(x => x.Number == n && (x.Voce ?? "") == voce && (x.Text ?? "").Length > 0);
+            if (f == null) f = Notes.FirstOrDefault(x => x.Number == n && string.IsNullOrEmpty(x.Voce));
+            return f == null ? "" : f.Text ?? "";
         }
 
         public string GetGenerated(string key)
@@ -714,7 +718,7 @@ namespace ModelProof
         /// <summary>Numero e testo di una nota (aggiunta o sostituita).</summary>
         public void SetNoteText(int n, string text)
         {
-            Notes.RemoveAll(x => x.Number == n);
+            Notes.RemoveAll(x => x.Number == n && string.IsNullOrEmpty(x.Voce));
             Notes.Add(new FootNote { Number = n, Text = text ?? "" });
         }
 
@@ -725,7 +729,7 @@ namespace ModelProof
                 .Where(n => already == null || !already.Contains(n)).OrderBy(n => n);
             foreach (int n in numbers)
             {
-                string t = NoteText(n);
+                string t = NoteText(n, voce);   // testo per questa voce (es. rimando) o quello generale
                 if (t.Length == 0) continue;
                 if (runs.Count > 0) runs.Add(new TextRun("\n\n"));
                 runs.Add(new TextRun(n.ToString(CultureInfo.InvariantCulture), true));

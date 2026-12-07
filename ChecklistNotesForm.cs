@@ -848,7 +848,7 @@ namespace ModelProof
             catch { }
             HashSet<int> inCell = ChecklistNotes.NotesIn(cell);
             var missing = _notes.Entries.Where(e => e.Voce == voce).SelectMany(e => e.AllNotes()).Distinct()
-                .Where(n => _notes.NoteText(n).Length == 0 && !inCell.Contains(n)).OrderBy(n => n).ToList();
+                .Where(n => _notes.NoteText(n, voce).Length == 0 && !inCell.Contains(n)).OrderBy(n => n).ToList();
             if (missing.Count > 0)
                 _status.Text = L.F("La nota {0} non ha un testo: aggiungilo con «Note…» (altrimenti nell'Excel c'è solo il numero).", string.Join(", ", missing));
         }
@@ -1566,10 +1566,10 @@ namespace ModelProof
         private void EditNotes()
         {
             if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
-            using (var f = new MpForm { Text = L.T("Note della colonna N"), StartPosition = FormStartPosition.CenterParent, Size = new Size(760, 440), MinimumSize = new Size(520, 300), MinimizeBox = false, ShowInTaskbar = false })
+            using (var f = new MpForm { Text = L.T("Note della colonna N"), StartPosition = FormStartPosition.CenterParent, Size = new Size(880, 460), MinimumSize = new Size(600, 300), MinimizeBox = false, ShowInTaskbar = false })
             {
-                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 4), MaximumSize = new Size(740, 0), ForeColor = UiTheme.Muted,
-                    Text = L.T("Il numero è quello in apice nei commenti, il testo va nella colonna delle note. In giallo le note usate nelle annotazioni ma ancora senza testo. Le note salvate valgono per tutte le checklist.") };
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 4), MaximumSize = new Size(840, 0), ForeColor = UiTheme.Muted,
+                    Text = L.T("Il numero è quello in apice nei commenti, il testo va nella colonna delle note. Voce vuota = testo per tutte le voci; con una voce (es. 6.5) il testo vale solo lì, al posto di quello generale (per esempio un rimando a un'altra voce). In giallo le note usate ma ancora senza testo. Le note salvate (solo quelle per tutte le voci) valgono per tutte le checklist.") };
                 var grid = new DataGridView
                 {
                     Dock = DockStyle.Fill, BackgroundColor = Color.White, BorderStyle = BorderStyle.None, RowHeadersVisible = false,
@@ -1578,27 +1578,37 @@ namespace ModelProof
                     EditMode = DataGridViewEditMode.EditOnEnter, GridColor = UiTheme.Border, ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize
                 };
                 var colN = new DataGridViewTextBoxColumn { HeaderText = L.T("N."), Width = 50 };
+                var colVoce = new DataGridViewTextBoxColumn { HeaderText = L.T("Solo per la voce"), Width = 110 };
                 var colText = new DataGridViewTextBoxColumn { HeaderText = L.T("Testo"), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill };
                 colText.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
                 var colUsed = new DataGridViewTextBoxColumn { HeaderText = L.T("Usata in"), Width = 130, ReadOnly = true };
                 colUsed.DefaultCellStyle.ForeColor = UiTheme.Muted;
-                grid.Columns.AddRange(colN, colText, colUsed);
+                grid.Columns.AddRange(colN, colVoce, colText, colUsed);
                 var missingBack = Color.FromArgb(250, 238, 218);
 
                 // voci in cui è usata ogni nota
                 var usedIn = _notes.Entries.SelectMany(e => e.AllNotes().Distinct().Select(n => new { N = n, e.Voce })).GroupBy(x => x.N)
-                    .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.Voce).Distinct()));
+                    .ToDictionary(g => g.Key, g => g.Select(x => x.Voce).Distinct().ToList());
                 Action<List<FootNote>> fill = list =>
                 {
                     grid.Rows.Clear();
                     var numbers = list.Select(n => n.Number).Union(usedIn.Keys).Distinct().OrderBy(n => n).ToList();
                     foreach (int n in numbers)
                     {
-                        FootNote fn = list.FirstOrDefault(x => x.Number == n);
-                        string used;
+                        List<string> used;
                         usedIn.TryGetValue(n, out used);
-                        int r = grid.Rows.Add(n.ToString(CultureInfo.InvariantCulture), fn != null ? fn.Text : "", used ?? "");
-                        if ((fn == null || fn.Text.Trim().Length == 0) && used != null) grid.Rows[r].Cells[1].Style.BackColor = missingBack;
+                        used = used ?? new List<string>();
+                        var specific = list.Where(x => x.Number == n && !string.IsNullOrEmpty(x.Voce)).OrderBy(x => x.Voce, StringComparer.Ordinal).ToList();
+                        FootNote general = list.FirstOrDefault(x => x.Number == n && string.IsNullOrEmpty(x.Voce));
+                        // voci dove la nota è usata senza un testo suo: prendono quello generale
+                        var usesGeneral = used.Where(v => !specific.Any(x => x.Voce == v && (x.Text ?? "").Length > 0)).ToList();
+                        if (general != null || usesGeneral.Count > 0 || specific.Count == 0)
+                        {
+                            int r = grid.Rows.Add(n.ToString(CultureInfo.InvariantCulture), "", general != null ? general.Text : "", string.Join(", ", usesGeneral));
+                            if ((general == null || general.Text.Trim().Length == 0) && usesGeneral.Count > 0) grid.Rows[r].Cells[2].Style.BackColor = missingBack;
+                        }
+                        foreach (FootNote sp in specific)
+                            grid.Rows.Add(n.ToString(CultureInfo.InvariantCulture), sp.Voce, sp.Text, used.Contains(sp.Voce) ? sp.Voce : "");
                     }
                 };
                 Func<List<FootNote>> read = () =>
@@ -1608,18 +1618,33 @@ namespace ModelProof
                     {
                         if (row.IsNewRow) continue;
                         int n;
-                        string text = Convert.ToString(row.Cells[1].Value ?? "").Trim();
+                        string voce = ChecklistXlsx.NormId(Convert.ToString(row.Cells[1].Value ?? "").Trim());
+                        string text = Convert.ToString(row.Cells[2].Value ?? "").Trim();
                         if (!int.TryParse(Convert.ToString(row.Cells[0].Value ?? "").Trim(), out n) || n <= 0 || text.Length == 0) continue;
-                        list.RemoveAll(x => x.Number == n);   // numero ripetuto: vale l'ultima riga
-                        list.Add(new FootNote { Number = n, Text = text.Replace("\r\n", " ").Replace("\n", " ") });
+                        list.RemoveAll(x => x.Number == n && (x.Voce ?? "") == voce);   // stessa nota e voce ripetuta: vale l'ultima riga
+                        list.Add(new FootNote { Number = n, Voce = voce, Text = text.Replace("\r\n", " ").Replace("\n", " ") });
                     }
                     return list;
                 };
                 fill(_notes.Notes);
                 grid.CellEndEdit += (s, e) =>
                 {
-                    if (e.ColumnIndex == 1 && e.RowIndex >= 0)
-                        grid.Rows[e.RowIndex].Cells[1].Style.BackColor = Convert.ToString(grid.Rows[e.RowIndex].Cells[1].Value ?? "").Trim().Length > 0 ? Color.White : missingBack;
+                    if (e.ColumnIndex == 2 && e.RowIndex >= 0)
+                        grid.Rows[e.RowIndex].Cells[2].Style.BackColor = Convert.ToString(grid.Rows[e.RowIndex].Cells[2].Value ?? "").Trim().Length > 0 ? Color.White : missingBack;
+                };
+
+                // testo della nota solo per la voce scelta (es. «vedi voce 8.6» nella 6.5): riga nuova con numero e voce
+                string here = CurrentVoce ?? "";
+                var forVoce = new RoundButton { Text = L.F("＋ Testo solo per la voce {0}", here), AutoSize = true, Enabled = here.Length > 0 };
+                new ToolTip().SetToolTip(forVoce, L.T("Aggiunge una riga per la nota selezionata con la voce scelta: il testo che scrivi vale solo in quella voce, le altre voci tengono il testo generale."));
+                forVoce.Click += (s, e) =>
+                {
+                    grid.EndEdit();
+                    string num = "";
+                    if (grid.CurrentRow != null && !grid.CurrentRow.IsNewRow) num = Convert.ToString(grid.CurrentRow.Cells[0].Value ?? "");
+                    int r = grid.Rows.Add(num, here, "", "");
+                    grid.CurrentCell = grid.Rows[r].Cells[num.Length > 0 ? 2 : 0];
+                    grid.BeginEdit(true);
                 };
 
                 var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
@@ -1630,7 +1655,8 @@ namespace ModelProof
                     grid.EndEdit();
                     List<FootNote> cur = read();
                     foreach (FootNote n in ChecklistNotes.LoadLibrary())
-                        if (!cur.Any(x => x.Number == n.Number)) cur.Add(n);   // i numeri già usati qui restano
+                        if (!cur.Any(x => x.Number == n.Number && string.IsNullOrEmpty(x.Voce)))
+                            cur.Add(new FootNote { Number = n.Number, Text = n.Text, Voce = "" });   // i numeri già usati qui restano
                     fill(cur);
                 };
                 var save = new RoundButton { Text = L.T("Salva queste note"), AutoSize = true };
@@ -1639,7 +1665,7 @@ namespace ModelProof
                 {
                     grid.EndEdit();
                     List<FootNote> lib = ChecklistNotes.LoadLibrary();
-                    foreach (FootNote n in read())
+                    foreach (FootNote n in read().Where(x => string.IsNullOrEmpty(x.Voce)))   // i testi per una voce restano qui
                     {
                         lib.RemoveAll(x => x.Number == n.Number);
                         lib.Add(n);
@@ -1648,7 +1674,7 @@ namespace ModelProof
                     _status.Text = L.F("Note salvate: {0}.", lib.Count);
                 };
                 var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
-                bar.Controls.Add(cancel); bar.Controls.Add(ok); bar.Controls.Add(save); bar.Controls.Add(load);
+                bar.Controls.Add(cancel); bar.Controls.Add(ok); bar.Controls.Add(save); bar.Controls.Add(load); bar.Controls.Add(forVoce);
                 var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
                 pad.Controls.Add(grid);
                 f.Controls.Add(pad); f.Controls.Add(help); f.Controls.Add(bar);

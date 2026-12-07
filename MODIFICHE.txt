@@ -919,3 +919,8 @@ ModelProof – registro delle modifiche
 166. CORREZIONE colori: alla riscrittura il plugin poteva togliere il colore di un'annotazione (es. rosso
    «provvisoria») se nella cella dell'Excel non riusciva a leggerlo. Ora dai colori dell'Excel si prende solo un
    colore messo a mano (scritto nel registro); il colore si toglie solo dal plugin. Errori di lettura nel registro.
+
+167. Note con un testo per una voce sola: in «Note…» la colonna «Solo per la voce» permette, per lo stesso numero, un
+   testo che vale solo in quella voce (es. nota 2 nella 6.5 = rimando alla 8.6) mentre le altre voci tengono il testo
+   generale (voce vuota). «＋ Testo solo per la voce …» aggiunge la riga per la nota selezionata e la voce scelta.
+   Le note salvate per le altre checklist restano solo quelle generali.

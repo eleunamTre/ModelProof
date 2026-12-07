@@ -273,7 +273,6 @@ namespace ModelProof
             d["famiglia in place (modello generico)"] = "in-place family (generic model)";
             d["famiglia in place"] = "in-place family";
             d["modello generico: da controllare"] = "generic model: to be checked";
-            d["Il numero è quello in apice nei commenti, il testo va nella colonna delle note. In giallo le note usate nelle annotazioni ma ancora senza testo. Le note salvate valgono per tutte le checklist."] = "The number is the superscript in the comments, the text goes into the notes column. In yellow the notes used in annotations but still without text. Saved notes apply to all checklists.";
             d["N."] = "No.";
             d["Usata in"] = "Used in";
             d["Salva le note della tabella per le altre checklist (una checklist nuova parte con quelle)."] = "Save the table's notes for other checklists (a new checklist starts with them).";
@@ -810,6 +809,10 @@ namespace ModelProof
             d["Annotazione spostata dalla voce {0} alla {1}: alla prossima scrittura si toglie dalla {0} e si aggiunge alla {1}."] = "Annotation moved from item {0} to {1}: at the next write it is removed from {0} and added to {1}.";
             d["Nel Word era già inserita: lì resta dov'è (spostala a mano se serve)."] = "It was already in Word: it stays where it is there (move it by hand if needed).";
             d["voce {0}: colore {1} preso dall'Excel per «{2}»"] = "item {0}: colour {1} taken from Excel for «{2}»";
+            d["Il numero è quello in apice nei commenti, il testo va nella colonna delle note. Voce vuota = testo per tutte le voci; con una voce (es. 6.5) il testo vale solo lì, al posto di quello generale (per esempio un rimando a un'altra voce). In giallo le note usate ma ancora senza testo. Le note salvate (solo quelle per tutte le voci) valgono per tutte le checklist."] = "The number is the superscript one in the comments, the text goes into the notes column. Empty item = text for all items; with an item (e.g. 6.5) the text applies only there, instead of the general one (for example a reference to another item). In yellow the notes used but still without text. Saved notes (only those for all items) apply to all checklists.";
+            d["Solo per la voce"] = "Only for item";
+            d["＋ Testo solo per la voce {0}"] = "＋ Text only for item {0}";
+            d["Aggiunge una riga per la nota selezionata con la voce scelta: il testo che scrivi vale solo in quella voce, le altre voci tengono il testo generale."] = "Adds a row for the selected note with the chosen item: the text you write applies only to that item, the other items keep the general text.";
         }
     }
 }
