@@ -1004,7 +1004,7 @@ namespace ModelProof
         {
             bool asked = ViewCapture.Request(this, (shot, view) =>
             {
-                if (shot == null) { _status.Text = L.T("Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."); return; }
+                if (shot == null) { StillWaiting(created); _status.Text = L.T("Immagine della vista non riuscita: riprova con «📷 Cattura ora»."); return; }
                 // strumento di cattura dopo che Revit ha finito l'evento: si sceglie la parte da tenere
                 BeginInvoke(new Action(() =>
                 {
@@ -1014,20 +1014,29 @@ namespace ModelProof
                         using (shot)
                         using (System.Drawing.Bitmap part = SnipForm.Pick(shot, view))
                         {
-                            if (part == null) { _status.Text = L.T("Cattura annullata: l'annotazione va nel Word senza immagine."); return; }
+                            if (part == null) { StillWaiting(created); _status.Text = L.T("Cattura annullata: «📷 Cattura ora» resta attivo finché non fai l'immagine."); return; }
                             Directory.CreateDirectory(ChecklistNotes.ImageFolder);
                             file = Path.Combine(ChecklistNotes.ImageFolder, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", CultureInfo.InvariantCulture) + ".png");
                             part.Save(file, System.Drawing.Imaging.ImageFormat.Png);
                         }
                     }
-                    catch (Exception ex) { Log.Error("Cattura", ex); _status.Text = L.F("Cattura non riuscita: {0}", ex.Message); return; }
+                    catch (Exception ex) { Log.Error("Cattura", ex); StillWaiting(created); _status.Text = L.F("Cattura non riuscita: {0}", ex.Message); return; }
                     foreach (NoteEntry e in created) e.Image = file;
                     Commit(false);
                     FillList();
                     _status.Text = L.F("Immagine salvata per {0} annotazioni.", created.Count);
                 }));
             });
-            if (!asked) _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra.");
+            if (!asked) { StillWaiting(created); _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra."); }
+        }
+
+        /// <summary>Cattura annullata o non riuscita: le annotazioni aspettano ancora l'immagine («📷 Cattura ora» resta attivo).</summary>
+        private void StillWaiting(List<NoteEntry> created)
+        {
+            if (created == null || created.Count == 0) return;
+            if (_awaitCapture == null || _awaitCapture.Count == 0) _awaitCapture = created;
+            else _awaitCapture = _awaitCapture.Union(created).ToList();
+            ShowCaptureButton();
         }
 
         private static readonly System.Text.RegularExpressions.Regex RxIdList =

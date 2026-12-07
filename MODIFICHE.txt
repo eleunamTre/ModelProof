@@ -893,3 +893,6 @@ ModelProof – registro delle modifiche
 
 160. Testo delle annotazioni: «Wall Sweeps» diventa «estrusioni muro» (una sola: «estrusione muro»), come nel Revit
    italiano, se la categoria non ha già un nome nell'elenco CATEGORIE delle regole.
+
+161. Cattura annullata (Esc) o non riuscita: le annotazioni aspettano ancora l'immagine e «📷 Cattura ora» resta attivo
+   finché non se ne fa una.
