@@ -200,70 +200,72 @@ namespace ModelProof
                 }
             x.Live = live;
             x.LiveRuns = null;
-            try { x.LiveRuns = SuperscriptRuns(Com.Get(Sheet(wb, x.SheetName), "Range", "M" + first + ":N" + last), first, live); }
+            try { x.LiveRuns = SuperscriptRuns(Sheet(wb, x.SheetName), x.Items.Select(it => it.Row).ToList(), first, last, live); }
             catch (Exception ex) { Log.Error("Apici dall'Excel aperto", ex); }   // senza: l'anteprima li riconosce dalla posizione
             return true;
         }
 
         /// <summary>
-        /// Celle con numeri in apice, lette in una volta sola dal formato «XML Spreadsheet» del range (Value(11)): i pezzi
-        /// dentro &lt;Sup&gt; sono in apice. Solo le celle il cui testo coincide con quello letto normalmente.
+        /// Numeri in apice già nelle celle dei commenti e delle note: si guarda solo nelle celle con formattazione mista
+        /// (Font.Superscript = null), e lì solo i numeri di una o due cifre (le note; gli ID sono più lunghi). Il risultato
+        /// si ricorda finché il testo della cella non cambia, così l'anteprima non rifà le letture ogni volta.
         /// </summary>
-        private static Dictionary<string, List<TextRun>> SuperscriptRuns(object range, int firstRow, Dictionary<string, string> plain)
+        private static readonly Dictionary<string, Tuple<string, List<TextRun>>> _supCache = new Dictionary<string, Tuple<string, List<TextRun>>>();
+        private static readonly System.Text.RegularExpressions.Regex RxSmallNumber = new System.Text.RegularExpressions.Regex(@"(?<!\d)\d{1,2}(?!\d)");
+
+        private static Dictionary<string, List<TextRun>> SuperscriptRuns(object ws, List<int> rows, int first, int last, Dictionary<string, string> plain)
         {
             var res = new Dictionary<string, List<TextRun>>();
-            string xml = Com.Get(range, "Value", 11) as string;
-            if (string.IsNullOrEmpty(xml) || xml.IndexOf("Sup", StringComparison.Ordinal) < 0 && xml.IndexOf("uperscript", StringComparison.Ordinal) < 0) return res;
-            System.Xml.Linq.XNamespace ss = "urn:schemas-microsoft-com:office:spreadsheet";
-            System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Parse(xml);
-            System.Xml.Linq.XElement table = doc.Descendants(ss + "Table").FirstOrDefault();
-            if (table == null) return res;
-            string[] cols = { "M", "N" };
-            int r = 0;
-            foreach (System.Xml.Linq.XElement row in table.Elements(ss + "Row"))
+            foreach (string col in new[] { "M", "N" })
             {
-                string ri = (string)row.Attribute(ss + "Index");
-                r = ri != null ? int.Parse(ri, CultureInfo.InvariantCulture) : r + 1;
-                int c = 0;
-                foreach (System.Xml.Linq.XElement cell in row.Elements(ss + "Cell"))
+                object colRange = Com.Get(ws, "Range", col + first + ":" + col + last);
+                object all = Com.Get(Com.Get(colRange, "Font"), "Superscript");
+                if (all != null && !(all is DBNull)) continue;   // nessuna cella con apici in questa colonna
+                foreach (int row in rows)
                 {
-                    string ci = (string)cell.Attribute(ss + "Index");
-                    c = ci != null ? int.Parse(ci, CultureInfo.InvariantCulture) : c + 1;
-                    System.Xml.Linq.XElement data = cell.Element(ss + "Data") ?? cell.Elements().FirstOrDefault(e => e.Name.LocalName == "Data");
-                    string merge = (string)cell.Attribute(ss + "MergeAcross");
-                    int col = c;
-                    if (merge != null) c += int.Parse(merge, CultureInfo.InvariantCulture);
-                    if (data == null || col < 1 || col > cols.Length) continue;
-                    var runs = new List<TextRun>();
-                    Collect(data, false, runs);
-                    if (!runs.Any(t => t.Superscript)) continue;
-                    string key = (firstRow + r - 1).ToString(CultureInfo.InvariantCulture) + "|" + cols[col - 1];
-                    string text = string.Concat(runs.Select(t => t.Text));
-                    string expected;
-                    if (plain.TryGetValue(key, out expected) && expected == text) res[key] = runs;
+                    string key = row.ToString(CultureInfo.InvariantCulture) + "|" + col;
+                    string text;
+                    if (!plain.TryGetValue(key, out text) || text.Length == 0 || !RxSmallNumber.IsMatch(text)) continue;
+                    Tuple<string, List<TextRun>> cached;
+                    if (_supCache.TryGetValue(key, out cached) && cached.Item1 == text)
+                    {
+                        if (cached.Item2 != null) res[key] = cached.Item2;
+                        continue;
+                    }
+                    object cell = Com.Get(ws, "Range", col + row.ToString(CultureInfo.InvariantCulture));
+                    object mixed = Com.Get(Com.Get(cell, "Font"), "Superscript");
+                    List<TextRun> runs = null;
+                    if (mixed == null || mixed is DBNull)
+                    {
+                        // Excel conta i caratteri con «\r\n» come due: si legge il testo com'è nella cella
+                        string raw = Convert.ToString(Com.Get(cell, "Value2"), CultureInfo.InvariantCulture) ?? "";
+                        var supAt = new List<Tuple<int, int>>();   // posizione e lunghezza nel testo con «\n»
+                        int shift = 0, rawPos = 0;
+                        foreach (System.Text.RegularExpressions.Match m in RxSmallNumber.Matches(raw))
+                        {
+                            for (; rawPos < m.Index; rawPos++) if (raw[rawPos] == '\r' && rawPos + 1 < raw.Length && raw[rawPos + 1] == '\n') shift++;
+                            if (true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", m.Index + 1, m.Length), "Font"), "Superscript")))
+                                supAt.Add(Tuple.Create(m.Index - shift, m.Length));
+                        }
+                        if (supAt.Count > 0)
+                        {
+                            runs = new List<TextRun>();
+                            int at = 0;
+                            foreach (var sp in supAt)
+                            {
+                                if (sp.Item1 > at) runs.Add(new TextRun(text.Substring(at, sp.Item1 - at)));
+                                runs.Add(new TextRun(text.Substring(sp.Item1, sp.Item2), true));
+                                at = sp.Item1 + sp.Item2;
+                            }
+                            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)));
+                            if (string.Concat(runs.Select(r => r.Text)) != text) runs = null;   // non torna: meglio niente
+                        }
+                    }
+                    _supCache[key] = Tuple.Create(text, runs);
+                    if (runs != null) res[key] = runs;
                 }
             }
             return res;
-        }
-
-        private static void Collect(System.Xml.Linq.XElement el, bool sup, List<TextRun> runs)
-        {
-            foreach (System.Xml.Linq.XNode n in el.Nodes())
-            {
-                var t = n as System.Xml.Linq.XText;
-                if (t != null)
-                {
-                    string v = t.Value.Replace("\r\n", "\n");
-                    if (v.Length == 0) continue;
-                    if (runs.Count > 0 && runs[runs.Count - 1].Superscript == sup) runs[runs.Count - 1].Text += v;
-                    else runs.Add(new TextRun(v, sup));
-                    continue;
-                }
-                var e = n as System.Xml.Linq.XElement;
-                if (e != null)
-                    Collect(e, sup || e.Name.LocalName == "Sup" || e.Attributes().Any(a => a.Name.LocalName == "VerticalAlign" &&
-                        a.Value.IndexOf("super", StringComparison.OrdinalIgnoreCase) >= 0), runs);
-            }
         }
 
         /// <summary>

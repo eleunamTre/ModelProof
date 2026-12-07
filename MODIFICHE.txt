@@ -863,5 +863,6 @@ ModelProof – registro delle modifiche
 
 152. Word aperto, «Al cursore»: dopo l'inserimento il documento si salva da solo (prima una copia di sicurezza nella
    cartella delle copie); Ctrl+Z in Word resta possibile. Solo per documenti già salvati su disco.
-153. Anteprima con l'Excel aperto: i numeri in apice già nella cella si leggono dall'Excel (in una volta sola, formato
-   XML del range) e si vedono nella posizione esatta, anche quelli messi a mano. Se la lettura non riesce, come prima.
+153. Anteprima con l'Excel aperto: i numeri in apice già nella cella si leggono dall'Excel e si vedono nella posizione
+   esatta, anche quelli messi a mano. Si controllano solo le celle con formattazione mista e lì solo i numeri di una o
+   due cifre; il risultato resta in memoria finché il testo della cella non cambia. Se la lettura non riesce, come prima.
