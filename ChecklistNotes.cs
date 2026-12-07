@@ -100,6 +100,28 @@ namespace ModelProof
         [DataMember] public string BackupDir = "";      // cartella delle copie di sicurezza (vuota = quella del plugin)
         [DataMember] public List<string> Replace = new List<string>();   // voci il cui contenuto si sostituisce alla prossima scrittura
 
+        /// <summary>Testi già scritti che vanno tolti dalla cella della loro voce («voce\ttesto»): annotazioni spostate o eliminate.</summary>
+        [DataMember] public List<string> Removed = new List<string>();
+
+        /// <summary>Annotazione già scritta che lascia la sua voce: alla prossima scrittura il suo testo si toglie da lì.</summary>
+        public void ForgetWritten(NoteEntry e)
+        {
+            if (Removed == null) Removed = new List<string>();
+            string t = e.Written ? (string.IsNullOrEmpty(e.OldText) ? e.Text : e.OldText) : e.OldText;
+            if (!string.IsNullOrEmpty(t)) Removed.Add(e.Voce + "\t" + t);
+        }
+
+        /// <summary>Sposta un'annotazione in un'altra voce (in fondo); l'immagine va con lei; nella voce di prima si toglie.</summary>
+        public void MoveToVoce(NoteEntry e, string voce)
+        {
+            if (e == null || string.IsNullOrEmpty(voce) || e.Voce == voce) return;
+            ForgetWritten(e);
+            e.Voce = voce;
+            e.Order = NextOrder++;
+            e.OldText = "";
+            e.Written = false;
+        }
+
         public bool IsReplace(string voce) { return Replace != null && Replace.Contains(voce); }
 
         public void SetReplace(string voce, bool on)
@@ -415,6 +437,7 @@ namespace ModelProof
             if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
             if (n.Replace == null) n.Replace = new List<string>();
             if (n.BackupDir == null) n.BackupDir = "";
+            if (n.Removed == null) n.Removed = new List<string>();
             // checklist nuova: si parte dalle note salvate
             if (n.Notes.Count == 0 && n.Entries.Count == 0)
                 n.Notes = LoadLibrary().Select(x => new FootNote { Number = x.Number, Text = x.Text }).ToList();
@@ -443,6 +466,7 @@ namespace ModelProof
             if (n.Outcomes == null) n.Outcomes = new List<VoceOutcome>();
             if (n.Replace == null) n.Replace = new List<string>();
             if (n.BackupDir == null) n.BackupDir = "";
+            if (n.Removed == null) n.Removed = new List<string>();
             return n;
         }
 
@@ -724,7 +748,9 @@ namespace ModelProof
         {
             voci = 0;
             var log = new StringBuilder();
-            foreach (string voce in Voci().ToList())
+            if (Removed == null) Removed = new List<string>();
+            var removedVoci = Removed.Select(r => r.Split('\t')[0]);
+            foreach (string voce in Voci().Union(removedVoci).ToList())
             {
                 ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == voce);
                 if (item == null) { log.AppendLine(L.F("voce {0} non trovata nel foglio", voce)); continue; }
@@ -741,6 +767,7 @@ namespace ModelProof
                 }
             }
             foreach (NoteEntry e in Entries) { e.Written = true; e.OldText = ""; }
+            Removed.Clear();
             Replace.Clear();   // la sostituzione vale una volta: dopo, il testo corretto a mano resta
             return log.ToString();
         }
@@ -770,14 +797,22 @@ namespace ModelProof
                 // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
                 existing = Cut(existing, existingText.Length - previous.Length);
                 added = compose(null, Plain(existing));
+                if (Plain(added).Length == 0)
+                {
+                    // nessuna annotazione rimasta nella voce (spostate o eliminate): resta solo il testo dell'utente
+                    x.SetRuns(row, col, Cut(existing, Plain(existing).TrimEnd().Length));
+                    SetGenerated(key, "");
+                    return true;
+                }
             }
             else if (previous.Length > 0)
             {
                 // modificato a mano: resta, si aggiunge solo il nuovo; le annotazioni modificate si correggono al loro posto
                 HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref existing, voce) : new HashSet<NoteEntry>();
+                bool removedHere = col == "M" && RemoveGone(ref existing, voce);
                 existingText = Plain(existing);
                 added = compose(e => !e.Written && !fixedHere.Contains(e), existingText);
-                if (fixedHere.Count > 0 && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
+                if ((fixedHere.Count > 0 || removedHere) && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
             }
             else
                 added = compose(null, existingText);
@@ -842,11 +877,12 @@ namespace ModelProof
             {
                 List<TextRun> runs = existingRuns;
                 HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref runs, voce) : new HashSet<NoteEntry>();
+                bool removedHere = col == "M" && RemoveGone(ref runs, voce);
                 List<TextRun> a = compose(e => !e.Written && !fixedHere.Contains(e), Plain(runs));
                 addedPlain = Plain(a);
                 kept = Marked(runs);
                 added = Marked(a);
-                changed = addedPlain.Length > 0 || fixedHere.Count > 0;
+                changed = addedPlain.Length > 0 || fixedHere.Count > 0 || removedHere;
                 if (addedPlain.Length == 0) return;
             }
             else
@@ -915,6 +951,33 @@ namespace ModelProof
                 done.Add(e);
             }
             return done;
+        }
+
+        /// <summary>
+        /// Cella ritoccata a mano: i testi delle annotazioni spostate o eliminate si tolgono (se compaiono una volta sola),
+        /// con il «;» e lo spazio che li seguono.
+        /// </summary>
+        private bool RemoveGone(ref List<TextRun> runs, string voce)
+        {
+            if (Removed == null || Removed.Count == 0) return false;
+            bool any = false;
+            foreach (string r in Removed)
+            {
+                int tab = r.IndexOf('\t');
+                if (tab < 0 || r.Substring(0, tab) != voce) continue;
+                string t = NoteEntry.RxMark.Replace(r.Substring(tab + 1).TrimEnd(';', ' '), "$1");
+                if (t.Length == 0) continue;
+                string plain = Plain(runs);
+                int at = plain.IndexOf(t, StringComparison.Ordinal);
+                if (at < 0 || plain.IndexOf(t, at + 1, StringComparison.Ordinal) >= 0) continue;
+                int end = at + t.Length, digits = 0;
+                while (end < plain.Length && digits < 2 && char.IsDigit(plain[end])) { end++; digits++; }   // numero della nota
+                if (end < plain.Length && plain[end] == ';') end++;
+                if (end < plain.Length && plain[end] == ' ') end++;
+                runs = Splice(runs, at, end - at, new List<TextRun>());
+                any = true;
+            }
+            return any;
         }
 
         /// <summary>Sostituisce «length» caratteri dalla posizione «at» con dei pezzi di testo (formattazione del primo pezzo toccato).</summary>

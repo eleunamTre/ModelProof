@@ -908,3 +908,10 @@ ModelProof – registro delle modifiche
 164. «Scrivi»: se ci sono annotazioni per il Word senza immagine, il plugin chiede: «📷 Prima le immagini» (si ferma
    e va alla prima senza immagine, con «📷 Cattura ora» acceso), «Scrivi, nel Word solo quelle con immagine» (la
    checklist si scrive; quelle senza immagine restano per il Word e ci vanno quando l'avranno) o «Annulla».
+
+165. Spostare un'annotazione in un'altra voce: in modifica (doppio clic) si può scegliere un'altra voce nel menu delle
+   voci senza annullare la modifica; al salvataggio l'annotazione passa lì (in fondo), con la sua immagine e le sue
+   impostazioni per il Word. Alla prossima scrittura il suo testo si toglie dalla cella della voce di prima (anche se
+   ritoccata a mano, se c'è una volta sola) e si aggiunge alla nuova. Nel Word, se era già inserita, resta dov'è.
+   Lo stesso vale per le annotazioni eliminate (prima il loro testo restava nell'Excel se la voce restava senza
+   annotazioni) e per quelle già scritte a cui si cambia tema o file (il vecchio testo si toglie).

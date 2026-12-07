@@ -806,6 +806,9 @@ namespace ModelProof
             d["Scrivi, nel Word solo quelle con immagine"] = "Write, in Word only those with an image";
             d["Sistema la vista in Revit e premi «📷 Cattura ora»; poi di nuovo «Scrivi»."] = "Set up the view in Revit and press «📷 Capture now»; then «Write» again.";
             d["{0} annotazioni restano per il Word: ci andranno quando avranno l'immagine."] = "{0} annotations remain for Word: they will go there once they have an image.";
+            d["Al salvataggio l'annotazione passa dalla voce {0} alla voce {1} (con la sua immagine)."] = "On saving, the annotation moves from item {0} to item {1} (with its image).";
+            d["Annotazione spostata dalla voce {0} alla {1}: alla prossima scrittura si toglie dalla {0} e si aggiunge alla {1}."] = "Annotation moved from item {0} to {1}: at the next write it is removed from {0} and added to {1}.";
+            d["Nel Word era già inserita: lì resta dov'è (spostala a mano se serve)."] = "It was already in Word: it stays where it is there (move it by hand if needed).";
         }
     }
 }

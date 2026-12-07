@@ -687,7 +687,6 @@ namespace ModelProof
 
         private void VoceChanged()
         {
-            if (_editing != null && _editing.Voce != CurrentVoce) EndEdit();   // la modifica vale per la voce dell'annotazione
             string voce = CurrentVoce;
             _filling = true;
             _esito.SelectedItem = _notes != null && voce != null ? _notes.Outcome(voce) : "";
@@ -716,6 +715,11 @@ namespace ModelProof
             foreach (string f in new[] { "File ARC", "File MEP", "File URS", "" }) _file.Items.Add(f);
             if (_file.Text.Length == 0 && _hostLabel.Length > 0) _file.Text = _hostLabel;
             FillList();
+            // in modifica si può scegliere un'altra voce: l'annotazione ci passa al salvataggio
+            if (_editing != null)
+                _status.Text = _editing.Voce != voce
+                    ? L.F("Al salvataggio l'annotazione passa dalla voce {0} alla voce {1} (con la sua immagine).", _editing.Voce, voce)
+                    : L.T("Modifica dell'annotazione nei campi in alto: cambia testo, ID, tema o nota, poi «✓ Salva modifica» (Esc per annullare).");
         }
 
         // ------------------------------------------------------------------ selezione
@@ -1371,7 +1375,7 @@ namespace ModelProof
             if (sel.Count == 0 || _notes == null) return;
             foreach (NoteEntry e in sel)
             {
-                if (action == null) _notes.Entries.Remove(e);
+                if (action == null) { _notes.ForgetWritten(e); _notes.Entries.Remove(e); }   // si toglie anche dall'Excel
                 else action(e);
             }
             Commit();
@@ -1467,7 +1471,15 @@ namespace ModelProof
             string file = _file.Text.Trim(), theme = _theme.Text.Trim();
             // già nell'Excel: si ricorda il testo scritto, per correggerlo lì al suo posto (stessi file e tema)
             if (e.Written && string.IsNullOrEmpty(e.OldText)) e.OldText = e.Text;
-            if (file != e.File || theme != e.Theme) e.OldText = "";
+            string written = e.OldText ?? "";   // testo com'è nell'Excel (vuoto se non ancora scritta)
+            string from = e.Voce, to = CurrentVoce;
+            bool moved = to != null && to != from;
+            if (!moved && (file != e.File || theme != e.Theme) && written.Length > 0)
+            {
+                // cambia gruppo nella cella: il vecchio testo si toglie e il nuovo si aggiunge nel gruppo giusto
+                _notes.ForgetWritten(new NoteEntry { Voce = e.Voce, Text = written, OldText = written });
+                e.OldText = "";
+            }
             e.File = file;
             e.Theme = theme;
             e.Text = text;
@@ -1477,12 +1489,17 @@ namespace ModelProof
             e.ToWord = _toWord.Checked;
             e.Color = _color;
             e.Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
+            bool wasInWord = e.InWord;
+            if (moved) _notes.MoveToVoce(e, to);   // nella voce di prima il testo si toglie alla prossima scrittura
             EndEdit();
             Commit();
             _select = new List<NoteEntry> { e };
             VoceChanged();
             CheckNoteTexts();
-            _status.Text = L.T("Annotazione modificata (resta al suo posto).");
+            _status.Text = moved
+                ? L.F("Annotazione spostata dalla voce {0} alla {1}: alla prossima scrittura si toglie dalla {0} e si aggiunge alla {1}.", from, to) +
+                  (wasInWord ? " " + L.T("Nel Word era già inserita: lì resta dov'è (spostala a mano se serve).") : "")
+                : L.T("Annotazione modificata (resta al suo posto).");
             if (wantsImage && string.IsNullOrEmpty(e.Image))
             {
                 StillWaiting(new List<NoteEntry> { e });   // «📷 Cattura ora» attivo per la sua immagine
