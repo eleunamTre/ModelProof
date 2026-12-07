@@ -132,9 +132,35 @@ namespace ModelProof
     {
         private static readonly string[] Cols = { "K", "L", "M", "N" };
 
+        /// <summary>
+        /// Excel risponde? Con una cella in modifica Excel non risponde alle chiamate finché non si preme Invio o Esc, e
+        /// Revit (che aspetta) si blocca. Si chiede «Ready» da un altro thread e si aspetta al massimo un secondo e mezzo.
+        /// </summary>
+        public static bool Responsive()
+        {
+            bool? ok = null;
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    object app = Com.Active("Excel.Application");
+                    if (app == null) { ok = true; return; }
+                    object ready = Com.Get(app, "Ready");
+                    ok = !(ready is bool) || (bool)ready;
+                }
+                catch (Exception ex) { ok = !Com.IsBusy(ex); }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.IsBackground = true;   // se Excel non risponde il thread resta lì in attesa, senza bloccare Revit
+            t.Start();
+            if (!t.Join(1500)) return false;
+            return ok != false;
+        }
+
         /// <summary>Cartella di lavoro aperta con quel percorso, oppure null.</summary>
         public static object Workbook(string path)
         {
+            if (!Responsive()) throw new OfficeBusyException(L.T("Excel è occupato (una cella in modifica?): premi Invio o Esc in Excel e riprova."));
             object byPath = Com.OpenFile(path);
             if (byPath != null && IsMember(byPath, "Worksheets")) return byPath;
             object app = Com.Active("Excel.Application");
@@ -163,7 +189,6 @@ namespace ModelProof
             try { Com.Get(o, name); return true; } catch { return false; }
         }
 
-        /// <summary>Numero della nota: in apice e rosso (Color di Excel è BGR: 255 = rosso).</summary>
         /// <summary>Colore «normale» della cella: il nero se c'è, altrimenti quello del testo più lungo.</summary>
         private static int BaseColor(List<int[]> segs)
         {
@@ -206,6 +231,7 @@ namespace ModelProof
             ColorSegments(cell, start + h, len - h, segs);
         }
 
+        /// <summary>Numero della nota: in apice e rosso (Color di Excel è BGR: 255 = rosso).</summary>
         private static void NoteNumber(object font)
         {
             Com.Set(font, "Superscript", true);

@@ -1822,9 +1822,11 @@ namespace ModelProof
             if (_xlsx == null || _notes == null) { _sheet.ShowMessage(L.T("Scegli il file Excel della checklist.")); _source.Text = ""; return; }
             try
             {
-                bool live;
-                try { live = ExcelLive.FillLive(_xlsx); } catch (Exception) { _xlsx.Live = null; live = false; }
-                _source.Text = (live ? "● " : "○ ") + (live ? L.T("dall'Excel aperto") : L.T("dal file salvato"));
+                bool live, busy = false;
+                try { live = ExcelLive.FillLive(_xlsx); }
+                catch (OfficeBusyException) { _xlsx.Live = null; live = false; busy = true; }
+                catch (Exception) { _xlsx.Live = null; live = false; }
+                _source.Text = (live ? "● " : "○ ") + (live ? L.T("dall'Excel aperto") : busy ? L.T("Excel occupato (cella in modifica): dal file salvato") : L.T("dal file salvato"));
                 _source.ForeColor = live ? Color.FromArgb(59, 109, 17) : UiTheme.Muted;
                 string cur = CurrentVoce;
                 var blocks = new List<SheetBlock>();

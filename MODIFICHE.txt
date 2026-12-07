@@ -927,3 +927,8 @@ ModelProof – registro delle modifiche
 
 168. «Note…», «＋ Testo solo per la voce»: la riga si aggiunge a tabella non in modifica e la cella da scrivere si
    sceglie a evento finito (Revit si bloccava); errori nel registro invece che finestre nascoste.
+
+169. Excel con una cella in modifica (cursore dentro una cella): Excel non risponde finché non si preme Invio o Esc e
+   Revit, che aspettava, si bloccava. Ora prima di ogni lettura o scrittura il plugin chiede a Excel se è pronto da un
+   altro thread (al massimo 1,5 s): se non lo è, l'anteprima usa il file salvato («Excel occupato (cella in
+   modifica)») e la scrittura si ferma con il messaggio di premere Invio o Esc in Excel.

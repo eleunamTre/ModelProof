@@ -813,6 +813,7 @@ namespace ModelProof
             d["Solo per la voce"] = "Only for item";
             d["＋ Testo solo per la voce {0}"] = "＋ Text only for item {0}";
             d["Aggiunge una riga per la nota selezionata con la voce scelta: il testo che scrivi vale solo in quella voce, le altre voci tengono il testo generale."] = "Adds a row for the selected note with the chosen item: the text you write applies only to that item, the other items keep the general text.";
+            d["Excel occupato (cella in modifica): dal file salvato"] = "Excel busy (cell being edited): from the saved file";
         }
     }
 }
