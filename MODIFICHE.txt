@@ -924,3 +924,6 @@ ModelProof – registro delle modifiche
    testo che vale solo in quella voce (es. nota 2 nella 6.5 = rimando alla 8.6) mentre le altre voci tengono il testo
    generale (voce vuota). «＋ Testo solo per la voce …» aggiunge la riga per la nota selezionata e la voce scelta.
    Le note salvate per le altre checklist restano solo quelle generali.
+
+168. «Note…», «＋ Testo solo per la voce»: la riga si aggiunge a tabella non in modifica e la cella da scrivere si
+   sceglie a evento finito (Revit si bloccava); errori nel registro invece che finestre nascoste.

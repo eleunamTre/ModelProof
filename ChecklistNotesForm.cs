@@ -1639,12 +1639,23 @@ namespace ModelProof
                 new ToolTip().SetToolTip(forVoce, L.T("Aggiunge una riga per la nota selezionata con la voce scelta: il testo che scrivi vale solo in quella voce, le altre voci tengono il testo generale."));
                 forVoce.Click += (s, e) =>
                 {
-                    grid.EndEdit();
-                    string num = "";
-                    if (grid.CurrentRow != null && !grid.CurrentRow.IsNewRow) num = Convert.ToString(grid.CurrentRow.Cells[0].Value ?? "");
-                    int r = grid.Rows.Add(num, here, "", "");
-                    grid.CurrentCell = grid.Rows[r].Cells[num.Length > 0 ? 2 : 0];
-                    grid.BeginEdit(true);
+                    try
+                    {
+                        // la tabella non deve essere in modifica (né sulla riga nuova) mentre si aggiunge una riga
+                        string num = "";
+                        if (grid.CurrentRow != null && !grid.CurrentRow.IsNewRow) num = Convert.ToString(grid.CurrentRow.Cells[0].Value ?? "");
+                        grid.EndEdit();
+                        grid.CurrentCell = null;
+                        int r = grid.Rows.Add(num, here, "", "");
+                        int col = num.Length > 0 ? 2 : 0;
+                        // la cella da scrivere si sceglie dopo, a evento finito
+                        f.BeginInvoke(new Action(() =>
+                        {
+                            try { grid.CurrentCell = grid.Rows[r].Cells[col]; grid.Focus(); }
+                            catch (Exception ex) { Log.Error("Note per voce", ex); }
+                        }));
+                    }
+                    catch (Exception ex) { Log.Error("Note per voce", ex); }
                 };
 
                 var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
