@@ -382,7 +382,6 @@ namespace ModelProof
             menu.Items.Add(L.T("Elimina"), null, (s, e) => ForSelected(null));
             _list.ContextMenuStrip = menu;
             _list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) ForSelected(null); };
-            new ToolTip().SetToolTip(_list, L.T("Quello che hai aggiunto per questa voce: va nella checklist con «Scrivi nella checklist». Doppio clic per correggere il testo, tasto destro per le altre azioni."));
             _list.Resize += (s, e) => FitColumns();
             root.Controls.Add(Card(L.T("Annotazioni della voce"), _list, null, true));
 

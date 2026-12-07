@@ -888,3 +888,5 @@ ModelProof – registro delle modifiche
    nel modello del suo file («File ARC»…: il modello aperto o i collegamenti con quell'etichetta; se il file non si
    riconosce, dappertutto). Con più annotazioni selezionate, quelle dello stesso file della prima. Nella barra in
    basso quanti elementi sono stati selezionati e quanti non trovati. Si spegne dal tasto destro dell'elenco.
+
+159. Elenco delle annotazioni: tolto il suggerimento generale che copriva il testo intero delle caselle.
