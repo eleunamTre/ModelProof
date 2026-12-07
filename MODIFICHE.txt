@@ -899,3 +899,8 @@ ModelProof – registro delle modifiche
 
 162. Modifica di un'annotazione: se dopo la modifica va nel Word e non ha ancora un'immagine, «📷 Cattura ora» si attiva
    per lei (come per una nuova).
+
+163. «📷 Cattura ora» si accende per ogni annotazione della voce che va nel Word (non ancora inserita) e non ha
+   un'immagine. Premendolo l'immagine va a quelle selezionate tra queste, altrimenti alla prima della voce senza
+   immagine (che si seleziona nell'elenco, per vedere a quale va); senza annotazioni in attesa, come prima, a quelle
+   selezionate.

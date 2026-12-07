@@ -977,20 +977,44 @@ namespace ModelProof
 
         private List<NoteEntry> _awaitCapture;   // annotazioni che aspettano la loro immagine
 
+        /// <summary>Annotazioni della voce che vanno nel Word, non ancora inserite e senza immagine (in ordine).</summary>
+        private List<NoteEntry> MissingImage()
+        {
+            string voce = CurrentVoce;
+            if (_notes == null || voce == null) return new List<NoteEntry>();
+            return _notes.Entries.Where(e => e.Voce == voce && e.ToWord && !e.InWord && string.IsNullOrEmpty(e.Image)).OrderBy(e => e.Order).ToList();
+        }
+
         private void ShowCaptureButton()
         {
-            bool waiting = _awaitCapture != null && _awaitCapture.Count > 0;
+            if (_capture == null) return;
+            bool waiting = _awaitCapture != null && _awaitCapture.Count > 0 || MissingImage().Count > 0;
             _capture.Text = waiting ? L.T("📷 Cattura ora") : L.T("📷 Cattura");
-            UiTheme.StyleButton(_capture, waiting);   // evidenziato quando un'annotazione aspetta l'immagine
+            UiTheme.StyleButton(_capture, waiting);   // evidenziato quando un'annotazione per il Word aspetta l'immagine
             _capture.Invalidate();
         }
 
-        /// <summary>«📷 Cattura»: per le annotazioni in attesa, altrimenti per quelle selezionate nell'elenco.</summary>
+        /// <summary>
+        /// «📷 Cattura»: per le annotazioni in attesa; altrimenti per quelle selezionate che vanno nel Word senza
+        /// immagine, poi per la prima della voce senza immagine; altrimenti per quelle selezionate (nuova immagine).
+        /// </summary>
         private void CaptureNow()
         {
-            List<NoteEntry> targets = _awaitCapture != null && _awaitCapture.Count > 0 ? _awaitCapture : SelectedEntries();
+            List<NoteEntry> targets;
+            if (_awaitCapture != null && _awaitCapture.Count > 0) targets = _awaitCapture;
+            else
+            {
+                List<NoteEntry> missing = MissingImage(), sel = SelectedEntries();
+                List<NoteEntry> selMissing = sel.Where(missing.Contains).ToList();
+                targets = selMissing.Count > 0 ? selMissing : missing.Count > 0 ? missing.Take(1).ToList() : sel;
+                if (targets.Count > 0 && missing.Count > 0)
+                {
+                    _select = targets.ToList();   // si vede nell'elenco a quale annotazione va l'immagine
+                    FillList();
+                }
+            }
             if (targets.Count == 0) { _status.Text = L.T("Seleziona nell'elenco le annotazioni a cui dare l'immagine."); return; }
-            if (!ReferenceEquals(targets, _awaitCapture))
+            if (!ReferenceEquals(targets, _awaitCapture) && targets.Any(e => !e.ToWord))
             {
                 foreach (NoteEntry e in targets) e.ToWord = true;
                 Commit();   // passo a sé: Ctrl+Z rimette l'immagine di prima
@@ -1276,6 +1300,7 @@ namespace ModelProof
             string p = pending == 0 ? "" : pending == 1 ? L.T("1 annotazione da scrivere") : L.F("{0} annotazioni da scrivere", pending);
             if (forWord > 0) p += (p.Length > 0 ? " · " : "") + L.F("{0} per il Word", forWord);
             _pending.Text = p;
+            ShowCaptureButton();   // annotazioni per il Word senza immagine: «📷 Cattura ora»
             UpdatePreview();
             RenderSheet();
         }
