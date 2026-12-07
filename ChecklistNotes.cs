@@ -988,6 +988,12 @@ namespace ModelProof
         }
 
         // singolari dei nomi italiani più comuni (quando c'è un solo elemento)
+        /// <summary>Categorie che spesso mancano nell'elenco CATEGORIE delle regole: il nome del Revit italiano.</summary>
+        private static readonly Dictionary<string, string> English = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Wall Sweeps", "estrusioni muro" },
+        };
+
         private static readonly Dictionary<string, string> Singular = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "muri", "muro" }, { "pavimenti", "pavimento" }, { "porte", "porta" }, { "finestre", "finestra" }, { "tetti", "tetto" },
@@ -1000,7 +1006,7 @@ namespace ModelProof
             { "apparecchi di illuminazione", "apparecchio di illuminazione" }, { "attrezzature meccaniche", "attrezzatura meccanica" },
             { "tubazioni", "tubazione" }, { "raccordi tubazioni", "raccordo" }, { "accessori tubazioni", "accessorio tubazione" },
             { "condotti", "condotto" }, { "canaline", "canalina" }, { "passerelle portacavi", "passerella" },
-            { "circuiti elettrici", "circuito elettrico" }, { "bordi solaio", "bordo solaio" }, { "superfici topografiche", "superficie topografica" },
+            { "estrusioni muro", "estrusione muro" }, { "circuiti elettrici", "circuito elettrico" }, { "bordi solaio", "bordo solaio" }, { "superfici topografiche", "superficie topografica" },
             { "vuoti", "vuoto" }, { "aperture", "apertura" }, { "lucernari", "lucernario" }
         };
 
@@ -1018,6 +1024,8 @@ namespace ModelProof
                 ConfigRow row = list.Rows.FirstOrDefault(r => string.Equals(r.Cell(1).Trim(), category, StringComparison.OrdinalIgnoreCase) && r.Cell(5).Trim().Length > 0);
                 if (row != null) name = row.Cell(5).Split(';')[0].Trim();
             }
+            string it;
+            if (name == (category ?? "") && English.TryGetValue(name, out it)) name = it;   // non nell'elenco delle regole: nome di Revit italiano
             name = name.ToLowerInvariant();
             string s;
             if (single && Singular.TryGetValue(name, out s)) return s;
