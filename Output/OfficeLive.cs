@@ -164,6 +164,13 @@ namespace ModelProof
         }
 
         /// <summary>Numero della nota: in apice e rosso (Color di Excel è BGR: 255 = rosso).</summary>
+        /// <summary>Colore «normale» della cella: il nero se c'è, altrimenti quello del testo più lungo.</summary>
+        private static int BaseColor(List<int[]> segs)
+        {
+            if (segs.Any(c => c[2] == 0)) return 0;
+            return segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
+        }
+
         /// <summary>«RRGGBB» → colore di Excel (BGR).</summary>
         internal static int Bgr(string rgb)
         {
@@ -248,6 +255,9 @@ namespace ModelProof
         private static readonly Dictionary<string, Tuple<string, List<TextRun>>> _supCache = new Dictionary<string, Tuple<string, List<TextRun>>>();
         private static readonly System.Text.RegularExpressions.Regex RxSmallNumber = new System.Text.RegularExpressions.Regex(@"(?<!\d)\d{1,2}(?!\d)");
 
+        /// <summary>Dimentica apici e colori letti: alla prossima lettura si rileggono (colori cambiati a mano).</summary>
+        public static void ClearRichCache() { _supCache.Clear(); }
+
         private static Dictionary<string, List<TextRun>> SuperscriptRuns(object ws, List<int> rows, int first, int last, Dictionary<string, string> plain)
         {
             var res = new Dictionary<string, List<TextRun>>();
@@ -297,7 +307,7 @@ namespace ModelProof
             {
                 var segs = new List<int[]>();
                 ColorSegments(cell, 1, text.Length, segs);
-                int baseColor = segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
+                int baseColor = BaseColor(segs);
                 foreach (int[] sg in segs)
                     if (sg[2] != baseColor)
                         for (int i = 0; i < sg[1] && sg[0] - 1 + i < text.Length; i++) color[sg[0] - 1 + i] = Rgb(sg[2]);
@@ -352,7 +362,7 @@ namespace ModelProof
                 if (old.Length > 0 && (col == null || col is DBNull))
                 {
                     ColorSegments(cell, 1, old.Length, colors);
-                    baseColor = colors.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
+                    baseColor = BaseColor(colors);
                 }
                 Com.Set(cell, "Value2", text);
                 if (text.Length == 0) continue;

@@ -423,7 +423,7 @@ namespace ModelProof
             var bar = Grid(6, 4);
             bar.BackColor = UiTheme.Panel;
             var reload = new RoundButton { Text = L.T("Ricarica"), AutoSize = true };
-            reload.Click += (s, e) => ReloadSheet();
+            reload.Click += (s, e) => { ExcelLive.ClearRichCache(); ReloadSheet(); };
             _onlyFilled = new CheckBox { Text = L.T("Solo voci compilate"), AutoSize = true, Margin = new Padding(8, 6, 0, 0) };
             _onlyFilled.CheckedChanged += (s, e) => RenderSheet();
             _replace = new CheckBox { Text = L.T("Sostituisci il contenuto della voce"), AutoSize = true, Margin = new Padding(8, 6, 0, 0) };
@@ -1864,6 +1864,7 @@ namespace ModelProof
             {
                 ChecklistXlsx x = ChecklistXlsx.Read(_notes.ChecklistPath);
                 // aperto in Excel: si legge e si scrive lì (l'utente salva); altrimenti nel file
+                ExcelLive.ClearRichCache();   // colori cambiati a mano nell'Excel: si rileggono
                 bool live = ExcelLive.FillLive(x);
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);

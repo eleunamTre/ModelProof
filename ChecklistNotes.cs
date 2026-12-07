@@ -754,6 +754,8 @@ namespace ModelProof
             List<TextRun> added;
             if (previous.Length > 0 && existingText.EndsWith(previous, StringComparison.Ordinal))
             {
+                // colori cambiati a mano nell'Excel sul testo del plugin: diventano il colore delle annotazioni
+                if (col == "M") AdoptColors(x, row, existingText, existingText.Length - previous.Length, voce);
                 // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
                 existing = Cut(existing, existingText.Length - previous.Length);
                 added = compose(null, Plain(existing));
@@ -845,6 +847,39 @@ namespace ModelProof
                 changed = addedPlain.Length > 0;
             }
             if (addedPlain.Length == 0) { kept = Marked(existingRuns); added = ""; changed = false; }
+        }
+
+        /// <summary>
+        /// Colori messi a mano nell'Excel sul testo scritto dal plugin: se tutto il testo di un'annotazione (numeri delle
+        /// note esclusi) ha lo stesso colore, quello diventa il suo colore (o nessuno, se è tornato normale). Così alla
+        /// riscrittura il colore resta e nel plugin si vede. Con l'Excel aperto solo se gli apici e i colori si sono letti.
+        /// </summary>
+        private void AdoptColors(ChecklistXlsx x, int row, string existingText, int start, string voce)
+        {
+            if (x.Live != null && x.LiveRuns == null) return;   // Excel aperto ma colori non letti: non si tocca niente
+            List<TextRun> rich = x.GetRunsRich(row, "M");
+            if (Plain(rich) != existingText) return;
+            var color = new string[existingText.Length];
+            var sup = new bool[existingText.Length];
+            int p = 0;
+            foreach (TextRun r in rich)
+            {
+                string c = (r.Color ?? "").Length > 0 ? r.Color : ChecklistXlsx.ColorOf(r.RawProps);
+                bool s = r.Superscript || ChecklistXlsx.IsSuperscriptProps(r.RawProps);
+                for (int i = 0; i < r.Text.Length; i++, p++) { color[p] = c; sup[p] = s; }
+            }
+            string generated = existingText.Substring(start);
+            foreach (NoteEntry e in Entries.Where(n => n.Voce == voce && n.Written))
+            {
+                string t = NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1");
+                if (t.Trim().Length == 0) continue;
+                int at = generated.IndexOf(t, StringComparison.Ordinal);
+                if (at < 0 || generated.IndexOf(t, at + 1, StringComparison.Ordinal) >= 0) continue;   // assente o ripetuto
+                var seen = new HashSet<string>();
+                for (int i = start + at; i < start + at + t.Length; i++)
+                    if (!sup[i] && !char.IsWhiteSpace(existingText[i])) seen.Add(color[i] ?? "");
+                if (seen.Count == 1) e.Color = seen.First();   // colore uniforme: si adotta (anche «nessuno»)
+            }
         }
 
         /// <summary>

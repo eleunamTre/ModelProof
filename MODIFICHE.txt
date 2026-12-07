@@ -876,3 +876,8 @@ ModelProof – registro delle modifiche
    testo ha il suo colore; l'anteprima a destra mostra i colori (anche quelli già nella cella, messi a mano).
    Con l'Excel aperto, riscrivendo una cella i colori del testo che resta (anche quelli messi a mano) si conservano;
    gli apici si controllano solo sui numeri di una o due cifre (più veloce).
+
+156. Colori cambiati a mano nell'Excel sul testo scritto dal plugin: a ogni «Scrivi» il plugin li legge e, se tutto il
+   testo di un'annotazione ha lo stesso colore, lo adotta come colore dell'annotazione (anche «normale» se è stato
+   tolto); così alla riscrittura il colore resta e nell'elenco del plugin si vede. «Ricarica» rilegge i colori
+   dall'Excel aperto. Colore «normale» della cella: il nero se c'è.
