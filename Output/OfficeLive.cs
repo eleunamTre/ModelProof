@@ -280,7 +280,7 @@ namespace ModelProof
                     }
                     List<TextRun> runs = null;
                     try { runs = RichRuns(Com.Get(ws, "Range", colName + row.ToString(CultureInfo.InvariantCulture)), text, anySup, anyColor); }
-                    catch (Exception) { runs = null; }
+                    catch (Exception ex) { Log.Error("Apici e colori della cella " + key, ex); runs = null; }
                     _supCache[key] = Tuple.Create(text, runs);
                     if (runs != null) res[key] = runs;
                 }

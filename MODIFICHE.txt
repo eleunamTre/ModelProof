@@ -915,3 +915,7 @@ ModelProof – registro delle modifiche
    ritoccata a mano, se c'è una volta sola) e si aggiunge alla nuova. Nel Word, se era già inserita, resta dov'è.
    Lo stesso vale per le annotazioni eliminate (prima il loro testo restava nell'Excel se la voce restava senza
    annotazioni) e per quelle già scritte a cui si cambia tema o file (il vecchio testo si toglie).
+
+166. CORREZIONE colori: alla riscrittura il plugin poteva togliere il colore di un'annotazione (es. rosso
+   «provvisoria») se nella cella dell'Excel non riusciva a leggerlo. Ora dai colori dell'Excel si prende solo un
+   colore messo a mano (scritto nel registro); il colore si toglie solo dal plugin. Errori di lettura nel registro.

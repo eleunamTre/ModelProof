@@ -898,7 +898,7 @@ namespace ModelProof
 
         /// <summary>
         /// Colori messi a mano nell'Excel sul testo scritto dal plugin: se tutto il testo di un'annotazione (numeri delle
-        /// note esclusi) ha lo stesso colore, quello diventa il suo colore (o nessuno, se è tornato normale). Così alla
+        /// note esclusi) ha lo stesso colore, quello diventa il suo colore. Il colore si toglie solo dal plugin. Così alla
         /// riscrittura il colore resta e nel plugin si vede. Con l'Excel aperto solo se gli apici e i colori si sono letti.
         /// </summary>
         private void AdoptColors(ChecklistXlsx x, int row, string existingText, int start, string voce)
@@ -925,7 +925,14 @@ namespace ModelProof
                 var seen = new HashSet<string>();
                 for (int i = start + at; i < start + at + t.Length; i++)
                     if (!sup[i] && !char.IsWhiteSpace(existingText[i])) seen.Add(color[i] ?? "");
-                if (seen.Count == 1) e.Color = seen.First();   // colore uniforme: si adotta (anche «nessuno»)
+                // colore uniforme messo a mano: si adotta. Mai il contrario (togliere il colore dell'annotazione perché
+                // nella cella non si legge): se la lettura non riesce si perderebbe il rosso «provvisoria».
+                string found = seen.Count == 1 ? seen.First() : "";
+                if (found.Length == 6 && found != (e.Color ?? ""))
+                {
+                    Log.Write("Checklist", L.F("voce {0}: colore {1} preso dall'Excel per «{2}»", voce, found, t.Length > 40 ? t.Substring(0, 40) + "…" : t));
+                    e.Color = found;
+                }
             }
         }
 
