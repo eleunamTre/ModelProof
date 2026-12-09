@@ -148,6 +148,7 @@ namespace ModelProof
                 if (sel.Count == 0) return;
                 var data = new DataObject();
                 data.SetData(ChecklistNotesForm.DragFormat, sel);
+                ChecklistNotesForm.LastDrag = sel;   // per i campi WPF, che non leggono l'oggetto trascinato
                 data.SetText(string.Join("\r\n", sel.Select(i => i.Message)));
                 _issues.DoDragDrop(data, DragDropEffects.Copy);
             };

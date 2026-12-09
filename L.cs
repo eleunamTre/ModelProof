@@ -61,5 +61,57 @@ namespace ModelProof
         }
 
         static partial void FillEnglish(Dictionary<string, string> d);
+
+        private static Dictionary<string, string> _it;
+        private static List<Tuple<System.Text.RegularExpressions.Regex, System.Text.RegularExpressions.Regex, string>> _patterns;
+
+        /// <summary>
+        /// Testo dell'interfaccia riportato in italiano (per la checklist, che è in italiano anche con il plugin in
+        /// inglese), con i valori inseriti nel modello: args[0] = {0}, args[1] = {1}… Testo sconosciuto: com'è.
+        /// </summary>
+        public static string Italian(string text, out string[] args)
+        {
+            args = new string[0];
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            if (_it == null)
+            {
+                var it = new Dictionary<string, string>(StringComparer.Ordinal);
+                var pats = new List<Tuple<System.Text.RegularExpressions.Regex, System.Text.RegularExpressions.Regex, string>>();
+                foreach (var kv in En)
+                {
+                    if (!it.ContainsKey(kv.Value)) it[kv.Value] = kv.Key;
+                    if (kv.Key.IndexOf("{0}", StringComparison.Ordinal) < 0 || kv.Key.Replace("{0}", "").Length < 4) continue;
+                    try { pats.Add(Tuple.Create(Pattern(kv.Key), Pattern(kv.Value), kv.Key)); } catch (ArgumentException) { }
+                }
+                _patterns = pats;
+                _it = it;
+            }
+            string exact;
+            if (English && _it.TryGetValue(text, out exact)) return exact;
+            if (!English && En.ContainsKey(text)) return text;
+            foreach (var p in _patterns)
+            {
+                System.Text.RegularExpressions.Match m = (English ? p.Item2 : p.Item1).Match(text);
+                if (!m.Success) continue;
+                var list = new List<string>();
+                for (int i = 0; m.Groups["p" + i].Success; i++)
+                {
+                    string a = m.Groups["p" + i].Value, ita;
+                    list.Add(English && _it.TryGetValue(a, out ita) ? ita : a);   // anche le parole inserite (es. «avviso»)
+                }
+                args = list.ToArray();
+                try { return string.Format(p.Item3, args); } catch (FormatException) { return text; }
+            }
+            return text;
+        }
+
+        /// <summary>Modello «… {0} … {1} …» → espressione che ne ricava i valori.</summary>
+        private static System.Text.RegularExpressions.Regex Pattern(string format)
+        {
+            string esc = System.Text.RegularExpressions.Regex.Escape(format.Replace("{{", "\u0001").Replace("}}", "\u0002"));
+            esc = System.Text.RegularExpressions.Regex.Replace(esc, @"\\\{(\d+)}", m => "(?<p" + m.Groups[1].Value + ">.*?)");
+            esc = esc.Replace("\u0001", "\\{").Replace("\u0002", "}");
+            return new System.Text.RegularExpressions.Regex("^" + esc + "$", System.Text.RegularExpressions.RegexOptions.Singleline);
+        }
     }
 }

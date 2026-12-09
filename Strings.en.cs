@@ -819,6 +819,7 @@ namespace ModelProof
             d["Con «Scrivi nella checklist» la versione vecchia si toglie dal Word (testo e immagine sotto) e quella attuale va in fondo alla parte del suo file."] = "With «Write to checklist» the old version is removed from Word (text and image below) and the current one goes at the end of its file's section.";
             d["versione vecchia non trovata nel Word: «{0}»"] = "old version not found in Word: «{0}»";
             d["al cursore: {0} annotazioni in «{1}»"] = "at cursor: {0} annotations in «{1}»";
+            d["{0} con una frase del file regole: un'annotazione per frase."] = "{0} with a phrase from the rules file: one annotation per phrase.";
         }
     }
 }

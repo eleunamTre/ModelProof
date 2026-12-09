@@ -17,6 +17,8 @@ namespace ModelProof
     internal sealed class ChecklistNotesForm : MpForm
     {
         public const string DragFormat = "ModelProof.Issues";
+        /// <summary>Ultime righe trascinate dai risultati.</summary>
+        public static List<Issue> LastDrag;
 
         private static ChecklistNotesForm _instance;
         /// <summary>Chiusura di Revit: chiude la finestra e lascia Word ed Excel.</summary>
@@ -251,6 +253,7 @@ namespace ModelProof
             WrapIn(_selection, ann, 150);
             ann.Controls.Add(r3);
             _free = new FreeTextBox { Height = 62, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
+            _free.ResultsDropped += () => DropIssues(LastDrag);
             ann.Controls.Add(_free);
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
@@ -750,12 +753,92 @@ namespace ModelProof
             if (_dropped != null)
             {
                 int msgs = _dropped.Select(i => i.Message).Distinct().Count();
-                _selection.Text = L.F("Dai risultati: {0} righe ({1} messaggi diversi). «Aggiungi selezione» crea un'annotazione per messaggio.", _dropped.Count, msgs);
+                int phrased = _dropped.Count(i => Phrase(i) != null);
+                _selection.Text = L.F("Dai risultati: {0} righe ({1} messaggi diversi). «Aggiungi selezione» crea un'annotazione per messaggio.", _dropped.Count, msgs) +
+                    (phrased > 0 ? " " + L.F("{0} con una frase del file regole: un'annotazione per frase.", phrased) : "");
                 return;
             }
             if (_picked.Count == 0) { _selection.Text = L.T("Nessun elemento selezionato in Revit (o trascina qui righe dai risultati della verifica)."); return; }
             _selection.Text = string.Join("\n", _picked.GroupBy(p => p.File).Select(g => g.Key + ": " + ChecklistNaming.ItemText(g, _cfg)));
             if (_selection.Text.Length > 400) _selection.Text = _selection.Text.Substring(0, 400) + "…";
+        }
+
+        // ------------------------------------------------------------------ frasi per le righe dei risultati
+
+        private sealed class ChecklistPhrase
+        {
+            public int Index;
+            public string Rule = "", Contains = "", Theme = "", Text = "";
+            public int Note;
+        }
+
+        /// <summary>
+        /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi), tema, frase, nota.
+        /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
+        /// diversi delle righe, separati da virgole), {categoria}, {messaggio}, {1} {2} {3} (parti del messaggio).
+        /// </summary>
+        private List<ChecklistPhrase> Phrases()
+        {
+            var res = new List<ChecklistPhrase>();
+            CodeList list;
+            if (_cfg == null || !_cfg.Lists.TryGetValue("FRASI_CHECKLIST", out list)) return res;
+            foreach (ConfigRow r in list.Rows)
+            {
+                if (r.Cell(0).Trim().Length == 0 || r.Cell(3).Trim().Length == 0) continue;
+                int n; int.TryParse(r.Cell(4).Trim(), out n);
+                string c = r.Cell(1).Trim();
+                res.Add(new ChecklistPhrase { Index = res.Count, Rule = r.Cell(0).Trim(), Contains = c == "-" ? "" : c, Theme = r.Cell(2).Trim() == "-" ? "" : r.Cell(2).Trim(), Text = r.Cell(3).Trim(), Note = n });
+            }
+            return res;
+        }
+
+        private static string ItalianMessage(Issue i)
+        {
+            string[] args;
+            return L.Italian(i.Message ?? "", out args);
+        }
+
+        private ChecklistPhrase Phrase(Issue i)
+        {
+            string msg = ItalianMessage(i);
+            return Phrases().FirstOrDefault(p => string.Equals(p.Rule, i.Rule ?? "", StringComparison.OrdinalIgnoreCase) &&
+                (p.Contains.Length == 0 || msg.IndexOf(p.Contains, StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+
+        /// <summary>Righe che vanno nella stessa frase: stessa frase e stessi valori dei segnaposto non raccolti.</summary>
+        private string PhraseKey(Issue i)
+        {
+            ChecklistPhrase p = Phrase(i);
+            string all = p.Theme + "|" + p.Text;
+            string[] args;
+            L.Italian(i.Message ?? "", out args);
+            var key = new System.Text.StringBuilder(p.Index.ToString(CultureInfo.InvariantCulture));
+            if (all.Contains("{campo}")) key.Append('|').Append(i.Field);
+            if (all.Contains("{valore}")) key.Append('|').Append(i.Value);
+            if (all.Contains("{categoria}")) key.Append('|').Append(i.Category);
+            if (all.Contains("{messaggio}")) key.Append('|').Append(ItalianMessage(i));
+            for (int k = 1; k <= 4; k++)
+                if (all.Contains("{" + k + "}")) key.Append('|').Append(args.Length >= k ? args[k - 1] : "");
+            return key.ToString();
+        }
+
+        private string ExpandPhrase(string template, List<Issue> rows, string file)
+        {
+            Issue first = rows[0];
+            string[] args;
+            string msg = L.Italian(first.Message ?? "", out args);
+            var els = rows.Where(i => i.ElementId >= 0).GroupBy(i => i.ElementId).Select(g => g.First())
+                .Select(i => new PickedElement { File = file, Category = i.Category, Id = i.ElementId }).ToList();
+            string t = template
+                .Replace("{elementi}", els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "")
+                .Replace("{ids}", els.Count > 0 ? "ID: " + string.Join(",", els.Select(e => e.Id.ToString(CultureInfo.InvariantCulture))) : "")
+                .Replace("{valori}", string.Join(", ", rows.Select(i => (i.Value ?? "").Length > 0 ? i.Value : i.Field ?? "").Where(v => v.Length > 0).Distinct()))
+                .Replace("{campo}", first.Field ?? "")
+                .Replace("{valore}", first.Value ?? "")
+                .Replace("{categoria}", ChecklistNaming.ItalianName(first.Category, _cfg, els.Count == 1))
+                .Replace("{messaggio}", msg);
+            for (int k = 1; k <= 4; k++) t = t.Replace("{" + k + "}", args.Length >= k ? args[k - 1] : "");
+            return System.Text.RegularExpressions.Regex.Replace(t, @"\s{2,}", " ").Trim();
         }
 
         private bool Ready()
@@ -941,8 +1024,22 @@ namespace ModelProof
             if (!ConfirmDuplicates(voce, theme, newIds)) return;
             if (_dropped != null)
             {
+                // righe con una frase nel file regole ([FRASI_CHECKLIST]): una annotazione per frase, nella forma
+                // dell'utente; le altre come prima, una per messaggio (in italiano)
                 foreach (var byFile in _dropped.GroupBy(i => i.File))
-                    foreach (var byMsg in byFile.GroupBy(i => i.Message))
+                {
+                    var withPhrase = byFile.Where(i => Phrase(i) != null).ToList();
+                    foreach (var g in withPhrase.GroupBy(i => PhraseKey(i)))
+                    {
+                        ChecklistPhrase ph = Phrase(g.First());
+                        var rows = g.ToList();
+                        string themeText = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme;
+                        string text = ExpandPhrase(ph.Text, rows, byFile.Key);
+                        if (extra.Length > 0) text += " " + extra;
+                        created.Add(_notes.Add(voce, byFile.Key, themeText, text, ph.Note > 0 ? ph.Note : note));
+                        added++;
+                    }
+                    foreach (var byMsg in byFile.Where(i => Phrase(i) == null).GroupBy(i => ItalianMessage(i)))
                     {
                         var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
                         string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
@@ -954,6 +1051,7 @@ namespace ModelProof
                         created.Add(_notes.Add(voce, byFile.Key, theme, text, note));
                         added++;
                     }
+                }
                 _dropped = null;
             }
             else
@@ -1281,7 +1379,12 @@ namespace ModelProof
 
         private void OnDragDrop(object sender, DragEventArgs e)
         {
-            var issues = e.Data.GetData(DragFormat) as List<Issue>;
+            DropIssues(e.Data.GetData(DragFormat) as List<Issue> ?? LastDrag);
+        }
+
+        /// <summary>Righe dei risultati lasciate sulla finestra (anche sul campo del testo): voce, tema, annotazioni.</summary>
+        private void DropIssues(List<Issue> issues)
+        {
             if (issues == null || issues.Count == 0) return;
             // file: etichetta dal nome del file della riga (o dal suo ruolo); le righe dei risultati non si toccano
             _dropped = issues.Select(i => new Issue
@@ -1291,9 +1394,10 @@ namespace ModelProof
             }).ToList();
             string voceNote = PickVoceForRules(_dropped);
             // tema proposto (se non già scelto): il messaggio se è uno solo, altrimenti il nome della regola
-            if (_theme.Text.Trim().Length == 0)
+            if (_theme.Text.Trim().Length == 0 && !_dropped.Any(x => Phrase(x) != null))
             {
-                var msgs = _dropped.Select(x => x.Message).Distinct().ToList();
+                string[] none;
+                var msgs = _dropped.Select(x => L.Italian(x.Message, out none)).Distinct().ToList();
                 var rules = _dropped.Select(x => x.Rule ?? "").Distinct().ToList();
                 if (msgs.Count == 1) _theme.Text = msgs[0];
                 else if (rules.Count == 1 && rules[0].Length > 0) _theme.Text = rules[0];

@@ -30,6 +30,21 @@ namespace ModelProof
                     Language = System.Windows.Markup.XmlLanguage.GetLanguage("it-IT")
                 };
                 _wpf.SpellCheck.IsEnabled = true;
+                // righe trascinate dai risultati: non come testo nel campo, ma alla finestra (voce, frasi, annotazioni)
+                System.Windows.DragEventHandler over = (s, e) =>
+                {
+                    if (!e.Data.GetDataPresent(ChecklistNotesForm.DragFormat)) return;
+                    e.Effects = System.Windows.DragDropEffects.Copy;
+                    e.Handled = true;
+                };
+                _wpf.PreviewDragEnter += over;
+                _wpf.PreviewDragOver += over;
+                _wpf.PreviewDrop += (s, e) =>
+                {
+                    if (!e.Data.GetDataPresent(ChecklistNotesForm.DragFormat)) return;
+                    e.Handled = true;
+                    if (ResultsDropped != null) ResultsDropped();
+                };
                 var host = new System.Windows.Forms.Integration.ElementHost { Dock = DockStyle.Fill, Child = _wpf };
                 Controls.Add(host);
             }
@@ -37,10 +52,15 @@ namespace ModelProof
             {
                 Log.Error("Controllo ortografico", ex);
                 _wpf = null;
-                _plain = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None };
+                _plain = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, AllowDrop = true };
+                _plain.DragEnter += (s, e) => { if (e.Data.GetDataPresent(ChecklistNotesForm.DragFormat)) e.Effect = DragDropEffects.Copy; };
+                _plain.DragDrop += (s, e) => { if (e.Data.GetDataPresent(ChecklistNotesForm.DragFormat) && ResultsDropped != null) ResultsDropped(); };
                 Controls.Add(_plain);
             }
         }
+
+        /// <summary>Righe dei risultati lasciate sul campo (si leggono da ChecklistNotesForm.LastDrag).</summary>
+        public event Action ResultsDropped;
 
         public override string Text
         {

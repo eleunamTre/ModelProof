@@ -951,3 +951,12 @@ ModelProof – registro delle modifiche
    sotto, quello della sua immagine) e quella attuale va in fondo alla parte del suo file, come le altre; con Word
    aperto o chiuso. Il testo inserito nel Word si ricorda nell'annotazione (WordText); se la versione vecchia non si
    trova lo scrive nel registro. «Al cursore» scrive nel registro quante annotazioni e in quale documento.
+
+174. Righe trascinate dai risultati nella finestra delle annotazioni:
+   - lasciate sul campo del testo non diventano più testo: vanno alla finestra come altrove (si sceglie la voce della
+     checklist collegata alla regola, si propone il tema…);
+   - messaggi sempre in italiano (la checklist è in italiano anche con il plugin in inglese): L.Italian ricava il testo
+     italiano e le parti variabili dal messaggio;
+   - frasi nel file regole, sezione [FRASI_CHECKLIST] (regola, il messaggio contiene, tema, frase, nota): le righe della
+     stessa frase diventano un'annotazione sola, scritta come nei report dell'utente. Segnaposto {elementi}, {ids},
+     {campo}, {valore}, {valori}, {categoria}, {messaggio}, {1} {2} {3}.
