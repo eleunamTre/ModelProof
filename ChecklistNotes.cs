@@ -713,7 +713,7 @@ namespace ModelProof
         }
 
         /// <summary>Somiglianza 0–1 (distanza di Levenshtein sulla lunghezza maggiore).</summary>
-        private static double Similarity(string a, string b)
+        internal static double Similarity(string a, string b)
         {
             if (a == b) return 1;
             int n = a.Length, m = b.Length;

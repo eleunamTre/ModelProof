@@ -982,3 +982,11 @@ ModelProof – registro delle modifiche
      scriverà: il testo del riquadro con tema, file e nota, oppure le annotazioni pronte dalle righe trascinate.
    - Si aggiorna mentre si scrive o si cambiano tema, file, nota e selezione (senza rileggere l'Excel).
    - In modifica di un'annotazione mostra la «Bozza della modifica».
+
+179. Righe trascinate che danno più annotazioni: modificabili prima di aggiungerle, e in italiano.
+   - Vanno nel riquadro del testo, una per riga (il riquadro si allarga): si ritoccano lì, una riga cancellata non
+     si aggiunge, una riga nuova prende tema, file e nota dei campi in alto. Ogni riga tiene tema, file e nota
+     dell'annotazione da cui viene (riconosciuta anche se ritoccata). A destra si vede come finiranno nella cella.
+   - Sopra il riquadro resta solo una riga di spiegazione al posto dell'elenco grigio che occupava la finestra.
+   - Messaggi composti («… – famiglie: …») e valori inseriti nei messaggi («compilato su … elementi o tipi»,
+     «parametro di progetto, …») si riportano in italiano anche con l'interfaccia in inglese.

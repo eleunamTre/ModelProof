@@ -258,7 +258,12 @@ namespace ModelProof
             // bozza nella vista a destra mentre si scrive (un attimo dopo l'ultima battuta)
             var draftTimer = new Timer { Interval = 700 };
             draftTimer.Tick += (s, e) => { draftTimer.Stop(); RedrawDraft(); };
-            EventHandler draftChanged = (s, e) => { if (_filling) return; draftTimer.Stop(); draftTimer.Start(); };
+            EventHandler draftChanged = (s, e) =>
+            {
+                if (_filling) return;
+                if (_drafts != null && _free.Text.Trim().Length == 0) { _drafts = null; _draftIds = null; _textFromDrop = false; _free.Height = 62; UpdateSelectionLabel(); }
+                draftTimer.Stop(); draftTimer.Start();
+            };
             _free.TextChanged += draftChanged;
             _theme.TextChanged += draftChanged;
             _file.TextChanged += draftChanged;
@@ -970,7 +975,8 @@ namespace ModelProof
             bool hasElements = !_textFromDrop && (_dropped != null || _picked.Count > 0);
             _textFromDrop = false;
             int before = _notes.Entries.Count;
-            if (!hasElements)
+            if (_drafts != null) AddDrafts();
+            else if (!hasElements)
             {
                 if (_free.Text.Trim().Length == 0) { _status.Text = L.T("Seleziona elementi in Revit o scrivi un testo, poi «Nuova annotazione»."); return; }
                 AddText();
@@ -1451,13 +1457,23 @@ namespace ModelProof
                 _free.FocusText();
                 _free.SelectionStart = _free.Text.Length;
             }
+            else if (preview.Count > 1 && _free.Text.Trim().Length == 0)
+            {
+                // più annotazioni: una per riga nel riquadro, da ritoccare; tema, file e nota restano quelli di ciascuna
+                _drafts = preview;
+                _draftIds = _dropped.Where(i => i.ElementId >= 0).Select(i => Tuple.Create(i.File ?? "", i.ElementId)).ToList();
+                _dropped = null;
+                _textFromDrop = true;
+                _filling = true;
+                try { _free.Text = string.Join("\r\n", preview.Select(d => d.Text)); } finally { _filling = false; }
+                _free.Height = 150;   // più righe: il riquadro si allarga
+                _selection.Text = L.F("Dai risultati: {0} annotazioni, una per riga nel riquadro sotto. Ritoccale lì (cancella una riga per toglierla); a destra si vede come finiranno nella cella.", preview.Count);
+                _status.Text = (voceNote != null ? voceNote + " " : "") + L.T("Ritocca le righe se serve, poi «＋ Nuova annotazione».");
+                _free.FocusText();
+            }
             else
             {
                 UpdateSelectionLabel();
-                if (preview.Count > 1)
-                    _selection.Text = L.F("Dai risultati: {0} annotazioni pronte, «＋ Nuova annotazione» le aggiunge:", preview.Count) + "\n" +
-                        string.Join("\n", preview.Take(6).Select(d => "• " + (d.Theme.Length > 0 ? d.Theme + " (" + d.Text + ")" : d.Text)).Select(t => t.Length > 160 ? t.Substring(0, 160) + "…" : t)) +
-                        (preview.Count > 6 ? "\n…" : "");
                 _status.Text = (voceNote != null ? voceNote + " " : "") + L.T("Premi «＋ Nuova annotazione» per aggiungerle (puoi prima scegliere il tema o scrivere un commento).");
             }
             RedrawDraft();   // bozza nella vista a destra
@@ -1465,6 +1481,55 @@ namespace ModelProof
         }
 
         private bool _textFromDrop;   // il testo nel riquadro viene da righe trascinate
+        private List<DropNote> _drafts;                       // annotazioni dalle righe trascinate, una per riga del riquadro
+        private List<Tuple<string, long>> _draftIds;          // i loro ID, per l'avviso dei doppioni
+
+        /// <summary>
+        /// Righe del riquadro → annotazioni: ogni riga prende tema, file e nota dell'annotazione trascinata a cui somiglia
+        /// di più (così si possono ritoccare, togliere o riordinare); una riga nuova prende i campi in alto.
+        /// </summary>
+        private List<DropNote> DraftLines()
+        {
+            var res = new List<DropNote>();
+            var free = new List<DropNote>(_drafts ?? new List<DropNote>());
+            foreach (string raw in _free.Text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                DropNote best = null; double score = 0;
+                foreach (DropNote d in free)
+                {
+                    double sc = ChecklistNotes.Similarity(line, d.Text);
+                    if (sc > score) { score = sc; best = d; }
+                }
+                if (best != null && score >= 0.35)
+                {
+                    free.Remove(best);
+                    res.Add(new DropNote { File = best.File, Theme = best.Theme, Text = line, Note = best.Note });
+                }
+                else res.Add(new DropNote { File = _file.Text.Trim(), Theme = _theme.Text.Trim(), Text = line, Note = (int)_note.Value });
+            }
+            return res;
+        }
+
+        private void AddDrafts()
+        {
+            if (!Ready()) return;
+            List<DropNote> list = DraftLines();
+            if (list.Count == 0) { _drafts = null; return; }
+            string voce = CurrentVoce;
+            if (!ConfirmDuplicates(voce, _theme.Text.Trim(), _draftIds ?? new List<Tuple<string, long>>())) return;
+            var created = list.Select(d => _notes.Add(voce, d.File, d.Theme, d.Text, d.Note)).ToList();
+            _drafts = null; _draftIds = null;
+            _free.Height = 62;
+            Commit();
+            _free.Clear();
+            _status.Text = L.F("Aggiunte {0} annotazioni alla voce {1}.", created.Count, voce);
+            _select = created;
+            VoceChanged();
+            UpdateSelectionLabel();
+            ToWord(created);
+        }
 
         private string RoleLabel(string role, string fileName)
         {
@@ -1619,6 +1684,7 @@ namespace ModelProof
             if (sel.Count != 1) return;
             if (_editing != null) EndEdit();
             NoteEntry e = sel[0];
+            _drafts = null; _draftIds = null; _free.Height = 62;
             _editFile = _file.Text; _editTheme = _theme.Text; _editText = _free.Text; _editNote = (int)_note.Value; _editWord = _toWord.Checked; _editColor = _color;
             _editing = e;
             _file.Text = e.File;
@@ -1989,7 +2055,10 @@ namespace ModelProof
             if (_notes == null || _editing != null && _free.Text.Trim().Length == 0) return;
             var drafts = new List<string>();
             string theme = _theme.Text.Trim(), file = _file.Text.Trim(), extra = _free.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
-            if (_dropped != null)
+            if (_drafts != null)
+                foreach (DropNote d in DraftLines())
+                    drafts.Add((d.File.Length > 0 ? d.File + " - " : "") + (d.Theme.Length > 0 ? d.Theme + " (" + d.Text + ")" : d.Text) + Sup(d.Note));
+            else if (_dropped != null)
                 foreach (DropNote d in BuildDropped(theme, extra, (int)_note.Value))
                     drafts.Add((d.File.Length > 0 ? d.File + " - " : "") + (d.Theme.Length > 0 ? d.Theme + " (" + d.Text + ")" : d.Text) + Sup(d.Note));
             else if (extra.Length > 0)

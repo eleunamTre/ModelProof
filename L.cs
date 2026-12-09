@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 namespace ModelProof
@@ -86,9 +87,29 @@ namespace ModelProof
                 _patterns = pats;
                 _it = it;
             }
+            if (!English) { if (En.ContainsKey(text)) return text; }
+            string res = ItalianPart(text, out args, 0);
+            if (res != null) return res;
+            // messaggi composti («… – famiglie: …»): ogni pezzo per conto suo
+            if (text.IndexOf(" – ", StringComparison.Ordinal) > 0)
+            {
+                string[] parts = text.Split(new[] { " – " }, StringSplitOptions.None);
+                string[] first;
+                parts[0] = ItalianPart(parts[0], out first, 0) ?? parts[0];
+                args = first;
+                for (int i = 1; i < parts.Length; i++) { string[] dummy; parts[i] = ItalianPart(parts[i], out dummy, 0) ?? parts[i]; }
+                return string.Join(" – ", parts);
+            }
+            return text;
+        }
+
+        /// <summary>Traduzione all'indietro di un pezzo; null se non riconosciuto. Anche i valori inseriti si traducono.</summary>
+        private static string ItalianPart(string text, out string[] args, int depth)
+        {
+            args = new string[0];
             string exact;
             if (English && _it.TryGetValue(text, out exact)) return exact;
-            if (!English && En.ContainsKey(text)) return text;
+            if (depth > 3) return null;
             foreach (var p in _patterns)
             {
                 System.Text.RegularExpressions.Match m = (English ? p.Item2 : p.Item1).Match(text);
@@ -96,13 +117,17 @@ namespace ModelProof
                 var list = new List<string>();
                 for (int i = 0; m.Groups["p" + i].Success; i++)
                 {
-                    string a = m.Groups["p" + i].Value, ita;
-                    list.Add(English && _it.TryGetValue(a, out ita) ? ita : a);   // anche le parole inserite (es. «avviso»)
+                    string a = m.Groups["p" + i].Value, sub;
+                    string[] dummy;
+                    sub = English ? ItalianPart(a, out dummy, depth + 1) : null;   // es. «filled in on 6 elements or types»
+                    if (sub == null && English && a.IndexOf(", ", StringComparison.Ordinal) > 0)   // es. «project parameter, filled in on …»
+                        sub = string.Join(", ", a.Split(new[] { ", " }, StringSplitOptions.None).Select(x => ItalianPart(x, out dummy, depth + 1) ?? x));
+                    list.Add(sub ?? a);
                 }
                 args = list.ToArray();
                 try { return string.Format(p.Item3, args); } catch (FormatException) { return text; }
             }
-            return text;
+            return null;
         }
 
         /// <summary>Modello «… {0} … {1} …» → espressione che ne ricava i valori.</summary>

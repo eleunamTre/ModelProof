@@ -840,6 +840,8 @@ namespace ModelProof
             d["Premi «＋ Nuova annotazione» per aggiungerle (puoi prima scegliere il tema o scrivere un commento)."] = "Press «＋ New annotation» to add them (you can first choose the topic or write a comment).";
             d["Bozza della modifica"] = "Draft of the edit";
             d["Bozza (non ancora aggiunta)"] = "Draft (not added yet)";
+            d["Dai risultati: {0} annotazioni, una per riga nel riquadro sotto. Ritoccale lì (cancella una riga per toglierla); a destra si vede come finiranno nella cella."] = "From results: {0} annotations, one per line in the box below. Edit them there (delete a line to drop it); the right pane shows how they will look in the cell.";
+            d["Ritocca le righe se serve, poi «＋ Nuova annotazione»."] = "Edit the lines if needed, then «＋ New annotation».";
         }
     }
 }
