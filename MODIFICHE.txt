@@ -976,3 +976,9 @@ ModelProof – registro delle modifiche
    - Un'annotazione sola: file, tema, nota e testo vanno nei campi in alto; si ritocca e «＋ Nuova annotazione» la
      aggiunge (con il testo, non con la selezione di Revit).
    - Più annotazioni: l'elenco di quelle pronte compare sopra il riquadro del testo; «＋ Nuova annotazione» le aggiunge.
+
+178. Bozza visibile nella vista della checklist a destra, prima di aggiungerla.
+   - Sotto i commenti della voce scelta compare in arancione (✎, tratteggio a sinistra) quello che «＋ Nuova annotazione»
+     scriverà: il testo del riquadro con tema, file e nota, oppure le annotazioni pronte dalle righe trascinate.
+   - Si aggiorna mentre si scrive o si cambiano tema, file, nota e selezione (senza rileggere l'Excel).
+   - In modifica di un'annotazione mostra la «Bozza della modifica».

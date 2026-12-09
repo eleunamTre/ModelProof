@@ -56,6 +56,7 @@ namespace ModelProof
         private readonly Label _source, _pending;
         private readonly Button _addText;
         private Button _capture;
+        private bool _draftOnly;                    // ridisegno per la sola bozza (mentre si scrive)
         private NoteEntry _editing;                 // annotazione riaperta nei campi in alto per modificarla
         private string _editFile, _editTheme, _editText, _editColor; private int _editNote; private bool _editWord;   // campi com'erano prima
         private string _color = "";                 // colore delle annotazioni nuove nell'Excel («RRGGBB», vuoto = normale)
@@ -254,6 +255,14 @@ namespace ModelProof
             ann.Controls.Add(r3);
             _free = new FreeTextBox { Height = 62, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
             _free.ResultsDropped += () => DropIssues(LastDrag);
+            // bozza nella vista a destra mentre si scrive (un attimo dopo l'ultima battuta)
+            var draftTimer = new Timer { Interval = 700 };
+            draftTimer.Tick += (s, e) => { draftTimer.Stop(); RedrawDraft(); };
+            EventHandler draftChanged = (s, e) => { if (_filling) return; draftTimer.Stop(); draftTimer.Start(); };
+            _free.TextChanged += draftChanged;
+            _theme.TextChanged += draftChanged;
+            _file.TextChanged += draftChanged;
+            _note.ValueChanged += draftChanged;
             ann.Controls.Add(_free);
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
@@ -744,9 +753,18 @@ namespace ModelProof
         private void SetSelection(List<PickedElement> picked)
         {
             _picked = picked ?? new List<PickedElement>();
+            bool hadDrop = _dropped != null;
             _dropped = null;
             if (_picked.Count > 0 && _editing == null) _file.Text = _picked.Select(p => p.File).Distinct().Count() == 1 ? _picked[0].File : _file.Text;
             UpdateSelectionLabel();
+            if (hadDrop || _free.Text.Trim().Length > 0) RedrawDraft();   // la bozza a destra segue la selezione
+        }
+
+        /// <summary>Ridisegna la vista a destra per la sola bozza, senza rileggere l'Excel.</summary>
+        private void RedrawDraft()
+        {
+            _draftOnly = true;
+            try { RenderSheet(); } finally { _draftOnly = false; }
         }
 
         private void UpdateSelectionLabel()
@@ -1442,6 +1460,7 @@ namespace ModelProof
                         (preview.Count > 6 ? "\n…" : "");
                 _status.Text = (voceNote != null ? voceNote + " " : "") + L.T("Premi «＋ Nuova annotazione» per aggiungerle (puoi prima scegliere il tema o scrivere un commento).");
             }
+            RedrawDraft();   // bozza nella vista a destra
             Activate();
         }
 
@@ -1961,6 +1980,32 @@ namespace ModelProof
             }
         }
 
+        /// <summary>
+        /// Bozza della voce scelta: il testo del riquadro (con tema e file) o le annotazioni pronte dalle righe trascinate,
+        /// in arancione, prima di «＋ Nuova annotazione». Si vede come finirà nella cella e si ritocca nel riquadro.
+        /// </summary>
+        private void AddDraft(List<SheetLine> lines)
+        {
+            if (_notes == null || _editing != null && _free.Text.Trim().Length == 0) return;
+            var drafts = new List<string>();
+            string theme = _theme.Text.Trim(), file = _file.Text.Trim(), extra = _free.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
+            if (_dropped != null)
+                foreach (DropNote d in BuildDropped(theme, extra, (int)_note.Value))
+                    drafts.Add((d.File.Length > 0 ? d.File + " - " : "") + (d.Theme.Length > 0 ? d.Theme + " (" + d.Text + ")" : d.Text) + Sup(d.Note));
+            else if (extra.Length > 0)
+            {
+                string text = extra;
+                if (_picked.Count > 0 && !_textFromDrop)
+                    text = string.Join("; ", _picked.GroupBy(p => p.File).Select(g => ChecklistNaming.ItemText(g, _cfg) + " " + extra));
+                drafts.Add((file.Length > 0 ? file + " - " : "") + (theme.Length > 0 ? theme + " (" + text + ")" : text) + Sup((int)_note.Value));
+            }
+            if (drafts.Count == 0) return;
+            lines.Add(new SheetLine(SheetLineKind.Label, _editing != null ? L.T("Bozza della modifica") : L.T("Bozza (non ancora aggiunta)")));
+            foreach (string d in drafts) lines.Add(new SheetLine(SheetLineKind.Draft, "✎ " + d));
+        }
+
+        private static string Sup(int note) { return note > 0 ? "\u0001" + note + "\u0002" : ""; }   // nota in apice, come nella cella
+
         private string _lastShown;   // voce mostrata l'ultima volta: si scorre fino alla voce solo quando cambia
 
         /// <summary>
@@ -1980,7 +2025,8 @@ namespace ModelProof
             try
             {
                 bool live, busy = false;
-                try { live = ExcelLive.FillLive(_xlsx); }
+                if (_draftOnly) live = _xlsx.Live != null;   // solo la bozza è cambiata: niente nuova lettura dell'Excel
+                else try { live = ExcelLive.FillLive(_xlsx); }
                 catch (OfficeBusyException) { _xlsx.Live = null; live = false; busy = true; }
                 catch (Exception) { _xlsx.Live = null; live = false; }
                 _source.Text = (live ? "● " : "○ ") + (live ? L.T("dall'Excel aperto") : busy ? L.T("Excel occupato (cella in modifica): dal file salvato") : L.T("dal file salvato"));
@@ -2001,13 +2047,14 @@ namespace ModelProof
                     b.Esito = esitoChanges ? newEsito : esito;
                     b.OldEsito = esitoChanges && esito.Length > 0 ? esito : "";
                     AddCell(b.Lines, L.T("Commenti"), mKept, mAdd, mChanged, mLost);
+                    if (item.Id == cur) AddDraft(b.Lines);   // quello che si sta per aggiungere, com'è ora nei campi
                     AddCell(b.Lines, L.T("Note"), nKept, nAdd, nChanged, nLost, true);
                     blocks.Add(b);
                 }
                 if (blocks.Count == 0) _sheet.ShowMessage(L.T("Nessuna voce compilata."));
                 else _sheet.SetBlocks(blocks, cur != _lastShown ? cur : null);
                 _lastShown = cur;
-                if (!_askingEdits) BeginInvoke(new Action(AskEditedInExcel));   // a disegno finito
+                if (!_askingEdits && !_draftOnly) BeginInvoke(new Action(AskEditedInExcel));   // a disegno finito
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
         }

@@ -838,6 +838,8 @@ namespace ModelProof
             d["Testo pronto nel riquadro: ritoccalo se serve, poi «＋ Nuova annotazione»."] = "Text ready in the box: adjust it if needed, then «＋ New annotation».";
             d["Dai risultati: {0} annotazioni pronte, «＋ Nuova annotazione» le aggiunge:"] = "From results: {0} annotations ready, «＋ New annotation» adds them:";
             d["Premi «＋ Nuova annotazione» per aggiungerle (puoi prima scegliere il tema o scrivere un commento)."] = "Press «＋ New annotation» to add them (you can first choose the topic or write a comment).";
+            d["Bozza della modifica"] = "Draft of the edit";
+            d["Bozza (non ancora aggiunta)"] = "Draft (not added yet)";
         }
     }
 }

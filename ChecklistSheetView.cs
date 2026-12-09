@@ -7,7 +7,7 @@ using System.Windows.Forms;
 namespace ModelProof
 {
     /// <summary>Riga di un blocco della vista: etichetta, nome del file, testo, aggiunta (blu), testo che si perde (barrato).</summary>
-    internal enum SheetLineKind { Label, File, Text, Added, Lost }
+    internal enum SheetLineKind { Label, File, Text, Added, Lost, Draft }   // Draft = bozza nel riquadro, non ancora aggiunta
 
     internal sealed class SheetLine
     {
@@ -41,6 +41,7 @@ namespace ModelProof
         private readonly Font _badge = new Font("Segoe UI Semibold", 8f);
         private readonly Font _strike = new Font("Segoe UI", 9f, FontStyle.Strikeout);
         private static readonly Color AddedColor = Color.FromArgb(24, 95, 165);
+        private static readonly Color DraftColor = Color.FromArgb(186, 117, 23);   // bozza: arancione, tratteggio a sinistra
         private const int Pad = 10, Gap = 8, Indent = 4;
         private const TextFormatFlags Wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl;
 
@@ -131,6 +132,7 @@ namespace ModelProof
                 case SheetLineKind.Label: return TextHeight(l.Text, _small, inner) + 2;
                 case SheetLineKind.File: return TextHeight(l.Text, _file, inner);
                 case SheetLineKind.Added: return Flow(null, l, l.Notes ? _small : _text, AddedColor, 0, 0, inner - 12, false);
+                case SheetLineKind.Draft: return Flow(null, l, _text, DraftColor, 0, 0, inner - 12, false);
                 case SheetLineKind.Lost: return Flow(null, l, _strike, UiTheme.Muted, 0, 0, inner, false);
                 default: return Flow(null, l, l.Notes ? _small : _text, l.Notes ? UiTheme.Muted : UiTheme.Ink, 0, 0, inner, false);
             }
@@ -212,6 +214,10 @@ namespace ModelProof
                         break;
                     case SheetLineKind.Lost:
                         Flow(g, l, _strike, UiTheme.Muted, x, y, inner, true);
+                        break;
+                    case SheetLineKind.Draft:
+                        using (var pen = new Pen(DraftColor, 2) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot }) g.DrawLine(pen, x + 1, y + 1, x + 1, y + h - 1);
+                        Flow(g, l, _text, DraftColor, x + 10, y, inner - 12, true);
                         break;
                     default:   // note: più piccole e grigie, per distinguerle dai commenti
                         Flow(g, l, l.Notes ? _small : _text, l.Notes ? UiTheme.Muted : UiTheme.Ink, x, y, inner, true);

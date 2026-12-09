@@ -30,6 +30,7 @@ namespace ModelProof
                     Language = System.Windows.Markup.XmlLanguage.GetLanguage("it-IT")
                 };
                 _wpf.SpellCheck.IsEnabled = true;
+                _wpf.TextChanged += (s, e) => OnTextChanged(EventArgs.Empty);   // per l'anteprima della bozza
                 // righe trascinate dai risultati: non come testo nel campo, ma alla finestra (voce, frasi, annotazioni)
                 System.Windows.DragEventHandler over = (s, e) =>
                 {
@@ -53,6 +54,7 @@ namespace ModelProof
                 Log.Error("Controllo ortografico", ex);
                 _wpf = null;
                 _plain = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, AllowDrop = true };
+                _plain.TextChanged += (s, e) => OnTextChanged(EventArgs.Empty);
                 _plain.DragEnter += (s, e) => { if (e.Data.GetDataPresent(ChecklistNotesForm.DragFormat)) e.Effect = DragDropEffects.Copy; };
                 _plain.DragDrop += (s, e) => { if (e.Data.GetDataPresent(ChecklistNotesForm.DragFormat) && ResultsDropped != null) ResultsDropped(); };
                 Controls.Add(_plain);
