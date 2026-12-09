@@ -820,6 +820,13 @@ namespace ModelProof
             d["versione vecchia non trovata nel Word: «{0}»"] = "old version not found in Word: «{0}»";
             d["al cursore: {0} annotazioni in «{1}»"] = "at cursor: {0} annotations in «{1}»";
             d["{0} con una frase del file regole: un'annotazione per frase."] = "{0} with a phrase from the rules file: one annotation per phrase.";
+            d["ModelProof – Testi corretti nell'Excel"] = "ModelProof – Texts corrected in Excel";
+            d["Nella checklist alcuni testi scritti dal plugin sono stati modificati a mano e non coincidono più con le annotazioni. Questi pezzi dell'Excel si somigliano molto: sono le stesse annotazioni? Spuntate = il plugin prende il testo dell'Excel."] = "In the checklist some texts written by the plugin were changed by hand and no longer match the annotations. These pieces of the Excel are very similar: are they the same annotations? Ticked = the plugin takes the Excel text.";
+            d["Testo del plugin"] = "Plugin text";
+            d["Testo nell'Excel"] = "Text in Excel";
+            d["Sì, sono le stesse"] = "Yes, they are the same";
+            d["Testi dell'Excel lasciati come sono: le annotazioni non cambiano."] = "Excel texts left as they are: the annotations do not change.";
+            d["{0} annotazioni aggiornate con il testo dell'Excel."] = "{0} annotations updated with the Excel text.";
         }
     }
 }

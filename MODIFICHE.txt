@@ -960,3 +960,9 @@ ModelProof – registro delle modifiche
    - frasi nel file regole, sezione [FRASI_CHECKLIST] (regola, il messaggio contiene, tema, frase, nota): le righe della
      stessa frase diventano un'annotazione sola, scritta come nei report dell'utente. Segnaposto {elementi}, {ids},
      {campo}, {valore}, {valori}, {categoria}, {messaggio}, {1} {2} {3}.
+
+175. Testi delle annotazioni corretti a mano nell'Excel (una lettera, una parola): quando la cella non contiene più
+   uguale il testo di un'annotazione già scritta, il plugin cerca nella cella il pezzo più simile (almeno 75%, tra «;»,
+   parentesi e righe) e chiede «sono le stesse?» con l'elenco voce / testo del plugin / testo nell'Excel. Spuntate →
+   l'annotazione prende il testo dell'Excel (le note nel testo restano) e, se il blocco del plugin torna a coincidere,
+   il plugin lo riconosce di nuovo come suo. Le risposte «no» non si richiedono finché la finestra è aperta.

@@ -1967,8 +1967,60 @@ namespace ModelProof
                 if (blocks.Count == 0) _sheet.ShowMessage(L.T("Nessuna voce compilata."));
                 else _sheet.SetBlocks(blocks, cur != _lastShown ? cur : null);
                 _lastShown = cur;
+                if (!_askingEdits) BeginInvoke(new Action(AskEditedInExcel));   // a disegno finito
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
+        }
+
+        private bool _askingEdits;
+        private readonly HashSet<string> _askedEdits = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Testi delle annotazioni corretti a mano nell'Excel (una lettera, una parola): il plugin non li trova più uguali
+        /// ma trova un pezzo molto simile nella cella e chiede se è la stessa annotazione; se sì, prende il testo
+        /// dell'Excel (e riconosce di nuovo il suo blocco). Le risposte «no» non si richiedono finché la finestra è aperta.
+        /// </summary>
+        private void AskEditedInExcel()
+        {
+            if (_askingEdits || _notes == null || _xlsx == null || IsDisposed) return;
+            List<ChecklistNotes.EditedInExcel> found;
+            try { found = _notes.FindEditedInExcel(_xlsx); }
+            catch (Exception ex) { Log.Error("Testi corretti nell'Excel", ex); return; }
+            found = found.Where(f => !_askedEdits.Contains(f.Entry.Order + "|" + f.New)).ToList();
+            if (found.Count == 0) return;
+            _askingEdits = true;
+            try
+            {
+                foreach (var f in found) _askedEdits.Add(f.Entry.Order + "|" + f.New);
+                using (var dlg = new MpForm { Text = L.T("ModelProof – Testi corretti nell'Excel"), StartPosition = FormStartPosition.CenterParent,
+                    Size = new Size(900, 380), MinimumSize = new Size(560, 240), MinimizeBox = false, ShowInTaskbar = false })
+                {
+                    var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 10, 10, 6), MaximumSize = new Size(860, 0),
+                        Text = L.T("Nella checklist alcuni testi scritti dal plugin sono stati modificati a mano e non coincidono più con le annotazioni. Questi pezzi dell'Excel si somigliano molto: sono le stesse annotazioni? Spuntate = il plugin prende il testo dell'Excel.") };
+                    var list = new ListView { Dock = DockStyle.Fill, View = View.Details, CheckBoxes = true, FullRowSelect = true, ShowItemToolTips = true };
+                    list.Columns.Add(L.T("Voce"), 55);
+                    list.Columns.Add(L.T("Testo del plugin"), 390);
+                    list.Columns.Add(L.T("Testo nell'Excel"), 390);
+                    foreach (var f in found)
+                        list.Items.Add(new ListViewItem(new[] { f.Voce, f.Old, f.New }) { Checked = true, Tag = f, ToolTipText = f.Old + "\n→\n" + f.New });
+                    var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(8) };
+                    var yes = new RoundButton { Text = L.T("Sì, sono le stesse"), AutoSize = true, DialogResult = DialogResult.OK };
+                    var no = new RoundButton { Text = L.T("No"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                    bar.Controls.Add(no); bar.Controls.Add(yes);
+                    dlg.Controls.Add(list); dlg.Controls.Add(help); dlg.Controls.Add(bar);
+                    dlg.AcceptButton = yes; dlg.CancelButton = no;
+                    UiTheme.Apply(dlg, yes);
+                    if (dlg.ShowDialog(this) != DialogResult.OK) { _status.Text = L.T("Testi dell'Excel lasciati come sono: le annotazioni non cambiano."); return; }
+                    int n = 0;
+                    foreach (ListViewItem it in list.Items)
+                        if (it.Checked) { _notes.AdoptEdited((ChecklistNotes.EditedInExcel)it.Tag, _xlsx); n++; }
+                    if (n == 0) return;
+                    Commit();
+                    FillList();
+                    _status.Text = L.F("{0} annotazioni aggiornate con il testo dell'Excel.", n);
+                }
+            }
+            finally { _askingEdits = false; }
         }
 
         // ------------------------------------------------------------------ annulla (Ctrl+Z)

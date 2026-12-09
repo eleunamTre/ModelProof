@@ -586,6 +586,146 @@ namespace ModelProof
             return f == null ? "" : f.Text ?? "";
         }
 
+        // ------------------------------------------------------------------ testo corretto a mano nell'Excel
+
+        /// <summary>Annotazione scritta il cui testo nella cella è stato corretto a mano (es. una lettera, una parola).</summary>
+        internal sealed class EditedInExcel
+        {
+            public NoteEntry Entry;
+            public string Voce = "", Old = "", New = "";
+            public int Row;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxFilePrefix =
+            new System.Text.RegularExpressions.Regex(@"^File [^\-–]{1,24}?\s+[-–]\s+", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Voci la cui cella dei commenti non contiene più, uguale, il testo di qualche annotazione già scritta: per
+        /// ognuna il pezzo della cella più simile (almeno 75%), da proporre all'utente come «è la stessa?».
+        /// </summary>
+        private Dictionary<string, string> _editCheck;   // non salvato (e i campi non salvati arrivano null dal file)
+
+        public List<EditedInExcel> FindEditedInExcel(ChecklistXlsx x)
+        {
+            var res = new List<EditedInExcel>();
+            if (_editCheck == null) _editCheck = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var g in Entries.Where(e => e.Written).GroupBy(e => e.Voce))
+            {
+                ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == g.Key);
+                if (item == null) continue;
+                string cell = (x.GetText(item.Row, "M") ?? "").Replace("\r\n", "\n");
+                if (cell.Trim().Length == 0) continue;
+                string previous = GetGenerated(g.Key + "|M");
+                if (previous.Length > 0 && cell.EndsWith(previous, StringComparison.Ordinal)) continue;   // testo del plugin intatto
+                // stessa cella e stesse annotazioni dell'ultimo controllo: niente di nuovo (l'anteprima si ridisegna spesso)
+                string sig = cell + "\u0000" + string.Join("\u0001", g.Select(e => e.Text));
+                string last;
+                if (_editCheck.TryGetValue(g.Key, out last) && last == sig) continue;
+                _editCheck[g.Key] = sig;
+                var parts = CellParts(cell);
+                var mine = new HashSet<string>(g.Select(e => PlainText(e)));
+                foreach (NoteEntry e in g)
+                {
+                    string t = PlainText(e);
+                    if (t.Length < 8 || cell.IndexOf(t, StringComparison.Ordinal) >= 0) continue;
+                    string best = null;
+                    double score = 0;
+                    foreach (string part in parts)
+                    {
+                        if (mine.Contains(part)) continue;   // è il testo di un'altra annotazione
+                        foreach (string v in Variants(part))
+                        {
+                            double sc = Similarity(t, v);
+                            if (sc > score) { score = sc; best = v; }
+                        }
+                    }
+                    if (best != null && score >= 0.75 && best != t)
+                        res.Add(new EditedInExcel { Entry = e, Voce = g.Key, Old = t, New = best, Row = item.Row });
+                }
+            }
+            return res;
+        }
+
+        /// <summary>
+        /// L'utente conferma che il testo corretto nell'Excel è la stessa annotazione: diventa il suo testo e, se il
+        /// blocco del plugin nella cella torna a coincidere, il plugin lo riconosce di nuovo come suo.
+        /// </summary>
+        public void AdoptEdited(EditedInExcel ed, ChecklistXlsx x)
+        {
+            NoteEntry e = ed.Entry;
+            // le note messe nel testo («^2») restano dove erano se il numero c'è ancora nello stesso punto: qui il
+            // testo nuovo prende i numeri come testo semplice, quindi si rimettono i segni dove c'erano
+            string text = ed.New;
+            foreach (System.Text.RegularExpressions.Match m in NoteEntry.RxMark.Matches(e.Text ?? ""))
+            {
+                string before = NoteEntry.RxMark.Replace((e.Text ?? "").Substring(0, m.Index), "$1");
+                int at = before.Length <= text.Length ? before.Length : -1;
+                if (at >= 0 && text.Substring(at).StartsWith(m.Groups[1].Value, StringComparison.Ordinal))
+                    text = text.Substring(0, at) + "^" + text.Substring(at);
+            }
+            e.Text = text;
+            e.OldText = "";
+            Relink(ed.Voce, ed.Row, x);
+        }
+
+        /// <summary>Se la cella finisce di nuovo con il testo delle annotazioni scritte, il plugin lo riconosce come suo.</summary>
+        public void Relink(string voce, int row, ChecklistXlsx x)
+        {
+            string cell = (x.GetText(row, "M") ?? "").Replace("\r\n", "\n");
+            string composed = Plain(Compose(voce, n => n.Written));
+            if (composed.Length == 0) return;
+            if (cell.EndsWith("\n\n" + composed, StringComparison.Ordinal)) SetGenerated(voce + "|M", "\n\n" + composed);
+            else if (cell == composed) SetGenerated(voce + "|M", composed);
+        }
+
+        private static string PlainText(NoteEntry e)
+        {
+            return NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1");
+        }
+
+        /// <summary>Pezzi della cella: tra «;», parentesi e righe, senza «File ARC - » e senza spazi ai lati.</summary>
+        private static List<string> CellParts(string cell)
+        {
+            var res = new List<string>();
+            foreach (string line in cell.Split('\n'))
+                foreach (string raw in line.Split(';', '(', ')'))
+                {
+                    string p = RxFilePrefix.Replace(raw.Trim(), "").Trim();
+                    if (p.Length >= 6) res.Add(p);
+                }
+            return res.Distinct().ToList();
+        }
+
+        /// <summary>Il pezzo com'è e senza il numero della nota attaccato in fondo (1 o 2 cifre, nella cella in apice).</summary>
+        private static IEnumerable<string> Variants(string part)
+        {
+            yield return part;
+            for (int k = 1; k <= 2 && part.Length > k; k++)
+                if (char.IsDigit(part[part.Length - k])) yield return part.Substring(0, part.Length - k).TrimEnd();
+                else yield break;
+        }
+
+        /// <summary>Somiglianza 0–1 (distanza di Levenshtein sulla lunghezza maggiore).</summary>
+        private static double Similarity(string a, string b)
+        {
+            if (a == b) return 1;
+            int n = a.Length, m = b.Length;
+            if (n == 0 || m == 0) return 0;
+            if (Math.Abs(n - m) > Math.Max(n, m) / 3) return 0;   // lunghezze troppo diverse
+            if ((long)n * m > 4000000) return 0;                    // testi lunghissimi: non si confrontano
+            var prev = new int[m + 1];
+            var cur = new int[m + 1];
+            for (int j = 0; j <= m; j++) prev[j] = j;
+            for (int i = 1; i <= n; i++)
+            {
+                cur[0] = i;
+                for (int j = 1; j <= m; j++)
+                    cur[j] = Math.Min(Math.Min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                var t = prev; prev = cur; cur = t;
+            }
+            return 1.0 - (double)prev[m] / Math.Max(n, m);
+        }
+
         public string GetGenerated(string key)
         {
             GeneratedCell g = Generated.FirstOrDefault(x => x.Key == key);
