@@ -945,3 +945,9 @@ ModelProof – registro delle modifiche
    colore normale si rimetteva solo se la cella aveva già colori misti. Ora si rimette sempre (colore normale della
    cella, o quello del suo stile se la cella era tutta rossa), poi apici e colori dove servono. Le celle già tutte
    rosse si sistemano alla prossima scrittura.
+
+173. «Riscrivi nel Word» (tasto destro nell'elenco): per un'annotazione già nel Word (es. con l'immagine rifatta) alla
+   prossima «Scrivi nella checklist» la versione vecchia si toglie dal Word (il paragrafo con quel testo e, subito
+   sotto, quello della sua immagine) e quella attuale va in fondo alla parte del suo file, come le altre; con Word
+   aperto o chiuso. Il testo inserito nel Word si ricorda nell'annotazione (WordText); se la versione vecchia non si
+   trova lo scrive nel registro. «Al cursore» scrive nel registro quante annotazioni e in quale documento.

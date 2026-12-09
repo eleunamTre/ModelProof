@@ -193,7 +193,7 @@ namespace ModelProof
         /// riconosce dal segnalibro nascosto del plugin o dal testo («File ARC» scritto a mano). Si scrive su una copia,
         /// poi la copia sostituisce il file.
         /// </summary>
-        public static void Insert(string path, List<IGrouping<string, NoteEntry>> byFile)
+        public static void Insert(string path, List<IGrouping<string, NoteEntry>> byFile, List<string> remove = null)
         {
             string tmp = path + ".tmp";
             if (File.Exists(tmp)) File.Delete(tmp);
@@ -215,6 +215,7 @@ namespace ModelProof
                     int numId = AddBulletNumbering(zip, rels, types);
                     var ids = new Counters(doc);
                     MaxHeightEmu = HalfPage(body);   // due annotazioni per pagina
+                    if (remove != null) RemoveOld(body, remove);
 
                     foreach (var file in byFile)
                     {
@@ -267,6 +268,24 @@ namespace ModelProof
                 File.Copy(tmp, path, true);
             }
             finally { try { File.Delete(tmp); } catch { } }
+        }
+
+        /// <summary>
+        /// Versione vecchia di annotazioni da riscrivere: il paragrafo con esattamente quel testo e, subito dopo, il
+        /// paragrafo della sua immagine (solo un disegno, senza testo).
+        /// </summary>
+        private static void RemoveOld(XElement body, List<string> texts)
+        {
+            foreach (string text in texts)
+            {
+                string want = text.Trim();
+                XElement p = body.Elements(W + "p").FirstOrDefault(e => string.Concat(e.Descendants(W + "t").Select(t => (string)t)).Trim() == want);
+                if (p == null) continue;
+                XElement next = p.ElementsAfterSelf().FirstOrDefault();
+                if (next != null && next.Name == W + "p" && next.Descendants(W + "drawing").Any() &&
+                    string.Concat(next.Descendants(W + "t").Select(t => (string)t)).Trim().Length == 0) next.Remove();
+                p.Remove();
+            }
         }
 
         internal static string EntryText(NoteEntry e)

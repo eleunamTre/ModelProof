@@ -363,6 +363,19 @@ namespace ModelProof
                 _status.Text = L.T("Segnata per il Word: ci va con «Scrivi nella checklist», oppure subito con «Inserisci nel Word al cursore».");
             });
             menu.Items.Add(L.T("Togli dal Word"), null, (s, e) => ForSelected(x => x.ToWord = false));
+            menu.Items.Add(L.T("Riscrivi nel Word"), null, (s, e) =>
+            {
+                // già nel Word (es. con un'immagine rifatta): alla scrittura la versione vecchia si toglie e quella attuale
+                // va nel primo punto libero della parte del suo file
+                ForSelected(x =>
+                {
+                    if (x.InWord && string.IsNullOrEmpty(x.WordText)) x.WordText = DocxReport.EntryText(x);
+                    x.ReplaceInWord = x.InWord;
+                    x.ToWord = true;
+                    x.InWord = false;
+                });
+                _status.Text = L.T("Con «Scrivi nella checklist» la versione vecchia si toglie dal Word (testo e immagine sotto) e quella attuale va in fondo alla parte del suo file.");
+            });
             menu.Items.Add(L.T("Inserisci nel Word al cursore"), null, (s, e) => InsertAtCursor());
             menu.Items.Add(L.T("Nuova immagine della vista"), null, (s, e) =>
             {
@@ -1987,7 +2000,7 @@ namespace ModelProof
             {
                 bool saved;
                 if (!WordLive.InsertAtCursor(sel, _notes.BackupDir, out saved)) { _status.Text = L.T("Word non è aperto (o non ha documenti aperti)."); return; }
-                foreach (NoteEntry e in sel) { e.ToWord = true; e.InWord = true; }   // la scrittura in ordine non le ripete
+                foreach (NoteEntry e in sel) { e.ToWord = true; e.InWord = true; e.ReplaceInWord = false; e.WordText = DocxReport.EntryText(e); }   // la scrittura in ordine non le ripete
                 Commit();
                 FillList();
                 _status.Text = saved ? L.F("{0} annotazioni inserite nel Word al cursore e salvato (Ctrl+Z in Word per toglierle).", sel.Count)

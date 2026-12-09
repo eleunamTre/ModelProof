@@ -619,6 +619,7 @@ namespace ModelProof
             if (full.Length > 0 && File.Exists(full))
                 try { ChecklistXlsx.BackupFile(full, backupDir); } catch (Exception ex) { Log.Error("Copia del Word", ex); }
             object sel = Com.Get(app, "Selection");
+            Log.Write("Word", L.F("al cursore: {0} annotazioni in «{1}»", entries.Count(), Com.Get(doc, "Name") as string ?? ""));
             SetHalfPage(doc);   // due annotazioni per pagina
             var have = new HashSet<string>(FileHeads(doc).Select(h => h.Label), StringComparer.OrdinalIgnoreCase);
             Undo(app, true);
@@ -698,6 +699,32 @@ namespace ModelProof
         }
 
         /// <summary>Paragrafo nuovo a «pos» (inizio di un paragrafo): testo, stile, puntato, segnalibro. Restituisce la fine.</summary>
+        /// <summary>
+        /// Versione vecchia di un'annotazione da riscrivere: il paragrafo con esattamente quel testo e, subito dopo, il
+        /// paragrafo della sua immagine (senza testo, con un'immagine in linea o ancorata).
+        /// </summary>
+        private static void RemoveOld(object doc, string text)
+        {
+            string want = text.Trim();
+            object paras = Com.Get(doc, "Paragraphs");
+            int n = Com.Int(Com.Get(paras, "Count"));
+            for (int i = 1; i <= n; i++)
+            {
+                object p = Com.Get(paras, "Item", i);
+                object r = Com.Get(p, "Range");
+                if (((Com.Get(r, "Text") as string) ?? "").Trim() != want) continue;
+                if (i < n)
+                {
+                    object nr = Com.Get(Com.Get(paras, "Item", i + 1), "Range");
+                    bool hasImage = Com.Int(Com.Get(Com.Get(nr, "InlineShapes"), "Count")) > 0 || Com.Int(Com.Get(Com.Get(nr, "ShapeRange"), "Count")) > 0;
+                    if (hasImage && ((Com.Get(nr, "Text") as string) ?? "").Trim().Trim('\u0001', '\a').Trim().Length == 0) Com.Call(nr, "Delete");
+                }
+                Com.Call(r, "Delete");
+                return;
+            }
+            Log.Write("Word", L.F("versione vecchia non trovata nel Word: «{0}»", want.Length > 50 ? want.Substring(0, 50) + "…" : want));
+        }
+
         private static int Para(object doc, int pos, string text, int style, bool bullet, string bookmark)
         {
             object r = Com.Call(doc, "Range", pos, pos);
@@ -747,13 +774,14 @@ namespace ModelProof
         /// loro file; un file nuovo al suo posto (ARC, MEP, URS, altri). Un solo Ctrl+Z. Alla fine si salva il documento
         /// (come per l'Excel: annotazioni segnate come scritte = davvero nel file).
         /// </summary>
-        public static void InsertOrdered(object doc, List<IGrouping<string, NoteEntry>> byFile)
+        public static void InsertOrdered(object doc, List<IGrouping<string, NoteEntry>> byFile, List<string> remove = null)
         {
             object app = Com.Get(doc, "Application");
             SetHalfPage(doc);   // due annotazioni per pagina
             Undo(app, true);
             try
             {
+                if (remove != null) foreach (string t in remove) RemoveOld(doc, t);
                 foreach (var file in byFile)
                 {
                     List<Head> heads = FileHeads(doc);

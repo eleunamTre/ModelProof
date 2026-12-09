@@ -25,6 +25,8 @@ namespace ModelProof
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
         [DataMember] public string OldText = "";    // testo com'era nell'Excel prima di una modifica (si corregge lì, al suo posto)
         [DataMember] public string Color = "";      // colore del testo nell'Excel («RRGGBB», es. rosso = provvisoria); vuoto = normale
+        [DataMember] public string WordText = "";   // testo com'è stato inserito nel Word (per ritrovarlo e sostituirlo)
+        [DataMember] public bool ReplaceInWord;     // alla prossima scrittura: togli dal Word la versione vecchia e rimettila
 
         /// <summary>Note messe dall'utente dentro il testo («^2» = nota 2 in apice in quel punto).</summary>
         public static readonly System.Text.RegularExpressions.Regex RxMark = new System.Text.RegularExpressions.Regex(@"\^(\d{1,2})");
@@ -188,11 +190,13 @@ namespace ModelProof
                 var byFile = ByFile(news, items);
                 // copia del Word com'è salvato, poi: aperto in Word → nel documento aperto (e si salva); altrimenti nel file
                 WordBackup = ChecklistXlsx.BackupFile(WordTarget, BackupDir);
+                // annotazioni da riscrivere nel Word: la versione vecchia (testo e immagine sotto) si toglie prima
+                var remove = news.Where(e => e.ReplaceInWord && !string.IsNullOrEmpty(e.WordText)).Select(e => e.WordText).Distinct().ToList();
                 object doc = WordLive.Document(WordTarget);
                 WordWasOpen = doc != null;
-                if (doc != null) WordLive.InsertOrdered(doc, byFile);
-                else DocxReport.Insert(WordTarget, byFile);
-                foreach (NoteEntry e in news) e.InWord = true;
+                if (doc != null) WordLive.InsertOrdered(doc, byFile, remove);
+                else DocxReport.Insert(WordTarget, byFile, remove);
+                foreach (NoteEntry e in news) { e.InWord = true; e.ReplaceInWord = false; e.WordText = DocxReport.EntryText(e); }
                 return WordTarget;
             }
             var entries = Entries.Where(e => e.ToWord && (!SkipWithoutImage || HasImage(e))).ToList();

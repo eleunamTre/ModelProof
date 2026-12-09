@@ -815,6 +815,10 @@ namespace ModelProof
             d["Aggiunge una riga per la nota selezionata con la voce scelta: il testo che scrivi vale solo in quella voce, le altre voci tengono il testo generale."] = "Adds a row for the selected note with the chosen item: the text you write applies only to that item, the other items keep the general text.";
             d["Excel occupato (cella in modifica): dal file salvato"] = "Excel busy (cell being edited): from the saved file";
             d["voce {0}: colore tolto a mano nell'Excel per «{1}»"] = "item {0}: colour removed by hand in Excel for «{1}»";
+            d["Riscrivi nel Word"] = "Rewrite in Word";
+            d["Con «Scrivi nella checklist» la versione vecchia si toglie dal Word (testo e immagine sotto) e quella attuale va in fondo alla parte del suo file."] = "With «Write to checklist» the old version is removed from Word (text and image below) and the current one goes at the end of its file's section.";
+            d["versione vecchia non trovata nel Word: «{0}»"] = "old version not found in Word: «{0}»";
+            d["al cursore: {0} annotazioni in «{1}»"] = "at cursor: {0} annotations in «{1}»";
         }
     }
 }
