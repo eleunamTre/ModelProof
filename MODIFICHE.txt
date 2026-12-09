@@ -990,3 +990,6 @@ ModelProof – registro delle modifiche
    - Sopra il riquadro resta solo una riga di spiegazione al posto dell'elenco grigio che occupava la finestra.
    - Messaggi composti («… – famiglie: …») e valori inseriti nei messaggi («compilato su … elementi o tipi»,
      «parametro di progetto, …») si riportano in italiano anche con l'interfaccia in inglese.
+
+180. Trascinando righe di tipi o famiglie nelle annotazioni si sceglie quali ID usare, come nella copia dei risultati:
+     «ID del tipo», «Un'istanza per tipo» o «Tutte le istanze». La domanda arriva a rilascio finito.

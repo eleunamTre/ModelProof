@@ -842,6 +842,10 @@ namespace ModelProof
             d["Bozza (non ancora aggiunta)"] = "Draft (not added yet)";
             d["Dai risultati: {0} annotazioni, una per riga nel riquadro sotto. Ritoccale lì (cancella una riga per toglierla); a destra si vede come finiranno nella cella."] = "From results: {0} annotations, one per line in the box below. Edit them there (delete a line to drop it); the right pane shows how they will look in the cell.";
             d["Ritocca le righe se serve, poi «＋ Nuova annotazione»."] = "Edit the lines if needed, then «＋ New annotation».";
+            d["{0} righe trascinate sono tipi o famiglie. Quali ID metto nelle annotazioni?"] = "{0} dragged rows are types or families. Which IDs should go in the annotations?";
+            d["ID del tipo"] = "Type IDs";
+            d["Un'istanza per tipo ({0})"] = "One instance per type ({0})";
+            d["Tutte le istanze ({0})"] = "All instances ({0})";
         }
     }
 }

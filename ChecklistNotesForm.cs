@@ -254,7 +254,8 @@ namespace ModelProof
             WrapIn(_selection, ann, 150);
             ann.Controls.Add(r3);
             _free = new FreeTextBox { Height = 62, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2), Padding = new Padding(1) };
-            _free.ResultsDropped += () => DropIssues(LastDrag);
+            // dopo il rilascio (la domanda sugli ID non deve bloccare il trascinamento ancora in corso)
+            _free.ResultsDropped += () => { var d = LastDrag; BeginInvoke(new Action(() => DropIssues(d))); };
             // bozza nella vista a destra mentre si scrive (un attimo dopo l'ultima battuta)
             var draftTimer = new Timer { Interval = 700 };
             draftTimer.Tick += (s, e) => { draftTimer.Stop(); RedrawDraft(); };
@@ -1417,19 +1418,38 @@ namespace ModelProof
 
         private void OnDragDrop(object sender, DragEventArgs e)
         {
-            DropIssues(e.Data.GetData(DragFormat) as List<Issue> ?? LastDrag);
+            var dropped = e.Data.GetData(DragFormat) as List<Issue> ?? LastDrag;
+            BeginInvoke(new Action(() => DropIssues(dropped)));
         }
 
         /// <summary>Righe dei risultati lasciate sulla finestra (anche sul campo del testo): voce, tema, annotazioni.</summary>
         private void DropIssues(List<Issue> issues)
         {
             if (issues == null || issues.Count == 0) return;
-            // file: etichetta dal nome del file della riga (o dal suo ruolo); le righe dei risultati non si toccano
-            _dropped = issues.Select(i => new Issue
+            // righe di tipi e famiglie: come nella copia dei risultati, si sceglie quali ID usare
+            int idMode = 0;   // 0 = ID del tipo, 1 = un'istanza per tipo, 2 = tutte le istanze
+            var typed = issues.Where(i => i.InstanceIds != null && i.InstanceIds.Count > 0).ToList();
+            if (typed.Count > 0)
             {
-                File = RoleLabel(i.Role, i.File), Category = i.Category, ElementId = i.ElementId, Message = i.Message,
-                Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? ""
-            }).ToList();
+                int one = typed.Count, all = typed.Sum(i => i.InstanceIds.Count);
+                idMode = Choice(L.F("{0} righe trascinate sono tipi o famiglie. Quali ID metto nelle annotazioni?", typed.Count),
+                    L.T("ID del tipo"), L.F("Un'istanza per tipo ({0})", one), L.F("Tutte le istanze ({0})", all));
+                if (idMode < 0) return;
+            }
+            // file: etichetta dal nome del file della riga (o dal suo ruolo); le righe dei risultati non si toccano
+            _dropped = new List<Issue>();
+            foreach (Issue i in issues)
+            {
+                IEnumerable<long> ids = new[] { i.ElementId };
+                if (idMode > 0 && i.InstanceIds != null && i.InstanceIds.Count > 0)
+                    ids = idMode == 1 ? new[] { i.ShowId >= 0 && i.InstanceIds.Contains(i.ShowId) ? i.ShowId : i.InstanceIds[0] } : (IEnumerable<long>)i.InstanceIds;
+                foreach (long id in ids)
+                    _dropped.Add(new Issue
+                    {
+                        File = RoleLabel(i.Role, i.File), Category = i.Category, ElementId = id, Message = i.Message,
+                        Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? ""
+                    });
+            }
             string voceNote = PickVoceForRules(_dropped);
             // tema proposto (se non già scelto): il messaggio se è uno solo, altrimenti il nome della regola
             if (_theme.Text.Trim().Length == 0 && !_dropped.Any(x => Phrase(x) != null))
