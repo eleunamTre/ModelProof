@@ -902,7 +902,8 @@ namespace ModelProof
 
         /// <summary>
         /// Colori messi a mano nell'Excel sul testo scritto dal plugin: se tutto il testo di un'annotazione (numeri delle
-        /// note esclusi) ha lo stesso colore, quello diventa il suo colore. Il colore si toglie solo dal plugin. Così alla
+        /// note esclusi) ha lo stesso colore, quello diventa il suo colore; se è tornato normale si toglie (solo con lettura
+        /// sicura della cella). Così alla
         /// riscrittura il colore resta e nel plugin si vede. Con l'Excel aperto solo se gli apici e i colori si sono letti.
         /// </summary>
         private void AdoptColors(ChecklistXlsx x, int row, string existingText, int start, string voce)
@@ -919,6 +920,9 @@ namespace ModelProof
                 bool s = r.Superscript || ChecklistXlsx.IsSuperscriptProps(r.RawProps);
                 for (int i = 0; i < r.Text.Length; i++, p++) { color[p] = c; sup[p] = s; }
             }
+            // il colore si può anche togliere solo se la formattazione della cella si è letta davvero (file salvato, o
+            // Excel aperto con la cella letta senza errori); altrimenti si aggiunge soltanto
+            bool sure = x.Live == null || x.LiveReliable != null && x.LiveReliable.Contains(row.ToString(CultureInfo.InvariantCulture) + "|M");
             string generated = existingText.Substring(start);
             foreach (NoteEntry e in Entries.Where(n => n.Voce == voce && n.Written))
             {
@@ -929,13 +933,19 @@ namespace ModelProof
                 var seen = new HashSet<string>();
                 for (int i = start + at; i < start + at + t.Length; i++)
                     if (!sup[i] && !char.IsWhiteSpace(existingText[i])) seen.Add(color[i] ?? "");
-                // colore uniforme messo a mano: si adotta. Mai il contrario (togliere il colore dell'annotazione perché
-                // nella cella non si legge): se la lettura non riesce si perderebbe il rosso «provvisoria».
-                string found = seen.Count == 1 ? seen.First() : "";
+                // colore uniforme messo a mano: si adotta; tornato normale a mano: si toglie, ma solo con lettura sicura
+                if (seen.Count != 1) continue;
+                string found = seen.First();
+                string shortText = t.Length > 40 ? t.Substring(0, 40) + "…" : t;
                 if (found.Length == 6 && found != (e.Color ?? ""))
                 {
-                    Log.Write("Checklist", L.F("voce {0}: colore {1} preso dall'Excel per «{2}»", voce, found, t.Length > 40 ? t.Substring(0, 40) + "…" : t));
+                    Log.Write("Checklist", L.F("voce {0}: colore {1} preso dall'Excel per «{2}»", voce, found, shortText));
                     e.Color = found;
+                }
+                else if (found.Length == 0 && (e.Color ?? "").Length > 0 && sure)
+                {
+                    Log.Write("Checklist", L.F("voce {0}: colore tolto a mano nell'Excel per «{1}»", voce, shortText));
+                    e.Color = "";
                 }
             }
         }
@@ -1090,7 +1100,13 @@ namespace ModelProof
             { "apparecchi idraulici", "apparecchio idraulico" }, { "apparecchi elettrici", "apparecchio elettrico" },
             { "apparecchi di illuminazione", "apparecchio di illuminazione" }, { "attrezzature meccaniche", "attrezzatura meccanica" },
             { "tubazioni", "tubazione" }, { "raccordi tubazioni", "raccordo" }, { "accessori tubazioni", "accessorio tubazione" },
-            { "condotti", "condotto" }, { "canaline", "canalina" }, { "passerelle portacavi", "passerella" },
+            { "condotti", "condotto" }, { "raccordi condotto", "raccordo condotto" }, { "accessori condotto", "accessorio condotto" },
+            { "raccordi tubazione", "raccordo tubazione" }, { "accessori tubazione", "accessorio tubazione" },
+            { "condotti flessibili", "condotto flessibile" }, { "tubazioni flessibili", "tubazione flessibile" },
+            { "terminali aria", "terminale aria" }, { "raccordi canalina", "raccordo canalina" },
+            { "raccordi passerella portacavi", "raccordo passerella portacavi" }, { "dispositivi elettrici", "dispositivo elettrico" },
+            { "dispositivi dati", "dispositivo dati" }, { "dispositivi di sicurezza", "dispositivo di sicurezza" },
+            { "dispositivi antincendio", "dispositivo antincendio" }, { "sprinkler", "sprinkler" }, { "canaline", "canalina" }, { "passerelle portacavi", "passerella" },
             { "estrusioni muro", "estrusione muro" }, { "circuiti elettrici", "circuito elettrico" }, { "bordi solaio", "bordo solaio" }, { "superfici topografiche", "superficie topografica" },
             { "vuoti", "vuoto" }, { "aperture", "apertura" }, { "lucernari", "lucernario" }
         };
@@ -1114,8 +1130,22 @@ namespace ModelProof
             name = name.ToLowerInvariant();
             string s;
             if (single && Singular.TryGetValue(name, out s)) return s;
+            if (single)
+            {
+                // nome di più parole non nell'elenco: si mette al singolare la prima («raccordi xxx» → «raccordo xxx»)
+                int sp = name.IndexOf(' ');
+                string first = sp > 0 ? name.Substring(0, sp) : name;
+                if (FirstWord.TryGetValue(first, out s)) return s + (sp > 0 ? name.Substring(sp) : "");
+            }
             return name;
         }
+
+        private static readonly Dictionary<string, string> FirstWord = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "raccordi", "raccordo" }, { "accessori", "accessorio" }, { "dispositivi", "dispositivo" }, { "terminali", "terminale" },
+            { "apparecchi", "apparecchio" }, { "condotti", "condotto" }, { "tubazioni", "tubazione" }, { "elementi", "elemento" },
+            { "sistemi", "sistema" }, { "pannelli", "pannello" }, { "montanti", "montante" }, { "attrezzature", "attrezzatura" },
+        };
 
         /// <summary>«muri ID: 1,2 e pavimento ID: 3» per gli elementi di uno stesso file.</summary>
         public static string ItemText(IEnumerable<PickedElement> items, ProjectConfig cfg)

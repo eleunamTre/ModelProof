@@ -932,3 +932,10 @@ ModelProof – registro delle modifiche
    Revit, che aspettava, si bloccava. Ora prima di ogni lettura o scrittura il plugin chiede a Excel se è pronto da un
    altro thread (al massimo 1,5 s): se non lo è, l'anteprima usa il file salvato («Excel occupato (cella in
    modifica)») e la scrittura si ferma con il messaggio di premere Invio o Esc in Excel.
+
+170. Testo delle annotazioni al singolare anche per le categorie degli impianti: «raccordo condotto», «accessorio
+   tubazione», «terminale aria», «dispositivo elettrico»…; per un nome di più parole che non è nell'elenco si mette
+   al singolare la prima parola («raccordi …» → «raccordo …», «accessori …», «dispositivi …»…).
+171. Colori: se nell'Excel il testo di un'annotazione viene rimesso normale a mano, alla scrittura il plugin toglie il
+   colore anche all'annotazione (prima lo rimetteva rosso), ma solo se la formattazione della cella si è letta davvero
+   (file salvato, o Excel aperto con la cella letta senza errori); altrimenti lo lascia. Scritto nel registro.

@@ -55,6 +55,8 @@ namespace ModelProof
         public Dictionary<string, string> Live;
         /// <summary>Excel aperto: pezzi di testo delle celle dei commenti e delle note con i numeri in apice (se letti).</summary>
         public Dictionary<string, List<TextRun>> LiveRuns;
+        /// <summary>Excel aperto: celle di cui apici e colori si sono letti davvero (anche «tutta uguale»).</summary>
+        public HashSet<string> LiveReliable;
         /// <summary>Celle cambiate (per scriverle anche nell'Excel aperto).</summary>
         public readonly List<CellChange> Changes = new List<CellChange>();
 

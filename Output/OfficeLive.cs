@@ -268,7 +268,8 @@ namespace ModelProof
                 }
             x.Live = live;
             x.LiveRuns = null;
-            try { x.LiveRuns = SuperscriptRuns(Sheet(wb, x.SheetName), x.Items.Select(it => it.Row).ToList(), first, last, live); }
+            x.LiveReliable = new HashSet<string>();
+            try { x.LiveRuns = SuperscriptRuns(Sheet(wb, x.SheetName), x.Items.Select(it => it.Row).ToList(), first, last, live, x.LiveReliable); }
             catch (Exception ex) { Log.Error("Apici dall'Excel aperto", ex); }   // senza: l'anteprima li riconosce dalla posizione
             return true;
         }
@@ -284,7 +285,8 @@ namespace ModelProof
         /// <summary>Dimentica apici e colori letti: alla prossima lettura si rileggono (colori cambiati a mano).</summary>
         public static void ClearRichCache() { _supCache.Clear(); }
 
-        private static Dictionary<string, List<TextRun>> SuperscriptRuns(object ws, List<int> rows, int first, int last, Dictionary<string, string> plain)
+        private static Dictionary<string, List<TextRun>> SuperscriptRuns(object ws, List<int> rows, int first, int last, Dictionary<string, string> plain,
+            HashSet<string> reliable)
         {
             var res = new Dictionary<string, List<TextRun>>();
             foreach (string colName in new[] { "M", "N" })
@@ -292,7 +294,12 @@ namespace ModelProof
                 object colFont = Com.Get(Com.Get(ws, "Range", colName + first + ":" + colName + last), "Font");
                 object allSup = Com.Get(colFont, "Superscript"), allColor = Com.Get(colFont, "Color");
                 bool anySup = allSup == null || allSup is DBNull, anyColor = allColor == null || allColor is DBNull;
-                if (!anySup && !anyColor) continue;   // nessuna cella con apici o colori in questa colonna
+                if (!anySup && !anyColor)
+                {
+                    // nessuna cella con apici o colori in questa colonna: formattazione nota per tutte
+                    foreach (int row in rows) reliable.Add(row.ToString(CultureInfo.InvariantCulture) + "|" + colName);
+                    continue;
+                }
                 foreach (int row in rows)
                 {
                     string key = row.ToString(CultureInfo.InvariantCulture) + "|" + colName;
@@ -301,12 +308,16 @@ namespace ModelProof
                     Tuple<string, List<TextRun>> cached;
                     if (_supCache.TryGetValue(key, out cached) && cached.Item1 == text)
                     {
+                        reliable.Add(key);
                         if (cached.Item2 != null) res[key] = cached.Item2;
                         continue;
                     }
                     List<TextRun> runs = null;
-                    try { runs = RichRuns(Com.Get(ws, "Range", colName + row.ToString(CultureInfo.InvariantCulture)), text, anySup, anyColor); }
-                    catch (Exception ex) { Log.Error("Apici e colori della cella " + key, ex); runs = null; }
+                    bool ok;
+                    try { runs = RichRuns(Com.Get(ws, "Range", colName + row.ToString(CultureInfo.InvariantCulture)), text, anySup, anyColor, out ok); }
+                    catch (Exception ex) { Log.Error("Apici e colori della cella " + key, ex); runs = null; ok = false; }
+                    if (!ok) continue;   // lettura non riuscita: né in memoria né affidabile
+                    reliable.Add(key);
                     _supCache[key] = Tuple.Create(text, runs);
                     if (runs != null) res[key] = runs;
                 }
@@ -315,12 +326,13 @@ namespace ModelProof
         }
 
         /// <summary>Pezzi di una cella con apici e colori (null se la cella è tutta uguale o se qualcosa non torna).</summary>
-        private static List<TextRun> RichRuns(object cell, string text, bool checkSup, bool checkColor)
+        private static List<TextRun> RichRuns(object cell, string text, bool checkSup, bool checkColor, out bool ok)
         {
+            ok = false;
             object font = Com.Get(cell, "Font");
             object mixedSup = checkSup ? Com.Get(font, "Superscript") : false, mixedColor = checkColor ? Com.Get(font, "Color") : 0;
             bool supMixed = mixedSup == null || mixedSup is DBNull, colorMixed = mixedColor == null || mixedColor is DBNull;
-            if (!supMixed && !colorMixed) return null;
+            if (!supMixed && !colorMixed) { ok = true; return null; }   // cella tutta uguale
             string raw = Convert.ToString(Com.Get(cell, "Value2"), CultureInfo.InvariantCulture) ?? "";
             if (raw.Replace("\r\n", "\n") != text || raw.Length != text.Length) return null;   // posizioni sicure solo con «\n»
             var sup = new bool[text.Length];
@@ -346,6 +358,7 @@ namespace ModelProof
                 runs.Add(new TextRun(text.Substring(start, i - start), sup[start]) { Color = sup[start] ? "" : color[start] ?? "" });
                 start = i;
             }
+            ok = true;
             return runs.Any(r => r.Superscript || r.Color.Length > 0) ? runs : null;
         }
 
