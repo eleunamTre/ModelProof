@@ -69,7 +69,7 @@ namespace ModelProof
             _instance._excluded = saved.Excluded;
             _instance.Fill(saved.Rows, saved.OnlyWrong, documentKey);
             if (!_instance.Visible) _instance.Show();
-            _instance.Activate();
+            _instance.BringBack();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

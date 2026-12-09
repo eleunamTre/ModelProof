@@ -71,7 +71,7 @@ namespace ModelProof
             }
             f.Fill(s, documentKey);
             if (!f.Visible) f.Show();
-            f.Activate();
+            f.BringBack();
         }
 
         /// <summary>Esclusioni cambiate (finestra delle opzioni): la finestra aperta del controllo si aggiorna.</summary>

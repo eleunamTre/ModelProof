@@ -54,7 +54,7 @@ namespace ModelProof
                 else _instance.Show();
                 _instance._shown = true;
             }
-            _instance.Activate();
+            _instance.BringBack();
         }
 
         /// <summary>
@@ -74,7 +74,7 @@ namespace ModelProof
             _instance._picking = false;
             _instance.UpdateStatus();
             if (!_instance.Visible) _instance.Show();
-            _instance.Activate();
+            _instance.BringBack();
             _instance._picks.Focus();
         }
 

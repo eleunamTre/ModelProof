@@ -145,6 +145,45 @@ namespace ModelProof
             try { Refresh(); } catch { }
             Location = _target.Value;
             _target = Point.Empty; // non nullo: la prossima volta (finestra nascosta e rimostrata) non si ripete
+            if (!OnSomeScreen()) MoveToCursorScreen();
+        }
+
+        /// <summary>
+        /// Rimostra la finestra dove si vede: ridotta a icona → di nuovo normale; finita fuori da tutti gli schermi
+        /// (schermo staccato, spostata tra schermi con scale diverse, posizione di «nascosta» rimasta) → sullo schermo
+        /// del mouse, cioè quello da cui si è premuto il comando in Revit. Poi in primo piano.
+        /// </summary>
+        public void BringBack()
+        {
+            try
+            {
+                if (!Visible) Show();
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                if (!OnSomeScreen()) MoveToCursorScreen();
+                Activate();
+                BringToFront();
+            }
+            catch { }
+        }
+
+        /// <summary>La barra del titolo si vede almeno in parte (120×20 pixel) su uno schermo.</summary>
+        private bool OnSomeScreen()
+        {
+            if (WindowState != FormWindowState.Normal) return true;
+            var title = new Rectangle(Left, Top, Width, 30);
+            foreach (Screen sc in Screen.AllScreens)
+            {
+                Rectangle r = Rectangle.Intersect(sc.WorkingArea, title);
+                if (r.Width >= 120 && r.Height >= 20) return true;
+            }
+            return false;
+        }
+
+        private void MoveToCursorScreen()
+        {
+            Rectangle wa = Screen.FromPoint(Cursor.Position).WorkingArea;
+            int w = Math.Min(Width, wa.Width - 40), h = Math.Min(Height, wa.Height - 40);
+            Bounds = new Rectangle(wa.Left + (wa.Width - w) / 2, wa.Top + (wa.Height - h) / 2, w, h);
         }
     }
 }

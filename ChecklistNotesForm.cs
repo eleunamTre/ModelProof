@@ -79,7 +79,7 @@ namespace ModelProof
             _instance._hostLabel = hostLabel ?? "";
             _instance.VoceChanged();   // temi dal file regole
             if (picked != null) _instance.SetSelection(picked);
-            _instance.Activate();
+            _instance.BringBack();
         }
 
         /// <summary>
@@ -107,7 +107,7 @@ namespace ModelProof
         }
 
         /// <summary>Dopo una scelta in Revit: la finestra torna davanti.</summary>
-        public static void BringBack()
+        public static void BackAfterPick()
         {
             if (IsOpen) try { _instance.Activate(); } catch { }
         }

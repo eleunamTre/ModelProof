@@ -993,3 +993,9 @@ ModelProof – registro delle modifiche
 
 180. Trascinando righe di tipi o famiglie nelle annotazioni si sceglie quali ID usare, come nella copia dei risultati:
      «ID del tipo», «Un'istanza per tipo» o «Tutte le istanze». La domanda arriva a rilascio finito.
+
+181. Finestre perse su altri schermi: ripremendo il comando in Revit la finestra torna visibile.
+   - Ridotta a icona: torna normale. Fuori da tutti gli schermi (schermo staccato o spento, spostata tra schermi con
+     scale diverse, posizione nascosta rimasta): si sposta al centro dello schermo del mouse, rimpicciolita se serve.
+   - Vale per risultati, configurazione, annotazioni checklist, collegamenti, legenda livelli e verifiche geometriche;
+     il controllo si fa anche alla prima apertura.

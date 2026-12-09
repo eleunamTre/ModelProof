@@ -153,7 +153,7 @@ namespace ModelProof
                 if (refs == null || refs.Count == 0) return;
                 try { uidoc.Selection.SetReferences(refs); } catch { }   // evidenziati in Revit
                 ChecklistNotesForm.OnRevitSelection(ChecklistSelection.Picked(uidoc.Document, refs, null));
-                ChecklistNotesForm.BringBack();
+                ChecklistNotesForm.BackAfterPick();
             }
             catch (Exception ex) { Log.Error("Elementi dei collegamenti", ex); }
         }

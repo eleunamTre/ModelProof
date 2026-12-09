@@ -44,7 +44,7 @@ namespace ModelProof
                 else _instance.Show();
                 _instance._shown = true;
             }
-            _instance.Activate();
+            _instance.BringBack();
         }
 
         /// <summary>Configurazione da usare per i controlli: quella già letta, altrimenti l'ultimo file scelto.</summary>

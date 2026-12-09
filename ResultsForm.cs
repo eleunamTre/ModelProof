@@ -58,7 +58,7 @@ namespace ModelProof
                 else _instance.Show();
                 _instance._shown = true;
             }
-            _instance.Activate();
+            _instance.BringBack();
         }
 
         private ResultsForm()
