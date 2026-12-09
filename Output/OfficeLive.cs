@@ -196,6 +196,18 @@ namespace ModelProof
             return segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
         }
 
+        /// <summary>Colore del carattere dello stile della cella (di solito nero); 0 se non si legge.</summary>
+        private static int StyleColor(object cell)
+        {
+            try
+            {
+                object c = Com.Get(Com.Get(Com.Get(cell, "Style"), "Font"), "Color");
+                int v = c != null && !(c is DBNull) ? Convert.ToInt32(c, CultureInfo.InvariantCulture) : 0;
+                return v == 255 ? 0 : v;
+            }
+            catch (Exception) { return 0; }
+        }
+
         /// <summary>«RRGGBB» → colore di Excel (BGR).</summary>
         internal static int Bgr(string rgb)
         {
@@ -396,17 +408,25 @@ namespace ModelProof
                         if (true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", m.Index + 1, m.Length), "Font"), "Superscript")))
                             keepSup.Add(new[] { m.Index + 1, m.Length });
                 var colors = new List<int[]>();
-                int baseColor = -1;
+                int baseColor;
                 object col = Com.Get(Com.Get(cell, "Font"), "Color");
                 if (old.Length > 0 && (col == null || col is DBNull))
                 {
                     ColorSegments(cell, 1, old.Length, colors);
                     baseColor = BaseColor(colors);
                 }
+                else
+                {
+                    // cella tutta di un colore: quello, salvo il rosso delle note (una cella delle note tutta rossa viene da
+                    // una scrittura in cui il testo aveva preso il colore del numero): allora il colore dello stile della cella
+                    baseColor = col != null && !(col is DBNull) ? Convert.ToInt32(col, CultureInfo.InvariantCulture) : 0;
+                    if (baseColor == 255) baseColor = StyleColor(cell);
+                }
                 Com.Set(cell, "Value2", text);
                 if (text.Length == 0) continue;
                 Com.Set(Com.Get(cell, "Font"), "Superscript", false);
-                if (baseColor >= 0)
+                // Excel dà a tutto il testo nuovo il formato del primo carattere (spesso il numero rosso della nota):
+                // si rimette sempre il colore normale, poi apici e colori dove servono
                 {
                     Com.Set(Com.Get(cell, "Font"), "Color", baseColor);
                     foreach (int[] c in colors)
@@ -426,7 +446,7 @@ namespace ModelProof
                     }
                     else if (n > 0 && (r.Color ?? "").Length == 6)
                         Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", Bgr(r.Color));   // annotazione colorata
-                    else if (n > 0 && r.Generated && baseColor >= 0)
+                    else if (n > 0 && r.Generated)
                         Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", baseColor);    // non più colorata
                     pos += n;
                 }

@@ -939,3 +939,9 @@ ModelProof – registro delle modifiche
 171. Colori: se nell'Excel il testo di un'annotazione viene rimesso normale a mano, alla scrittura il plugin toglie il
    colore anche all'annotazione (prima lo rimetteva rosso), ma solo se la formattazione della cella si è letta davvero
    (file salvato, o Excel aperto con la cella letta senza errori); altrimenti lo lascia. Scritto nel registro.
+
+172. CORREZIONE colonna delle note (e commenti) con l'Excel aperto: dopo la scrittura a volte tutta la nota diventava
+   rossa (numero e testo). Excel dà al testo nuovo il formato del primo carattere, cioè il numero rosso della nota; il
+   colore normale si rimetteva solo se la cella aveva già colori misti. Ora si rimette sempre (colore normale della
+   cella, o quello del suo stile se la cella era tutta rossa), poi apici e colori dove servono. Le celle già tutte
+   rosse si sistemano alla prossima scrittura.
