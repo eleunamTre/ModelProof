@@ -835,6 +835,9 @@ namespace ModelProof
             d["Annotazione: «{0}». Scegli il pezzo del testo della voce {1} che le corrisponde (puoi ritoccarlo sotto): diventa il testo dell'annotazione, che risulta già scritta."] = "Annotation: «{0}». Choose the piece of the text of item {1} that matches it (you can adjust it below): it becomes the annotation text, which counts as already written.";
             d["Collega"] = "Link";
             d["Annotazione collegata al testo dell'Excel della voce {0}."] = "Annotation linked to the Excel text of item {0}.";
+            d["Testo pronto nel riquadro: ritoccalo se serve, poi «＋ Nuova annotazione»."] = "Text ready in the box: adjust it if needed, then «＋ New annotation».";
+            d["Dai risultati: {0} annotazioni pronte, «＋ Nuova annotazione» le aggiunge:"] = "From results: {0} annotations ready, «＋ New annotation» adds them:";
+            d["Premi «＋ Nuova annotazione» per aggiungerle (puoi prima scegliere il tema o scrivere un commento)."] = "Press «＋ New annotation» to add them (you can first choose the topic or write a comment).";
         }
     }
 }

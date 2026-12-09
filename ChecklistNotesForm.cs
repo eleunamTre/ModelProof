@@ -764,6 +764,41 @@ namespace ModelProof
             if (_selection.Text.Length > 400) _selection.Text = _selection.Text.Substring(0, 400) + "…";
         }
 
+        private sealed class DropNote { public string File = "", Theme = "", Text = ""; public int Note; }
+
+        /// <summary>
+        /// Annotazioni che nascono dalle righe trascinate: con una frase del file regole ([FRASI_CHECKLIST]) una per
+        /// frase, nella forma dell'utente; le altre una per messaggio (in italiano), con gli elementi.
+        /// </summary>
+        private List<DropNote> BuildDropped(string theme, string extra, int note)
+        {
+            var res = new List<DropNote>();
+            if (_dropped == null) return res;
+            foreach (var byFile in _dropped.GroupBy(i => i.File))
+            {
+                foreach (var g in byFile.Where(i => Phrase(i) != null).GroupBy(i => PhraseKey(i)))
+                {
+                    ChecklistPhrase ph = Phrase(g.First());
+                    var rows = g.ToList();
+                    string text = ExpandPhrase(ph.Text, rows, byFile.Key);
+                    if (extra.Length > 0) text += " " + extra;
+                    res.Add(new DropNote { File = byFile.Key, Theme = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme, Text = text, Note = ph.Note > 0 ? ph.Note : note });
+                }
+                foreach (var byMsg in byFile.Where(i => Phrase(i) == null).GroupBy(i => ItalianMessage(i)))
+                {
+                    var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
+                    string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
+                    bool themeIsMsg = string.Equals(theme, byMsg.Key, StringComparison.CurrentCulture);
+                    string text = extra.Length > 0 && MentionsAll(extra, els.Select(x => x.Id)) ? extra
+                        : extra.Length > 0 && items.Length > 0 ? items + " " + extra
+                        : items.Length == 0 ? byMsg.Key
+                        : theme.Length > 0 && themeIsMsg ? items : items + " – " + byMsg.Key;
+                    res.Add(new DropNote { File = byFile.Key, Theme = theme, Text = text, Note = note });
+                }
+            }
+            return res;
+        }
+
         // ------------------------------------------------------------------ frasi per le righe dei risultati
 
         private sealed class ChecklistPhrase
@@ -914,7 +949,8 @@ namespace ModelProof
         private void AddAnnotation()
         {
             if (!Ready()) return;
-            bool hasElements = _dropped != null || _picked.Count > 0;
+            bool hasElements = !_textFromDrop && (_dropped != null || _picked.Count > 0);
+            _textFromDrop = false;
             int before = _notes.Entries.Count;
             if (!hasElements)
             {
@@ -1025,33 +1061,10 @@ namespace ModelProof
             if (!ConfirmDuplicates(voce, theme, newIds)) return;
             if (_dropped != null)
             {
-                // righe con una frase nel file regole ([FRASI_CHECKLIST]): una annotazione per frase, nella forma
-                // dell'utente; le altre come prima, una per messaggio (in italiano)
-                foreach (var byFile in _dropped.GroupBy(i => i.File))
+                foreach (DropNote d in BuildDropped(theme, extra, note))
                 {
-                    var withPhrase = byFile.Where(i => Phrase(i) != null).ToList();
-                    foreach (var g in withPhrase.GroupBy(i => PhraseKey(i)))
-                    {
-                        ChecklistPhrase ph = Phrase(g.First());
-                        var rows = g.ToList();
-                        string themeText = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme;
-                        string text = ExpandPhrase(ph.Text, rows, byFile.Key);
-                        if (extra.Length > 0) text += " " + extra;
-                        created.Add(_notes.Add(voce, byFile.Key, themeText, text, ph.Note > 0 ? ph.Note : note));
-                        added++;
-                    }
-                    foreach (var byMsg in byFile.Where(i => Phrase(i) == null).GroupBy(i => ItalianMessage(i)))
-                    {
-                        var els = byMsg.Where(i => i.ElementId >= 0).Select(i => new PickedElement { File = byFile.Key, Category = i.Category, Id = i.ElementId }).ToList();
-                        string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
-                        bool themeIsMsg = string.Equals(theme, byMsg.Key, StringComparison.CurrentCulture);
-                        string text = extra.Length > 0 && MentionsAll(extra, els.Select(x => x.Id)) ? extra
-                            : extra.Length > 0 && items.Length > 0 ? items + " " + extra
-                            : items.Length == 0 ? byMsg.Key
-                            : theme.Length > 0 && themeIsMsg ? items : items + " – " + byMsg.Key;
-                        created.Add(_notes.Add(voce, byFile.Key, theme, text, note));
-                        added++;
-                    }
+                    created.Add(_notes.Add(voce, d.File, d.Theme, d.Text, d.Note));
+                    added++;
                 }
                 _dropped = null;
             }
@@ -1403,10 +1416,36 @@ namespace ModelProof
                 if (msgs.Count == 1) _theme.Text = msgs[0];
                 else if (rules.Count == 1 && rules[0].Length > 0) _theme.Text = rules[0];
             }
-            UpdateSelectionLabel();
-            if (voceNote != null) _status.Text = voceNote;
+            // si vede subito cosa diventa: un'annotazione sola → nei campi in alto (si ritocca, poi «＋ Nuova annotazione»);
+            // più annotazioni → elenco nella riga sopra il testo
+            List<DropNote> preview = BuildDropped(_theme.Text.Trim(), "", (int)_note.Value);
+            if (preview.Count == 1 && _free.Text.Trim().Length == 0)
+            {
+                DropNote d = preview[0];
+                if (d.File.Length > 0) _file.Text = d.File;
+                _theme.Text = d.Theme;
+                if (d.Note > 0) _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, d.Note));
+                _free.Text = d.Text;
+                _dropped = null;
+                _textFromDrop = true;   // «＋ Nuova annotazione» usa il testo, non la selezione di Revit
+                UpdateSelectionLabel();
+                _status.Text = (voceNote != null ? voceNote + " " : "") + L.T("Testo pronto nel riquadro: ritoccalo se serve, poi «＋ Nuova annotazione».");
+                _free.FocusText();
+                _free.SelectionStart = _free.Text.Length;
+            }
+            else
+            {
+                UpdateSelectionLabel();
+                if (preview.Count > 1)
+                    _selection.Text = L.F("Dai risultati: {0} annotazioni pronte, «＋ Nuova annotazione» le aggiunge:", preview.Count) + "\n" +
+                        string.Join("\n", preview.Take(6).Select(d => "• " + (d.Theme.Length > 0 ? d.Theme + " (" + d.Text + ")" : d.Text)).Select(t => t.Length > 160 ? t.Substring(0, 160) + "…" : t)) +
+                        (preview.Count > 6 ? "\n…" : "");
+                _status.Text = (voceNote != null ? voceNote + " " : "") + L.T("Premi «＋ Nuova annotazione» per aggiungerle (puoi prima scegliere il tema o scrivere un commento).");
+            }
             Activate();
         }
+
+        private bool _textFromDrop;   // il testo nel riquadro viene da righe trascinate
 
         private string RoleLabel(string role, string fileName)
         {

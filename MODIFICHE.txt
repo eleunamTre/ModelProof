@@ -971,3 +971,8 @@ ModelProof – registro delle modifiche
    della sua voce (tra «;», parentesi e righe), con proposto il più simile; quello scelto (ritoccabile) diventa il
    testo dell'annotazione, che risulta già scritta, e se il blocco del plugin torna a coincidere il plugin lo
    riconosce di nuovo come suo. Per quando il riconoscimento automatico non basta.
+
+177. Trascinamento più chiaro: lasciando righe dei risultati nella finestra si vede subito cosa diventano.
+   - Un'annotazione sola: file, tema, nota e testo vanno nei campi in alto; si ritocca e «＋ Nuova annotazione» la
+     aggiunge (con il testo, non con la selezione di Revit).
+   - Più annotazioni: l'elenco di quelle pronte compare sopra il riquadro del testo; «＋ Nuova annotazione» le aggiunge.
