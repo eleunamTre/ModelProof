@@ -966,3 +966,8 @@ ModelProof – registro delle modifiche
    parentesi e righe) e chiede «sono le stesse?» con l'elenco voce / testo del plugin / testo nell'Excel. Spuntate →
    l'annotazione prende il testo dell'Excel (le note nel testo restano) e, se il blocco del plugin torna a coincidere,
    il plugin lo riconosce di nuovo come suo. Le risposte «no» non si richiedono finché la finestra è aperta.
+
+176. «Collega a un testo già nell'Excel…» (tasto destro su un'annotazione): elenco dei pezzi del testo dei commenti
+   della sua voce (tra «;», parentesi e righe), con proposto il più simile; quello scelto (ritoccabile) diventa il
+   testo dell'annotazione, che risulta già scritta, e se il blocco del plugin torna a coincidere il plugin lo
+   riconosce di nuovo come suo. Per quando il riconoscimento automatico non basta.

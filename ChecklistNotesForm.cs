@@ -351,6 +351,7 @@ namespace ModelProof
                 x.Written = false;
             }));
             menu.Items.Add(colorItem);
+            menu.Items.Add(L.T("Collega a un testo già nell'Excel…"), null, (s, e) => LinkToExcelText());
             var selInRevit = new ToolStripMenuItem(L.T("Seleziona in Revit gli elementi dell'annotazione scelta")) { CheckOnClick = true, Checked = !Settings.Current.ChecklistNoSelectInRevit };
             selInRevit.CheckedChanged += (s, e) =>
             {
@@ -1970,6 +1971,58 @@ namespace ModelProof
                 if (!_askingEdits) BeginInvoke(new Action(AskEditedInExcel));   // a disegno finito
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
+        }
+
+        /// <summary>
+        /// Collegamento a mano: l'annotazione selezionata corrisponde a questo pezzo del testo nell'Excel (corretto a mano,
+        /// o scritto prima a mano). Il pezzo diventa il testo dell'annotazione, che risulta già scritta.
+        /// </summary>
+        private void LinkToExcelText()
+        {
+            var sel = SelectedEntries();
+            if (sel.Count != 1) { _status.Text = L.T("Seleziona una sola annotazione."); return; }
+            NoteEntry entry = sel[0];
+            ChecklistItem item = _xlsx != null ? _xlsx.Items.FirstOrDefault(i => i.Id == entry.Voce) : null;
+            if (item == null) { _status.Text = L.T("Voce non trovata nella checklist."); return; }
+            List<string> pieces;
+            try { pieces = ChecklistNotes.PiecesOfCell(_xlsx, item.Row); }
+            catch (Exception ex) { Log.Error("Collega al testo dell'Excel", ex); _status.Text = ex.Message; return; }
+            if (pieces.Count == 0) { _status.Text = L.F("Nella cella dei commenti della voce {0} non c'è testo.", entry.Voce); return; }
+            using (var dlg = new MpForm { Text = L.T("ModelProof – Collega a un testo dell'Excel"), StartPosition = FormStartPosition.CenterParent,
+                Size = new Size(820, 420), MinimumSize = new Size(520, 280), MinimizeBox = false, ShowInTaskbar = false })
+            {
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 10, 10, 6), MaximumSize = new Size(780, 0),
+                    Text = L.F("Annotazione: «{0}». Scegli il pezzo del testo della voce {1} che le corrisponde (puoi ritoccarlo sotto): diventa il testo dell'annotazione, che risulta già scritta.", entry.Text, entry.Voce) };
+                var list = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
+                foreach (string p in pieces) list.Items.Add(p);
+                var edit = new TextBox { Dock = DockStyle.Bottom, Multiline = true, Height = 54, ScrollBars = ScrollBars.Vertical };
+                list.SelectedIndexChanged += (s, e) => { if (list.SelectedItem != null) edit.Text = (string)list.SelectedItem; };
+                list.DoubleClick += (s, e) => { if (list.SelectedItem != null) dlg.DialogResult = DialogResult.OK; };
+                // proposta: il pezzo più simile
+                string plain = NoteEntry.RxMark.Replace(entry.Text ?? "", "$1");
+                int best = 0, bestScore = int.MaxValue;
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    int d = Math.Abs(pieces[i].Length - plain.Length) + (pieces[i].IndexOf(plain.Length > 12 ? plain.Substring(0, 12) : plain, StringComparison.Ordinal) >= 0 ? 0 : 1000);
+                    if (d < bestScore) { bestScore = d; best = i; }
+                }
+                list.SelectedIndex = best;
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(8) };
+                var ok = new RoundButton { Text = L.T("Collega"), AutoSize = true, DialogResult = DialogResult.OK };
+                var cancel = new RoundButton { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                bar.Controls.Add(cancel); bar.Controls.Add(ok);
+                dlg.Controls.Add(list); dlg.Controls.Add(edit); dlg.Controls.Add(help); dlg.Controls.Add(bar);
+                dlg.AcceptButton = ok; dlg.CancelButton = cancel;
+                UiTheme.Apply(dlg, ok);
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                string chosen = edit.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
+                if (chosen.Length == 0) return;
+                _notes.AdoptEdited(new ChecklistNotes.EditedInExcel { Entry = entry, Voce = entry.Voce, Old = entry.Text, New = chosen, Row = item.Row }, _xlsx);
+                Commit();
+                _select = new List<NoteEntry> { entry };
+                FillList();
+                _status.Text = L.F("Annotazione collegata al testo dell'Excel della voce {0}.", entry.Voce);
+            }
         }
 
         private bool _askingEdits;

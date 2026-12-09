@@ -827,6 +827,14 @@ namespace ModelProof
             d["Sì, sono le stesse"] = "Yes, they are the same";
             d["Testi dell'Excel lasciati come sono: le annotazioni non cambiano."] = "Excel texts left as they are: the annotations do not change.";
             d["{0} annotazioni aggiornate con il testo dell'Excel."] = "{0} annotations updated with the Excel text.";
+            d["Collega a un testo già nell'Excel…"] = "Link to a text already in Excel…";
+            d["Seleziona una sola annotazione."] = "Select a single annotation.";
+            d["Voce non trovata nella checklist."] = "Item not found in the checklist.";
+            d["Nella cella dei commenti della voce {0} non c'è testo."] = "There is no text in the comments cell of item {0}.";
+            d["ModelProof – Collega a un testo dell'Excel"] = "ModelProof – Link to an Excel text";
+            d["Annotazione: «{0}». Scegli il pezzo del testo della voce {1} che le corrisponde (puoi ritoccarlo sotto): diventa il testo dell'annotazione, che risulta già scritta."] = "Annotation: «{0}». Choose the piece of the text of item {1} that matches it (you can adjust it below): it becomes the annotation text, which counts as already written.";
+            d["Collega"] = "Link";
+            d["Annotazione collegata al testo dell'Excel della voce {0}."] = "Annotation linked to the Excel text of item {0}.";
         }
     }
 }

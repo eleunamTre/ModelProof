@@ -665,7 +665,14 @@ namespace ModelProof
             }
             e.Text = text;
             e.OldText = "";
+            e.Written = true;   // il testo è già nella cella: non si riscrive in coda
             Relink(ed.Voce, ed.Row, x);
+        }
+
+        /// <summary>Pezzi del testo dei commenti di una voce (per collegare a mano un'annotazione a uno di essi).</summary>
+        public static List<string> PiecesOfCell(ChecklistXlsx x, int row)
+        {
+            return CellParts((x.GetText(row, "M") ?? "").Replace("\r\n", "\n"));
         }
 
         /// <summary>Se la cella finisce di nuovo con il testo delle annotazioni scritte, il plugin lo riconosce come suo.</summary>
