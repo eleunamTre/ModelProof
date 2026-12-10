@@ -1028,3 +1028,6 @@ ModelProof – registro delle modifiche
 186. Risultati: colonne di nuovo con le larghezze di prima (niente più colonne strette o nascoste, e quelle allargate a
      mano restano). Si adatta solo la colonna dei messaggi («Stato», «Note» per le regole): larga quanto il testo più
      lungo e, se avanza spazio, lo riempie. Restano: testi e pulsanti che vanno a capo, suggerimento sulla riga.
+
+187. Frasi del file regole: nuovo segnaposto {categorie} (nomi italiani delle categorie delle righe, separati da
+     virgole): righe di categorie diverse finiscono in un'annotazione sola (es. tutte le categorie senza abaco).

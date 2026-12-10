@@ -855,7 +855,8 @@ namespace ModelProof
         /// <summary>
         /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi), tema, frase, nota.
         /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
-        /// diversi delle righe, separati da virgole), {categoria}, {messaggio}, {1} {2} {3} (parti del messaggio).
+        /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
+        /// da virgole: righe di categorie diverse in un'annotazione sola), {messaggio}, {1} {2} {3} (parti del messaggio).
         /// </summary>
         private List<ChecklistPhrase> Phrases()
         {
@@ -915,6 +916,8 @@ namespace ModelProof
                 .Replace("{valori}", string.Join(", ", rows.Select(i => (i.Value ?? "").Length > 0 ? i.Value : i.Field ?? "").Where(v => v.Length > 0).Distinct()))
                 .Replace("{campo}", first.Field ?? "")
                 .Replace("{valore}", first.Value ?? "")
+                .Replace("{categorie}", string.Join(", ", rows.Select(i => i.Category ?? "").Where(c => c.Length > 0).Distinct()
+                    .Select(c => ChecklistNaming.ItalianName(c, _cfg, false)).Distinct()))
                 .Replace("{categoria}", ChecklistNaming.ItalianName(first.Category, _cfg, els.Count == 1))
                 .Replace("{messaggio}", msg);
             for (int k = 1; k <= 4; k++) t = t.Replace("{" + k + "}", args.Length >= k ? args[k - 1] : "");
