@@ -2665,8 +2665,8 @@ namespace ModelProof
                 List<NoteEntry> missing = _notes.MissingFromExcel(x);
                 if (missing.Count > 0)
                 {
-                    string voci = string.Join(", ", missing.Select(e => e.Voce).Distinct().Take(10));
-                    int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più (voci {1}): per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano.", missing.Count, voci) + "\n\n" +
+                    string missingVoci = string.Join(", ", missing.Select(e => e.Voce).Distinct().Take(10));
+                    int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più (voci {1}): per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano.", missing.Count, missingVoci) + "\n\n" +
                         L.T("Le rimetto? Si aggiungono solo quelle che mancano, le altre restano come sono."),
                         L.T("Rimettile"), L.T("No, le ho tolte io"), L.T("Annulla"));
                     if (c < 0 || c == 2) return;

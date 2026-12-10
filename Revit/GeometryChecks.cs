@@ -15,7 +15,6 @@ namespace ModelProof
         public double Measure;   // per ordinare (cm o m a seconda del controllo)
         public long TypeId = -1;  // tipo dell'elemento (esclusioni per tipo)
         public double Below, Above;   // contatto muri: distacco sotto / sopra in cm (0 = a contatto)
-        public bool Ok;           // nessun problema (si mostra solo se richiesto)
         /// <summary>Punto del problema in coordinate del modello (piedi), es. l'estremità non raccordata; null = tutto l'elemento.</summary>
         public double[] Spot;
     }
