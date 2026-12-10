@@ -1353,27 +1353,10 @@ namespace ModelProof
             try { _instance.UpdateChips(); } catch (Exception ex) { Log.Error("Valori dai risultati", ex); }
         }
 
-        /// <summary>
-        /// Righe dei risultati per la voce: quelle selezionate nei risultati, se ce ne sono; altrimenti tutte le anomalie
-        /// delle regole collegate alla voce nella sezione [CHECKLIST] del file regole (stesso modello e stessa parte).
-        /// </summary>
+        /// <summary>Righe dei risultati da cui prendere i valori: solo quelle selezionate nei risultati.</summary>
         private List<Issue> RowsForChips()
         {
-            List<Issue> sel = ResultsForm.SelectedRows();
-            if (sel.Count > 0) return sel;
-            CheckRun run = ResultsForm.CurrentRun;
-            string voce = CurrentVoce;
-            if (run == null || voce == null || _cfg == null) return new List<Issue>();
-            var links = _cfg.Checklist.Where(c => ChecklistXlsx.NormId(c.Row) == voce).ToList();
-            if (links.Count == 0) return new List<Issue>();
-            var res = new List<Issue>();
-            foreach (RuleResult r in run.Results)
-                foreach (ChecklistLink l in links.Where(l => l.Rules.Any(x => string.Equals(x, r.Rule.Name, StringComparison.CurrentCultureIgnoreCase))))
-                    res.AddRange(r.Issues.Where(i => !i.Ok
-                        && (l.Models.Count == 0 || l.Models.Contains(i.Role))
-                        && (l.Part != "mancanti" || (i.Value ?? "").Trim().Length == 0)
-                        && (l.Part != "formato" || (i.Value ?? "").Trim().Length > 0)));
-            return res.Distinct().ToList();
+            return ResultsForm.SelectedRows();
         }
 
         /// <summary>

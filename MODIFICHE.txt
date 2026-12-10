@@ -1083,3 +1083,6 @@ ModelProof – registro delle modifiche
      della voce scelta, presi dalle anomalie delle regole collegate alla voce ([CHECKLIST] del file regole), oppure
      dalle righe selezionate nei risultati se ce ne sono: «ID (n)», «Elementi (n)» (es. muri ID: …), le parti variabili
      dei messaggi (es. le sigle che non esistono), valori e campi. Un clic li scrive nel testo dove c'è il cursore.
+
+199. Pulsanti dei valori da inserire: solo dalle righe selezionate nei risultati (non più da tutte le anomalie delle
+     regole della voce). Senza righe selezionate non compaiono.
