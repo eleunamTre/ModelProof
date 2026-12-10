@@ -886,6 +886,8 @@ namespace ModelProof
             d["ID per categoria ({0})"] = "IDs by category ({0})";
             d["ID istanze, 1 per tipo ({0})"] = "Instance IDs, 1 per type ({0})";
             d["ID istanze, tutte ({0})"] = "Instance IDs, all ({0})";
+            d["＋ altri {0}"] = "＋ {0} more";
+            d["－ meno"] = "－ less";
         }
     }
 }

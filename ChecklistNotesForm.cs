@@ -242,7 +242,10 @@ namespace ModelProof
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(noteHere); r2.Controls.Add(notes); r2.Controls.Add(_colorBtn);
             ann.Controls.Add(r2);
             var r3 = Grid(2, 0);
-            _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 0), Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
+            // al massimo tre righe (con molti elementi la finestra si allungava): il testo intero passando il mouse
+            _selection = new Label { AutoSize = true, Dock = DockStyle.Fill, MaximumSize = new Size(440, 3 * 16 + 2), AutoEllipsis = true, Margin = new Padding(0, 7, 6, 0), ForeColor = UiTheme.Muted };
+            var selTip = new ToolTip { AutoPopDelay = 30000 };
+            _selection.MouseHover += (s, e) => selTip.SetToolTip(_selection, WrapForTip(_selection.Text, 100));
             var pickLinks = new RoundButton { Text = L.T("Dai collegamenti…"), AutoSize = true };
             new ToolTip().SetToolTip(pickLinks, L.T("Scegli in Revit elementi dei modelli collegati (riquadro o clic, poi «Fine»), come in «Interroga modelli collegati»: diventano la selezione da aggiungere."));
             pickLinks.Click += (s, e) =>
@@ -426,7 +429,10 @@ namespace ModelProof
             _list.ContextMenuStrip = menu;
             _list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) ForSelected(null); };
             _list.Resize += (s, e) => FitColumns();
-            root.Controls.Add(Card(L.T("Annotazioni della voce"), _list, null, true));
+            Control listCard = Card(L.T("Annotazioni della voce"), _list, null, true);
+            listCard.MinimumSize = new Size(0, 170);   // l'elenco resta leggibile: se non c'è posto la colonna scorre
+            root.Controls.Add(listCard);
+            root.AutoScroll = true;
 
             _preview = new TextBox { Multiline = true, ReadOnly = true };   // testo composto (ora mostrato a destra)
 
@@ -658,7 +664,7 @@ namespace ModelProof
         /// <summary>Testo che va a capo alla larghezza del contenitore (meno «reserve» pixel), anche ridimensionando.</summary>
         private static void WrapIn(Label l, Control host, int reserve)
         {
-            EventHandler fit = (s, e) => { int w = host.ClientSize.Width - reserve; if (w > 80) l.MaximumSize = new Size(w, 0); };
+            EventHandler fit = (s, e) => { int w = host.ClientSize.Width - reserve; if (w > 80) l.MaximumSize = new Size(w, l.MaximumSize.Height); };   // altezza massima com'era
             host.Resize += fit;
             host.HandleCreated += fit;
         }
@@ -1370,6 +1376,7 @@ namespace ModelProof
 
         private FlowLayoutPanel _chips;
         private readonly ToolTip _chipTip = new ToolTip();
+        private bool _chipsAll;   // tutti i valori singoli (altrimenti i primi tre e «＋ altri n»)
 
         public static void ResultsSelectionChanged()
         {
@@ -1472,7 +1479,24 @@ namespace ModelProof
                 string label = (groupLabel[key].Length > 0 ? groupLabel[key].Trim('{', '}') + ": " : "") + list;
                 chip(label, list, list);
             }
-            foreach (string v in values.OrderByDescending(v => count[v]).Take(20)) chip(v, v, null);
+            var single = values.OrderByDescending(v => count[v]).Take(20).ToList();
+            // pochi pulsanti alla volta (la finestra non deve allungarsi): gli altri con «＋ altri n»
+            int shownValues = _chipsAll ? single.Count : Math.Min(single.Count, 3);
+            foreach (string v in single.Take(shownValues)) chip(v, v, null);
+            if (single.Count > shownValues)
+            {
+                var more = new RoundButton { Text = L.F("＋ altri {0}", single.Count - shownValues), AutoSize = true, Font = small,
+                    Margin = new Padding(0, 2, 4, 2), Padding = new Padding(0), MinimumSize = new Size(0, 22) };
+                more.Click += (s, e) => { _chipsAll = true; UpdateChips(); };
+                _chips.Controls.Add(more);
+            }
+            else if (_chipsAll && single.Count > 3)
+            {
+                var less = new RoundButton { Text = L.T("－ meno"), AutoSize = true, Font = small,
+                    Margin = new Padding(0, 2, 4, 2), Padding = new Padding(0), MinimumSize = new Size(0, 22) };
+                less.Click += (s, e) => { _chipsAll = false; UpdateChips(); };
+                _chips.Controls.Add(less);
+            }
             _chips.Visible = _chips.Controls.Count > 0;
             _chips.ResumeLayout(true);
         }

@@ -1127,3 +1127,8 @@ ModelProof – registro delle modifiche
      [CHECKLIST]) si decide dal tipo di anomalia (assente o non compilato = mancanti; formato, elenco, coerenza,
      doppioni = formato) e non più dal valore vuoto. Prima i type mark duplicati (senza valore) finivano nella voce
      dei compilati invece che in quella della codifica conforme. Il tipo di anomalia ora arriva anche con il trascinamento.
+
+209. Finestra delle annotazioni che non scorreva fino in fondo con molti elementi selezionati: l'elenco degli elementi
+     selezionati sta in tre righe (intero passando il mouse); dei valori da inserire si vedono i pulsanti degli ID, gli
+     elenchi e i primi tre valori, gli altri con «＋ altri n»; l'elenco delle annotazioni della voce resta alto almeno
+     170 pixel e, se non c'è posto, la colonna di sinistra scorre.
