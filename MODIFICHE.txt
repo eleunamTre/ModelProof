@@ -1068,3 +1068,10 @@ ModelProof – registro delle modifiche
      alla scrittura si chiede se rimetterle. «Rimettile» aggiunge solo quelle che mancano (niente doppioni, a differenza
      di «Riscrivi tutto…»); «No, le ho tolte io» le lascia fuori e non lo richiede più. Non contano quelle ritrovate
      simili (corrette a mano: se ne occupa il riconoscimento dei testi modificati).
+
+196. «Acquisisci dall'Excel…» (barra della checklist a destra, e tasto destro su una voce): il testo scritto a mano nei
+     commenti diventa annotazioni del plugin. Si divide come le annotazioni («File X - », pezzi separati da «;»,
+     «Tema (a; b)» con la nota in apice, frasi); si leggono anche il numero della nota e il colore (es. rosso =
+     provvisoria). Si scelgono i pezzi (voce scelta o tutte le voci); quelli già annotazioni del plugin non compaiono.
+     Le annotazioni acquisite risultano già scritte e restano dove sono nella cella: nell'Excel non cambia niente; se si
+     modificano o si cambia il colore, si correggono al loro posto.

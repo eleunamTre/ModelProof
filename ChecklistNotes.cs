@@ -18,7 +18,8 @@ namespace ModelProof
         [DataMember] public string Theme = "";      // es. «Elementi non correttamente raccordati»; vuoto = frase singola
         [DataMember] public string Text = "";       // es. «muri ID: 440944,1636122» (modificabile)
         [DataMember] public int Note;               // numero della nota (colonna N) del tema; 0 = nessuna
-        [DataMember] public bool Uncolor;           // colore tolto nel plugin: alla prossima scrittura torna normale nell'Excel
+        [DataMember] public bool Uncolor;
+        [DataMember] public bool Hand;              // acquisita dal testo scritto a mano: il testo sta nella parte dell'utente           // colore tolto nel plugin: alla prossima scrittura torna normale nell'Excel
         [DataMember] public bool Written;           // già scritta nella checklist
         [DataMember] public long Order;
         [DataMember] public bool ToWord;            // va anche nel report Word
@@ -133,6 +134,7 @@ namespace ModelProof
             e.Order = NextOrder++;
             e.OldText = "";
             e.Written = false;
+            e.Hand = false;   // nella voce nuova la scrive il plugin
         }
 
         public bool IsReplace(string voce) { return Replace != null && Replace.Contains(voce); }
@@ -599,6 +601,122 @@ namespace ModelProof
         // ------------------------------------------------------------------ testo corretto a mano nell'Excel
 
         /// <summary>Annotazione scritta il cui testo nella cella è stato corretto a mano (es. una lettera, una parola).</summary>
+        // ------------------------------------------------------------------ testo scritto a mano → annotazioni
+
+        /// <summary>Pezzo di testo scritto a mano in una cella dei commenti, nella forma delle annotazioni.</summary>
+        internal sealed class HandPart
+        {
+            public string Voce = "", File = "", Theme = "", Text = "", Color = "";
+            public int Note;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxThemed =
+            new System.Text.RegularExpressions.Regex(@"^(?<t>[^()]+?)\s*\((?<in>.*)\)\s*(\^(?<n>\d{1,2}))?\s*$", System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        /// <summary>Divide al carattere <paramref name="sep"/> fuori dalle parentesi.</summary>
+        private static List<string> SplitTop(string s, char sep)
+        {
+            var res = new List<string>();
+            int depth = 0, start = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] == '(') depth++;
+                else if (s[i] == ')') depth = Math.Max(0, depth - 1);
+                else if (s[i] == sep && depth == 0) { res.Add(s.Substring(start, i - start)); start = i + 1; }
+            }
+            res.Add(s.Substring(start));
+            return res;
+        }
+
+        /// <summary>
+        /// Testo dei commenti delle voci che non viene dal plugin, diviso come le annotazioni: riga → «File X - » →
+        /// pezzi separati da «;» → «Tema (a; b)²» oppure frase. Numeri in apice → nota («^2» nel testo se sono in mezzo).
+        /// Colore: quello del pezzo, se è tutto di un colore. Esclusi i pezzi che sono già annotazioni del plugin.
+        /// </summary>
+        public List<HandPart> HandWritten(ChecklistXlsx x, IEnumerable<ChecklistItem> items)
+        {
+            var res = new List<HandPart>();
+            foreach (ChecklistItem item in items)
+            {
+                List<TextRun> runs = x.GetRunsRich(item.Row, "M");
+                var sb = new StringBuilder();
+                var colors = new List<string>();
+                foreach (TextRun r in runs)
+                {
+                    string t = (r.Text ?? "").Replace("\r\n", "\n");
+                    if (r.Superscript && System.Text.RegularExpressions.Regex.IsMatch(t.Trim(), @"^\d{1,2}$"))
+                    {
+                        t = "^" + t.Trim();
+                        for (int k = 0; k < t.Length; k++) colors.Add(null);
+                    }
+                    else for (int k = 0; k < t.Length; k++) colors.Add(r.Color ?? "");
+                    sb.Append(t);
+                }
+                string cell = sb.ToString();
+                if (cell.Trim().Length == 0) continue;
+                var mine = Entries.Where(e => e.Voce == item.Id).Select(e => PlainText(e)).Where(t => t.Length > 0).ToList();
+                int cursor = 0;
+                foreach (string rawLine in cell.Split('\n'))
+                {
+                    string line = rawLine;
+                    string file = "";
+                    System.Text.RegularExpressions.Match fm = RxFilePrefix.Match(line.Trim());
+                    if (fm.Success)
+                    {
+                        file = System.Text.RegularExpressions.Regex.Replace(fm.Value, @"\s+[-–]\s+$", "").Trim();
+                        line = line.Trim().Substring(fm.Length);
+                    }
+                    foreach (string seg in SplitTop(line, ';'))
+                    {
+                        string s = seg.Trim();
+                        if (s.Length == 0) continue;
+                        var pieces = new List<Tuple<string, string, int>>();   // tema, testo, nota
+                        System.Text.RegularExpressions.Match tm = RxThemed.Match(s);
+                        if (tm.Success)
+                        {
+                            int n = 0;
+                            if (tm.Groups["n"].Success) int.TryParse(tm.Groups["n"].Value, out n);
+                            foreach (string inner in SplitTop(tm.Groups["in"].Value, ';'))
+                                if (inner.Trim().Length > 0) pieces.Add(Tuple.Create(tm.Groups["t"].Value.Trim(), inner.Trim(), n));
+                        }
+                        else pieces.Add(Tuple.Create("", s, 0));
+                        foreach (var p in pieces)
+                        {
+                            string plain = NoteEntry.RxMark.Replace(p.Item2, "$1").Trim();
+                            if (plain.Length < 4) continue;
+                            // già un'annotazione del plugin (uguale, contenuta o molto simile)
+                            if (mine.Any(m => m.Contains(plain) || plain.Contains(m) || Similarity(m, plain) >= 0.75)) continue;
+                            // colore del pezzo (dove si trova nella cella)
+                            string color = "";
+                            int at = cell.IndexOf(p.Item2, cursor, StringComparison.Ordinal);
+                            if (at < 0) at = cell.IndexOf(p.Item2, StringComparison.Ordinal);
+                            if (at >= 0)
+                            {
+                                cursor = at + p.Item2.Length;
+                                var cs = colors.Skip(at).Take(p.Item2.Length).Where(c => c != null && p.Item2.Trim().Length > 0).Distinct().ToList();
+                                if (cs.Count == 1) color = cs[0];
+                            }
+                            res.Add(new HandPart { Voce = item.Id, File = file, Theme = p.Item1, Text = p.Item2, Note = p.Item3, Color = color });
+                        }
+                    }
+                }
+            }
+            return res;
+        }
+
+        /// <summary>Pezzi scritti a mano → annotazioni già scritte (il testo è già nella cella: non si riscrive).</summary>
+        public List<NoteEntry> AdoptHandWritten(IEnumerable<HandPart> parts)
+        {
+            var res = new List<NoteEntry>();
+            foreach (HandPart p in parts)
+            {
+                var e = new NoteEntry { Voce = p.Voce, File = p.File, Theme = p.Theme, Text = p.Text, Note = p.Note, Order = NextOrder++, Color = p.Color ?? "", Written = true, Hand = true };
+                Entries.Add(e);
+                res.Add(e);
+            }
+            return res;
+        }
+
         internal sealed class EditedInExcel
         {
             public NoteEntry Entry;
@@ -807,7 +925,10 @@ namespace ModelProof
         public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null)
         {
             var runs = new List<TextRun>();
-            var list = Entries.Where(e => e.Voce == voce && (filter == null || filter(e))).OrderBy(e => e.Order).ToList();
+            // le acquisite dal testo scritto a mano stanno nella parte dell'utente: non si ricompongono (se cambiate, si
+            // correggono al loro posto)
+            var list = Entries.Where(e => e.Voce == voce && !(e.Hand && (e.Written || !string.IsNullOrEmpty(e.OldText))) && (filter == null || filter(e)))
+                .OrderBy(e => e.Order).ToList();
             bool firstBlock = true;
             foreach (var byFile in list.GroupBy(e => e.File).OrderBy(g => FileRank(g.Key)).ThenBy(g => g.Min(e => e.Order)))
             {
@@ -987,6 +1108,7 @@ namespace ModelProof
                 if (col == "M") AdoptColors(x, row, existingText, existingText.Length - previous.Length, voce);
                 // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
                 existing = Cut(existing, existingText.Length - previous.Length);
+                if (col == "M") ReplaceEdited(ref existing, voce, true);   // acquisite dal testo a mano e corrette: al loro posto
                 added = compose(null, Plain(existing));
                 if (Plain(added).Length == 0)
                 {
@@ -1141,10 +1263,10 @@ namespace ModelProof
         /// Annotazioni della voce modificate dopo essere state scritte: il vecchio testo, se compare una volta sola nella
         /// cella, si sostituisce lì con quello nuovo (l'annotazione resta al suo posto). Restituisce quelle corrette.
         /// </summary>
-        private HashSet<NoteEntry> ReplaceEdited(ref List<TextRun> runs, string voce)
+        private HashSet<NoteEntry> ReplaceEdited(ref List<TextRun> runs, string voce, bool onlyHand = false)
         {
             var done = new HashSet<NoteEntry>();
-            foreach (NoteEntry e in Entries.Where(x => x.Voce == voce && !x.Written && !string.IsNullOrEmpty(x.OldText)))
+            foreach (NoteEntry e in Entries.Where(x => x.Voce == voce && !x.Written && !string.IsNullOrEmpty(x.OldText) && (!onlyHand || x.Hand)))
             {
                 // nella cella le note del testo («^2») sono solo il numero (in apice)
                 string oldT = NoteEntry.RxMark.Replace(e.OldText.TrimEnd(';', ' '), "$1");

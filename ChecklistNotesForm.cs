@@ -503,7 +503,10 @@ namespace ModelProof
             var rewriteAll = new RoundButton { Text = L.T("Riscrivi tutto…"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
             new ToolTip().SetToolTip(rewriteAll, L.T("Rimette nella checklist tutte le annotazioni, anche quelle già scritte (es. Excel nuovo o celle svuotate). Tasto destro su una voce per riscrivere solo quella."));
             rewriteAll.Click += (s, e) => RewriteAll();
-            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
+            var importHand = new RoundButton { Text = L.T("Acquisisci dall'Excel…"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
+            new ToolTip().SetToolTip(importHand, L.T("Il testo scritto a mano nei commenti diventa annotazioni del plugin (già scritte: nell'Excel non cambia niente). Scegli tu quali pezzi."));
+            importHand.Click += (s, e) => ImportHandWritten(false);
+            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
             _sheet.VoceClicked += PickVoce;
@@ -511,6 +514,8 @@ namespace ModelProof
             {
                 PickVoce(id);
                 var m = new ContextMenuStrip();
+                m.Items.Add(L.T("Acquisisci il testo scritto a mano…"), null, (s, e) => ImportHandWritten(false));
+                m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(L.T("Riscrivi commenti e note"), null, (s, e) => Rewrite(id, "M", "N"));
                 m.Items.Add(L.T("Riscrivi solo i commenti"), null, (s, e) => Rewrite(id, "M"));
                 m.Items.Add(L.T("Riscrivi solo le note"), null, (s, e) => Rewrite(id, "N"));
@@ -2537,6 +2542,68 @@ namespace ModelProof
             Commit();
             FillList();
             _status.Text = L.T("Pronta da riscrivere: controlla a destra (in blu) e poi «Scrivi nella checklist».");
+        }
+
+        /// <summary>
+        /// «Acquisisci dall'Excel…»: i pezzi di testo scritti a mano nei commenti (della voce scelta o di tutte) diventano
+        /// annotazioni del plugin, già scritte. Si sceglie quali; file, tema, nota e colore si leggono dalla cella.
+        /// </summary>
+        private void ImportHandWritten(bool allVoci)
+        {
+            if (_notes == null || _xlsx == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            string voce = CurrentVoce;
+            using (var dlg = new MpForm { Text = L.T("ModelProof – Acquisisci il testo scritto a mano"), StartPosition = FormStartPosition.CenterParent,
+                Size = new Size(980, 520), MinimumSize = new Size(600, 320), MinimizeBox = false, ShowInTaskbar = false })
+            {
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 10, 10, 6), MaximumSize = new Size(940, 0),
+                    Text = L.T("Pezzi di testo dei commenti che non sono annotazioni del plugin, divisi come le annotazioni (file, tema, testo, nota). Quelli spuntati diventano annotazioni già scritte: nell'Excel non cambia niente, ma da ora le gestisce il plugin (modifica, colore, Word, spostamento).") };
+                var all = new CheckBox { Text = L.T("Tutte le voci"), AutoSize = true, Checked = allVoci, Dock = DockStyle.Top, Padding = new Padding(10, 0, 0, 4) };
+                var list = new ListView { Dock = DockStyle.Fill, View = View.Details, CheckBoxes = true, FullRowSelect = true, ShowItemToolTips = true };
+                list.Columns.Add(L.T("Voce"), 55); list.Columns.Add(L.T("File"), 80); list.Columns.Add(L.T("Tema"), 220);
+                list.Columns.Add(L.T("Testo"), 520); list.Columns.Add(L.T("Nota"), 45);
+                List<ChecklistNotes.HandPart> parts = null;
+                Action fill = () =>
+                {
+                    var items = _xlsx.Items.Where(i => all.Checked || i.Id == voce).ToList();
+                    try { parts = _notes.HandWritten(_xlsx, items); }
+                    catch (Exception ex) { Log.Error("Acquisisci dall'Excel", ex); parts = new List<ChecklistNotes.HandPart>(); }
+                    list.BeginUpdate();
+                    list.Items.Clear();
+                    foreach (var p in parts)
+                    {
+                        var it = new ListViewItem(p.Voce) { Checked = true, Tag = p, ToolTipText = p.Text };
+                        it.SubItems.Add(p.File); it.SubItems.Add(p.Theme); it.SubItems.Add(p.Text);
+                        it.SubItems.Add(p.Note > 0 ? p.Note.ToString(CultureInfo.InvariantCulture) : "");
+                        if (p.Color.Length == 6) it.ForeColor = ChecklistColor(p.Color);
+                        list.Items.Add(it);
+                    }
+                    list.EndUpdate();
+                    help.ForeColor = parts.Count == 0 ? UiTheme.Muted : UiTheme.Ink;
+                    if (parts.Count == 0) dlg.Text = L.T("ModelProof – Acquisisci il testo scritto a mano") + " – " + L.T("niente da acquisire");
+                };
+                all.CheckedChanged += (s, e) => fill();
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(8) };
+                var ok = new RoundButton { Text = L.T("Acquisisci"), AutoSize = true, DialogResult = DialogResult.OK };
+                var cancel = new RoundButton { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                var none = new RoundButton { Text = L.T("Nessuno"), AutoSize = true };
+                none.Click += (s, e) => { foreach (ListViewItem it in list.Items) it.Checked = false; };
+                var every = new RoundButton { Text = L.T("Tutti"), AutoSize = true };
+                every.Click += (s, e) => { foreach (ListViewItem it in list.Items) it.Checked = true; };
+                bar.Controls.Add(cancel); bar.Controls.Add(ok); bar.Controls.Add(none); bar.Controls.Add(every);
+                dlg.Controls.Add(list); dlg.Controls.Add(all); dlg.Controls.Add(help); dlg.Controls.Add(bar);
+                dlg.AcceptButton = ok; dlg.CancelButton = cancel;
+                UiTheme.Apply(dlg, ok);
+                fill();
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                var chosen = list.Items.Cast<ListViewItem>().Where(it => it.Checked).Select(it => (ChecklistNotes.HandPart)it.Tag).ToList();
+                if (chosen.Count == 0) return;
+                List<NoteEntry> added = _notes.AdoptHandWritten(chosen);
+                Commit();
+                _select = added.Where(e => e.Voce == CurrentVoce).ToList();
+                FillList();
+                RenderSheet();
+                _status.Text = L.F("Acquisite {0} annotazioni dal testo scritto a mano (già scritte: nell'Excel non cambia niente).", added.Count);
+            }
         }
 
         private void ManageSaved()

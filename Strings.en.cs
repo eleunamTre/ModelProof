@@ -863,6 +863,17 @@ namespace ModelProof
             d["Le rimetto? Si aggiungono solo quelle che mancano, le altre restano come sono."] = "Put them back? Only the missing ones are added, the others stay as they are.";
             d["Rimettile"] = "Put them back";
             d["No, le ho tolte io"] = "No, I removed them";
+            d["Acquisisci il testo scritto a mano…"] = "Import hand-written text…";
+            d["Acquisisci dall'Excel…"] = "Import from Excel…";
+            d["Il testo scritto a mano nei commenti diventa annotazioni del plugin (già scritte: nell'Excel non cambia niente). Scegli tu quali pezzi."] = "Hand-written text in the comments becomes plugin annotations (already written: nothing changes in Excel). You choose which pieces.";
+            d["ModelProof – Acquisisci il testo scritto a mano"] = "ModelProof – Import hand-written text";
+            d["Pezzi di testo dei commenti che non sono annotazioni del plugin, divisi come le annotazioni (file, tema, testo, nota). Quelli spuntati diventano annotazioni già scritte: nell'Excel non cambia niente, ma da ora le gestisce il plugin (modifica, colore, Word, spostamento)."] = "Pieces of comment text that are not plugin annotations, split like annotations (file, topic, text, note). The ticked ones become annotations already written: nothing changes in Excel, but from now on the plugin manages them (edit, colour, Word, move).";
+            d["Tutte le voci"] = "All items";
+            d["niente da acquisire"] = "nothing to import";
+            d["Acquisisci"] = "Import";
+            d["Nessuno"] = "None";
+            d["Tutti"] = "All";
+            d["Acquisite {0} annotazioni dal testo scritto a mano (già scritte: nell'Excel non cambia niente)."] = "Imported {0} annotations from hand-written text (already written: nothing changes in Excel).";
         }
     }
 }
