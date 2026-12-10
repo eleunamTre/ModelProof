@@ -1204,3 +1204,7 @@ ModelProof – registro delle modifiche
 230. Nomi delle categorie al singolare con un solo elemento: aggiunti livello, griglia, rampa, pianerottolo, supporto,
      corrimano, balaustra, materiale, abaco, vista, stanza, area, sistema di travi strutturali, rinforzo strutturale,
      soletta, solaio, copertura.
+
+231. Casella del testo più scorrevole: alla pausa nella scrittura la bozza a destra si ridisegna senza rimisurare
+     titoli ed etichette di tutte le voci (misure ricordate); prima ogni aggiornamento della bozza rimisurava tutta la
+     checklist e i tasti premuti in quel momento arrivavano in ritardo.

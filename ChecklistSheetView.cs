@@ -115,7 +115,22 @@ namespace ModelProof
 
         private int TextHeight(string t, Font f, int width)
         {
-            return TextRenderer.MeasureText(t.Length == 0 ? " " : t, f, new Size(width, int.MaxValue), Wrap).Height;
+            return Measure(t.Length == 0 ? " " : t, f, width).Height;
+        }
+
+        // misure dei testi a capo (titoli delle voci, etichette): le stesse a ogni ridisposizione, si ricordano
+        private readonly Dictionary<string, Size> _measures = new Dictionary<string, Size>(StringComparer.Ordinal);
+
+        private Size Measure(string t, Font f, int width)
+        {
+            string key = f.GetHashCode().ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" +
+                width.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + t;
+            Size sz;
+            if (_measures.TryGetValue(key, out sz)) return sz;
+            if (_measures.Count > 4000) _measures.Clear();
+            sz = TextRenderer.MeasureText(t, f, new Size(width, int.MaxValue), Wrap);
+            _measures[key] = sz;
+            return sz;
         }
 
         /// <summary>Calcola la posizione dei riquadri e l'altezza totale (per lo scorrimento).</summary>
@@ -191,7 +206,7 @@ namespace ModelProof
 
             // titolo ed esito
             int titleW = inner - 110;
-            Size ts = TextRenderer.MeasureText(b.Title, _title, new Size(titleW, int.MaxValue), Wrap);
+            Size ts = Measure(b.Title, _title, titleW);
             TextRenderer.DrawText(g, b.Title, _title, new Rectangle(x, y, titleW, ts.Height), b.Current ? UiTheme.Accent : UiTheme.Ink, Wrap);
             int bx = x + Math.Min(titleW, ts.Width) + 8;
             if (b.OldEsito.Length > 0)
