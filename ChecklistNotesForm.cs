@@ -2451,7 +2451,7 @@ namespace ModelProof
         /// </summary>
         public static void CheckProgress(string what, int step, int steps)
         {
-            if (_pumpClock.ElapsedMilliseconds < 150 && step > 0 && step < steps) return;
+            if (_pumpClock.ElapsedMilliseconds < 150 && step < steps) return;
             _pumpClock.Restart();
             try
             {
@@ -2493,6 +2493,9 @@ namespace ModelProof
 
         private bool ExpandResults()
         {
+            // prima si spostano i risultati nella barra ancora nascosta (la parte lenta: niente si vede a metà), poi con il
+            // ridisegno sospeso solo per l'istante dell'allargamento (se sospeso più a lungo Windows mostra il nero)
+            if (!_resultsHost.Visible && !ResultsForm.DockInto(_resultsHost)) return false;
             Redraw(false);
             try { return ExpandResultsCore(); }
             finally { Redraw(true); }
@@ -2500,7 +2503,7 @@ namespace ModelProof
 
         private bool ExpandResultsCore()
         {
-            if (!ResultsForm.DockInto(_resultsHost)) return false;
+            if (!ResultsForm.DockInto(_resultsHost)) return false;   // già dentro: immediato
             Rectangle wa = Screen.FromControl(this).WorkingArea;
             // la barra prende lo spazio libero dello schermo; le annotazioni non si stringono
             _resultsHost.Width = Math.Max(ResultsMin, Math.Min(ResultsBarWidth, wa.Width - Width - _resultsSplitter.Width));

@@ -192,6 +192,13 @@ namespace ModelProof
 
         /// <summary>Avanzamento (cosa si sta facendo, passo, passi): per tenere vive le finestre del plugin.</summary>
         public Action<string, int, int> Progress;
+        private string _pWhat = ""; private int _pStep, _pSteps, _pCount;
+
+        /// <summary>Avanzamento anche dentro i passi lunghi (ogni 200 elementi): le finestre restano vive.</summary>
+        private void Tick()
+        {
+            if (Progress != null && ++_pCount % 200 == 0) Progress(_pWhat, _pStep, _pSteps);
+        }
 
         public CheckRun Run()
         {
@@ -208,7 +215,8 @@ namespace ModelProof
 
             var sw = Stopwatch.StartNew();
             int step = 0, steps = _cfg.Rules.Count;
-            if (Progress != null) Progress(L.T("raccolta degli elementi"), 0, steps);
+            _pWhat = L.T("raccolta degli elementi"); _pStep = 0; _pSteps = steps;
+            if (Progress != null) Progress(_pWhat, 0, steps);
             Collect();
             run.Notes.AddRange(_linkNotes);
             BuildCoordinates(run);
@@ -218,6 +226,7 @@ namespace ModelProof
             foreach (Rule rule in _cfg.Rules)
             {
                 step++;
+                _pWhat = rule.Name; _pStep = step;
                 if (Progress != null) Progress(rule.Name, step, steps);
                 var rr = new RuleResult { Rule = rule };
                 run.Results.Add(rr);
@@ -264,6 +273,7 @@ namespace ModelProof
             _instances = new List<Element>();
             foreach (Element e in new FilteredElementCollector(_doc).WhereElementIsNotElementType().WhereElementIsViewIndependent())
             {
+                Tick();
                 try
                 {
                     Category c = e.Category;
@@ -357,6 +367,7 @@ namespace ModelProof
 
             foreach (Target t in targets)
             {
+                Tick();
                 rr.Checked++;
                 for (int fi = 0; fi < rule.Fields.Count; fi++)
                 {
