@@ -902,7 +902,7 @@ namespace ModelProof
                     var rows = g.ToList();
                     string text = ExpandPhrase(ph.Text, rows, byFile.Key);
                     if (extra.Length > 0) text += " " + extra;
-                    res.Add(new DropNote { File = ph.File.Length > 0 ? ph.File : byFile.Key, Theme = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme, Text = text, Note = ph.Note > 0 ? ph.Note : note });
+                    res.Add(new DropNote { File = PhraseFile(ph.File, rows, byFile.Key), Theme = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme, Text = text, Note = ph.Note > 0 ? ph.Note : note });
                 }
                 foreach (var byMsg in byFile.Where(i => Phrase(i) == null).GroupBy(i => ItalianMessage(i)))
                 {
@@ -930,7 +930,8 @@ namespace ModelProof
 
         /// <summary>
         /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi; «a + b» = tutti e due),
-        /// tema, frase, nota, file (facoltativo: etichetta del file al posto di quella della riga, es. per due file).
+        /// tema, frase, nota, file (facoltativo: etichetta del file al posto di quella della riga; «{entrambi}» = il file
+        /// della riga e l'altro citato nel messaggio, per i confronti tra due file).
         /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
@@ -951,6 +952,34 @@ namespace ModelProof
                     File = r.Cell(5).Trim() == "-" ? "" : r.Cell(5).Trim() });
             }
             return res;
+        }
+
+        /// <summary>
+        /// File dell'annotazione da una frase: vuoto = quello delle righe; «{entrambi}» = quello delle righe e l'altro
+        /// file citato nel messaggio (confronti tra due file: «File ARC e MEP»); altrimenti il testo scritto.
+        /// </summary>
+        private string PhraseFile(string spec, List<Issue> rows, string rowFile)
+        {
+            if (string.IsNullOrEmpty(spec)) return rowFile;
+            if (!spec.Contains("{entrambi}")) return spec;
+            var labels = new List<string> { rowFile };
+            foreach (Issue i in rows)
+            {
+                string[] a;
+                L.Italian(i.Message ?? "", out a);
+                // il messaggio del confronto cita l'altro modello (ruolo e nome del file)
+                for (int k = 0; k + 1 < a.Length; k++)
+                {
+                    string other = RoleLabel(a[k], a[k + 1]);
+                    if (other.Length > 0 && !other.StartsWith("File " + a[k + 1], StringComparison.Ordinal) && !labels.Contains(other)) { labels.Add(other); break; }
+                }
+            }
+            labels = labels.Where(l => l.Length > 0).OrderBy(l => ChecklistNotes.FileRank(l)).ToList();
+            string joined = labels.Count <= 1 ? (labels.FirstOrDefault() ?? "")
+                : labels.All(l => l.StartsWith("File ", StringComparison.Ordinal))
+                    ? "File " + string.Join(", ", labels.Take(labels.Count - 1).Select(l => l.Substring(5))) + " e " + labels.Last().Substring(5)
+                    : string.Join(", ", labels.Take(labels.Count - 1)) + " e " + labels.Last();
+            return spec.Replace("{entrambi}", joined);
         }
 
         private static string ItalianMessage(Issue i)

@@ -1182,3 +1182,6 @@ ModelProof – registro delle modifiche
 
 223. Frasi del file regole: sesta colonna facoltativa «file», etichetta del file da usare al posto di quella delle
      righe (per problemi che riguardano due file insieme).
+
+224. Colonna «file» delle frasi: «{entrambi}» = il file delle righe e l'altro file citato nel messaggio (confronti tra
+     due modelli), es. «File ARC e MEP», ricavato dal messaggio invece che scritto a mano.
