@@ -369,6 +369,7 @@ namespace ModelProof
             {
                 if ((x.Color ?? "") == c) return;
                 if (x.Written && string.IsNullOrEmpty(x.OldText)) x.OldText = x.Text;   // nell'Excel si ricolora al suo posto
+                x.Uncolor = c.Length == 0 && (x.Color ?? "").Length > 0;   // tolto il colore: nell'Excel torna normale
                 x.Color = c;
                 x.Written = false;
             }));
@@ -1792,6 +1793,7 @@ namespace ModelProof
             bool wantsImage = _toWord.Checked && (!e.ToWord || string.IsNullOrEmpty(e.Image));   // per il Word, ancora senza immagine
             if (_toWord.Checked && !e.ToWord) e.InWord = false;
             e.ToWord = _toWord.Checked;
+            if (_color.Length == 0 && (e.Color ?? "").Length > 0) e.Uncolor = true;
             e.Color = _color;
             e.Written = false;   // la correzione deve ancora arrivare nell'Excel: torna «da scrivere»
             bool wasInWord = e.InWord;

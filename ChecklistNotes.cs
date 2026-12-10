@@ -18,6 +18,7 @@ namespace ModelProof
         [DataMember] public string Theme = "";      // es. «Elementi non correttamente raccordati»; vuoto = frase singola
         [DataMember] public string Text = "";       // es. «muri ID: 440944,1636122» (modificabile)
         [DataMember] public int Note;               // numero della nota (colonna N) del tema; 0 = nessuna
+        [DataMember] public bool Uncolor;           // colore tolto nel plugin: alla prossima scrittura torna normale nell'Excel
         [DataMember] public bool Written;           // già scritta nella checklist
         [DataMember] public long Order;
         [DataMember] public bool ToWord;            // va anche nel report Word
@@ -791,7 +792,7 @@ namespace ModelProof
                         foreach (NoteEntry e in byTheme)
                         {
                             if (!firstPart) runs.Add(new TextRun(" "));
-                            AddMarked(runs, e.Text.TrimEnd(';', ' '), e.Color);
+                            AddMarked(runs, e.Text.TrimEnd(';', ' '), e.Color, e.Uncolor);
                             if (e.Note > 0) runs.Add(new TextRun(e.Note.ToString(CultureInfo.InvariantCulture), true));   // la nota prima del «;»
                             runs.Add(new TextRun(";"));
                             firstPart = false;
@@ -803,7 +804,7 @@ namespace ModelProof
                     for (int i = 0; i < byTheme.Count; i++)
                     {
                         if (i > 0) runs.Add(new TextRun("; "));
-                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color);
+                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color, byTheme[i].Uncolor);
                     }
                     runs.Add(new TextRun(")"));
                     int note = byTheme.Max(e => e.Note);
@@ -817,17 +818,18 @@ namespace ModelProof
         }
 
         /// <summary>Testo con le note messe dall'utente («^2») trasformate in numeri in apice, in quel punto.</summary>
-        private static void AddMarked(List<TextRun> runs, string text, string color = "")
+        private static void AddMarked(List<TextRun> runs, string text, string color = "", bool uncolor = false)
         {
             int at = 0;
             color = color ?? "";
+            uncolor = uncolor && color.Length == 0;
             foreach (System.Text.RegularExpressions.Match m in NoteEntry.RxMark.Matches(text))
             {
-                if (m.Index > at) runs.Add(new TextRun(text.Substring(at, m.Index - at)) { Color = color });
+                if (m.Index > at) runs.Add(new TextRun(text.Substring(at, m.Index - at)) { Color = color, Uncolor = uncolor });
                 runs.Add(new TextRun(m.Groups[1].Value, true));
                 at = m.Index + m.Length;
             }
-            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)) { Color = color });
+            if (at < text.Length) runs.Add(new TextRun(text.Substring(at)) { Color = color, Uncolor = uncolor });
         }
 
         /// <summary>
@@ -921,7 +923,7 @@ namespace ModelProof
                     voci++;
                 }
             }
-            foreach (NoteEntry e in Entries) { e.Written = true; e.OldText = ""; }
+            foreach (NoteEntry e in Entries) { e.Written = true; e.OldText = ""; e.Uncolor = false; }
             Removed.Clear();
             Replace.Clear();   // la sostituzione vale una volta: dopo, il testo corretto a mano resta
             return log.ToString();
@@ -1117,7 +1119,7 @@ namespace ModelProof
                 int at = plain.IndexOf(oldT, StringComparison.Ordinal);
                 if (at < 0 || plain.IndexOf(oldT, at + 1, StringComparison.Ordinal) >= 0) continue;   // assente o ripetuto: in coda come prima
                 var newRuns = new List<TextRun>();
-                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '), e.Color);
+                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '), e.Color, e.Uncolor);
                 foreach (TextRun t in newRuns) t.Generated = true;
                 runs = Splice(runs, at, oldT.Length, newRuns);
                 done.Add(e);

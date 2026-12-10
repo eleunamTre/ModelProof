@@ -189,11 +189,18 @@ namespace ModelProof
             try { Com.Get(o, name); return true; } catch { return false; }
         }
 
-        /// <summary>Colore «normale» della cella: il nero se c'è, altrimenti quello del testo più lungo.</summary>
-        private static int BaseColor(List<int[]> segs)
+        /// <summary>
+        /// Colore «normale» della cella: il nero se c'è; altrimenti quello dello stile della cella se c'è nel testo; altrimenti
+        /// il più usato che non sia rosso (il rosso è delle annotazioni provvisorie: non deve diventare il colore di tutto).
+        /// </summary>
+        private static int BaseColor(List<int[]> segs, object cell = null)
         {
             if (segs.Any(c => c[2] == 0)) return 0;
-            return segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).FirstOrDefault();
+            int style = cell != null ? StyleColor(cell) : 0;
+            if (segs.Any(c => c[2] == style)) return style;
+            var byUse = segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).ToList();
+            foreach (int v in byUse) if (v != 255) return v;
+            return style;
         }
 
         /// <summary>Colore del carattere dello stile della cella (di solito nero); 0 se non si legge.</summary>
@@ -357,7 +364,7 @@ namespace ModelProof
             {
                 var segs = new List<int[]>();
                 ColorSegments(cell, 1, text.Length, segs);
-                int baseColor = BaseColor(segs);
+                int baseColor = BaseColor(segs, cell);
                 foreach (int[] sg in segs)
                     if (sg[2] != baseColor)
                         for (int i = 0; i < sg[1] && sg[0] - 1 + i < text.Length; i++) color[sg[0] - 1 + i] = Rgb(sg[2]);
@@ -413,26 +420,50 @@ namespace ModelProof
                 if (old.Length > 0 && (col == null || col is DBNull))
                 {
                     ColorSegments(cell, 1, old.Length, colors);
-                    baseColor = BaseColor(colors);
+                    baseColor = BaseColor(colors, cell);
                 }
                 else
                 {
                     // cella tutta di un colore: quello, salvo il rosso delle note (una cella delle note tutta rossa viene da
                     // una scrittura in cui il testo aveva preso il colore del numero): allora il colore dello stile della cella
                     baseColor = col != null && !(col is DBNull) ? Convert.ToInt32(col, CultureInfo.InvariantCulture) : 0;
-                    if (baseColor == 255) baseColor = StyleColor(cell);
+                    if (baseColor == 255)
+                    {
+                        baseColor = StyleColor(cell);
+                        // nei commenti una cella tutta rossa è voluta (tutto provvisorio): il testo che resta rimane rosso
+                        if (ch.Col != "N" && old.Length > 0) colors.Add(new[] { 1, old.Length, 255 });
+                    }
                 }
+                // parte finale uguale (dopo il punto in cui il testo cambia)
+                int suffix = 0;
+                while (suffix < old.Length - common && suffix < text.Length - common && old[old.Length - 1 - suffix] == text[text.Length - 1 - suffix]) suffix++;
                 Com.Set(cell, "Value2", text);
                 if (text.Length == 0) continue;
                 Com.Set(Com.Get(cell, "Font"), "Superscript", false);
                 // Excel dà a tutto il testo nuovo il formato del primo carattere (spesso il numero rosso della nota):
-                // si rimette sempre il colore normale, poi apici e colori dove servono
+                // si rimette il colore normale, poi i colori che c'erano (anche quelli messi a mano, es. il rosso delle
+                // cose provvisorie) al loro posto: nella parte iniziale e finale rimasta uguale e, per i pezzi spostati,
+                // dove si ritrova lo stesso testo
+                Com.Set(Com.Get(cell, "Font"), "Color", baseColor);
+                Action<int, int, int> paint = (from0, len, color) =>
                 {
-                    Com.Set(Com.Get(cell, "Font"), "Color", baseColor);
-                    foreach (int[] c in colors)
+                    if (len <= 0 || from0 < 0 || from0 + len > text.Length) return;
+                    Com.Set(Com.Get(Com.Get(cell, "Characters", from0 + 1, len), "Font"), "Color", color);
+                };
+                int sufStart = old.Length - suffix, shift = text.Length - old.Length;
+                foreach (int[] c in colors)
+                {
+                    if (c[2] == baseColor) continue;
+                    int s0 = c[0] - 1, e0 = s0 + c[1];
+                    paint(s0, Math.Min(e0, common) - s0, c[2]);                                   // parte iniziale
+                    int a2 = Math.Max(s0, sufStart);
+                    paint(a2 + shift, e0 - a2, c[2]);                                              // parte finale
+                    int a3 = Math.Max(s0, common), b3 = Math.Min(e0, sufStart);                     // pezzo spostato
+                    if (b3 - a3 >= 6)
                     {
-                        int from = c[0], len = Math.Min(c[1], common - c[0] + 1);
-                        if (c[2] != baseColor && len > 0) Com.Set(Com.Get(Com.Get(cell, "Characters", from, len), "Font"), "Color", c[2]);
+                        string piece = old.Substring(a3, b3 - a3);
+                        int at = text.IndexOf(piece, Math.Min(common, text.Length), StringComparison.Ordinal);
+                        if (at >= 0) paint(at, piece.Length, c[2]);
                     }
                 }
                 foreach (int[] k in keepSup) NoteNumber(Com.Get(Com.Get(cell, "Characters", k[0], k[1]), "Font"));
@@ -446,8 +477,8 @@ namespace ModelProof
                     }
                     else if (n > 0 && (r.Color ?? "").Length == 6)
                         Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", Bgr(r.Color));   // annotazione colorata
-                    else if (n > 0 && r.Generated)
-                        Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", baseColor);    // non più colorata
+                    else if (n > 0 && r.Uncolor)
+                        Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", baseColor);    // colore tolto nel plugin
                     pos += n;
                 }
             }

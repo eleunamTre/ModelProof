@@ -17,6 +17,7 @@ namespace ModelProof
         public XElement RawProps;   // formattazione originale di un pezzo già presente nella cella (si conserva)
         public string Color = "";   // colore del testo scelto per l'annotazione («RRGGBB»; vuoto = normale)
         public bool Generated;      // pezzo composto dal plugin (non testo già presente nella cella)
+        public bool Uncolor;        // annotazione rimessa a «normale» nel plugin: nell'Excel torna del colore normale
         public TextRun() { }
         public TextRun(string text, bool sup = false) { Text = text ?? ""; Superscript = sup; }
     }
