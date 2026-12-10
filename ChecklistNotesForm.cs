@@ -796,9 +796,33 @@ namespace ModelProof
             if (hadDrop || _free.Text.Trim().Length > 0) RedrawDraft();   // la bozza a destra segue la selezione
         }
 
-        /// <summary>Ridisegna la vista a destra per la sola bozza, senza rileggere l'Excel.</summary>
+        private List<SheetBlock> _lastBlocks;   // ultima vista disegnata (per cambiare solo la bozza)
+        private string _lastBlocksVoce;
+
+        /// <summary>
+        /// Ridisegna la vista a destra per la sola bozza: si cambiano solo le righe della bozza nella voce scelta (prima si
+        /// ricalcolavano tutte le voci a ogni pausa nella scrittura, e con checklist grandi la casella diventava lenta).
+        /// </summary>
         private void RedrawDraft()
         {
+            if (_split.Panel2Collapsed) return;   // checklist a destra nascosta: niente da ridisegnare
+            if (_lastBlocks != null && _lastBlocksVoce == CurrentVoce)
+            {
+                SheetBlock b = _lastBlocks.Find(x => x.Id == _lastBlocksVoce);
+                if (b != null && b.DraftAt >= 0)
+                {
+                    try
+                    {
+                        b.Lines.RemoveAll(l => l.DraftPart);
+                        var tmp = new List<SheetLine>();
+                        AddDraft(tmp);
+                        b.Lines.InsertRange(Math.Min(b.DraftAt, b.Lines.Count), tmp);
+                        _sheet.SetBlocks(_lastBlocks, null);
+                        return;
+                    }
+                    catch (Exception ex) { Log.Error("Bozza", ex); }
+                }
+            }
             _draftOnly = true;
             try { RenderSheet(); } finally { _draftOnly = false; }
         }
@@ -2465,8 +2489,8 @@ namespace ModelProof
                 drafts.Add((file.Length > 0 ? file + " - " : "") + (theme.Length > 0 ? theme + " (" + text + ")" : text) + Sup((int)_note.Value));
             }
             if (drafts.Count == 0) return;
-            lines.Add(new SheetLine(SheetLineKind.Label, _editing != null ? L.T("Bozza della modifica") : L.T("Bozza (non ancora aggiunta)")));
-            foreach (string d in drafts) lines.Add(new SheetLine(SheetLineKind.Draft, "✎ " + d));
+            lines.Add(new SheetLine(SheetLineKind.Label, _editing != null ? L.T("Bozza della modifica") : L.T("Bozza (non ancora aggiunta)")) { DraftPart = true });
+            foreach (string d in drafts) lines.Add(new SheetLine(SheetLineKind.Draft, "✎ " + d) { DraftPart = true });
         }
 
         private static string Sup(int note) { return note > 0 ? "\u0001" + note + "\u0002" : ""; }   // nota in apice, come nella cella
@@ -2512,10 +2536,13 @@ namespace ModelProof
                     b.Esito = esitoChanges ? newEsito : esito;
                     b.OldEsito = esitoChanges && esito.Length > 0 ? esito : "";
                     AddCell(b.Lines, L.T("Commenti"), mKept, mAdd, mChanged, mLost);
+                    b.DraftAt = b.Lines.Count;
                     if (item.Id == cur) AddDraft(b.Lines);   // quello che si sta per aggiungere, com'è ora nei campi
                     AddCell(b.Lines, L.T("Note"), nKept, nAdd, nChanged, nLost, true);
                     blocks.Add(b);
                 }
+                _lastBlocks = blocks;
+                _lastBlocksVoce = cur;
                 if (blocks.Count == 0) _sheet.ShowMessage(L.T("Nessuna voce compilata."));
                 else _sheet.SetBlocks(blocks, cur != _lastShown ? cur : null);
                 _lastShown = cur;

@@ -1113,3 +1113,7 @@ ModelProof – registro delle modifiche
 
 205. Pulsanti dei valori da inserire: nomi più chiari. «ID tipi», «ID tipi per categoria», «ID istanze, 1 per tipo»,
      «ID istanze, tutte»; con righe di istanze «ID» e «ID per categoria».
+
+206. Casella del testo più veloce: mentre si scrive, nella vista della checklist si cambiano solo le righe della bozza
+     della voce scelta (prima a ogni pausa si ricalcolavano tutte le voci, lento con checklist grandi); con la
+     checklist a destra nascosta non si ricalcola niente.

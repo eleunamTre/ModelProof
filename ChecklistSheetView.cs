@@ -14,6 +14,7 @@ namespace ModelProof
         public SheetLineKind Kind;
         public string Text = "";
         public bool Notes;   // riga della colonna delle note: il numero iniziale è quello della nota
+        public bool DraftPart;   // riga della bozza (etichetta compresa): si sostituisce da sola mentre si scrive
         public SheetLine(SheetLineKind kind, string text) { Kind = kind; Text = text ?? ""; }
     }
 
@@ -22,6 +23,7 @@ namespace ModelProof
     {
         public string Id = "", Title = "", Esito = "", OldEsito = "";
         public bool Current, Filled;
+        public int DraftAt = -1;   // dove va la bozza tra le righe (dopo i commenti)
         public readonly List<SheetLine> Lines = new List<SheetLine>();
         public Rectangle Bounds;   // calcolato dal disegno (coordinate del contenuto)
     }
