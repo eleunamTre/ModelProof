@@ -903,7 +903,8 @@ namespace ModelProof
         }
 
         /// <summary>
-        /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi), tema, frase, nota.
+        /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi; «a + b» = tutti e due),
+        /// tema, frase, nota.
         /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
@@ -935,7 +936,8 @@ namespace ModelProof
         {
             string msg = ItalianMessage(i);
             return Phrases().FirstOrDefault(p => string.Equals(p.Rule, i.Rule ?? "", StringComparison.OrdinalIgnoreCase) &&
-                (p.Contains.Length == 0 || msg.IndexOf(p.Contains, StringComparison.OrdinalIgnoreCase) >= 0));
+                (p.Contains.Length == 0 || p.Contains.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries)
+                    .All(part => msg.IndexOf(part.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)));   // «a + b» = deve contenere a e b
         }
 
         /// <summary>Righe che vanno nella stessa frase: stessa frase e stessi valori dei segnaposto non raccolti.</summary>

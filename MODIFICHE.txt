@@ -1159,3 +1159,6 @@ ModelProof – registro delle modifiche
 
 217. Frasi del file regole: {1*"} {2*"}… come {1*} {2*} ma ogni valore tra virgolette e l'ultimo unito con «e»
      ("A" e "B"); i valori sono in ordine alfabetico.
+
+218. Frasi del file regole: nella colonna «il messaggio contiene» più parole unite da « + » devono esserci tutte
+     (es. «gruppo X + categoria esclusa»).
