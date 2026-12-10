@@ -1208,3 +1208,8 @@ ModelProof – registro delle modifiche
 231. Casella del testo più scorrevole: alla pausa nella scrittura la bozza a destra si ridisegna senza rimisurare
      titoli ed etichette di tutte le voci (misure ricordate); prima ogni aggiornamento della bozza rimisurava tutta la
      checklist e i tasti premuti in quel momento arrivavano in ritardo.
+
+232. Navigazione nei risultati più veloce: cambiando voce (anche quando la sceglie la regola selezionata nei risultati)
+     la checklist a destra non si ricalcola tutta né rilegge l'Excel se le annotazioni non sono cambiate e l'ultima
+     lettura ha meno di 30 secondi: si spostano solo la voce evidenziata e la bozza. Dopo modifiche, scritture,
+     «Ricarica» o 30 secondi si rifà tutto come prima.

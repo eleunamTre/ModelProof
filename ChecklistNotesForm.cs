@@ -844,6 +844,30 @@ namespace ModelProof
         }
 
         private List<SheetBlock> _lastBlocks;   // ultima vista disegnata (per cambiare solo la bozza)
+        private string _lastSig;                // annotazioni com'erano all'ultimo disegno completo
+        private DateTime _lastFullRender = DateTime.MinValue;
+
+        /// <summary>Impronta delle annotazioni e degli esiti: se non cambia, la vista a destra non va ricalcolata.</summary>
+        private string NotesSignature()
+        {
+            if (_notes == null) return "";
+            unchecked
+            {
+                int h = 17;
+                foreach (NoteEntry e in _notes.Entries)
+                {
+                    h = h * 31 + (e.Voce ?? "").GetHashCode();
+                    h = h * 31 + (e.Text ?? "").GetHashCode();
+                    h = h * 31 + (e.Theme ?? "").GetHashCode();
+                    h = h * 31 + (e.File ?? "").GetHashCode();
+                    h = h * 31 + (e.Color ?? "").GetHashCode();
+                    h = h * 31 + e.Note + (e.Written ? 7 : 3) + e.Order * 13;
+                }
+                if (_notes.Notes != null)
+                    foreach (FootNote f in _notes.Notes) h = h * 31 + f.Number + (f.Text ?? "").GetHashCode() + (f.Voce ?? "").GetHashCode();
+                return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_xlsx) + "|" + _notes.Entries.Count + "|" + h + "|" + _onlyFilled.Checked + "|" + string.Join(",", _xlsx != null ? _xlsx.Items.Select(i => _notes.Outcome(i.Id)) : new string[0]);
+            }
+        }
         private string _lastBlocksVoce;
 
         /// <summary>
@@ -2592,6 +2616,7 @@ namespace ModelProof
             if (_notes == null) return;
             try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); _status.Text = L.T("Checklist ricaricata."); }
             catch (Exception ex) { Log.Error("Checklist", ex); _status.Text = L.F("Non riesco a leggere la checklist: {0}", ex.Message); }
+            _lastSig = null;   // «Ricarica»: tutto da capo, Excel compreso
             RenderSheet();
         }
 
@@ -2686,6 +2711,38 @@ namespace ModelProof
             _replace.Enabled = _notes != null && CurrentVoce != null;
             _filling = wasFilling;
             if (_xlsx == null || _notes == null) { _sheet.ShowMessage(L.T("Scegli il file Excel della checklist.")); _source.Text = ""; return; }
+            // solo la voce è cambiata (es. navigando nei risultati), annotazioni uguali e lettura dell'Excel recente: si
+            // sposta la voce evidenziata e la bozza senza ricalcolare tutta la checklist né rileggere l'Excel
+            string sig = NotesSignature();
+            if (!_draftOnly && _lastBlocks != null && sig == _lastSig && (DateTime.Now - _lastFullRender).TotalSeconds < 30)
+            {
+                try
+                {
+                    string cur0 = CurrentVoce;
+                    if (_lastBlocks.Any(b => b.Id == cur0) || !_onlyFilled.Checked)
+                    {
+                        foreach (SheetBlock b in _lastBlocks)
+                        {
+                            b.Current = b.Id == cur0;
+                            b.Lines.RemoveAll(l => l.DraftPart);
+                        }
+                        SheetBlock cb = _lastBlocks.Find(b => b.Id == cur0);
+                        if (cb != null && cb.DraftAt >= 0)
+                        {
+                            var tmp = new List<SheetLine>();
+                            AddDraft(tmp);
+                            cb.Lines.InsertRange(Math.Min(cb.DraftAt, cb.Lines.Count), tmp);
+                        }
+                        _lastBlocksVoce = cur0;
+                        _sheet.SetBlocks(_lastBlocks, cur0 != _lastShown ? cur0 : null);
+                        _lastShown = cur0;
+                        return;
+                    }
+                }
+                catch (Exception ex) { Log.Error("Checklist", ex); }
+            }
+            _lastSig = sig;
+            if (!_draftOnly) _lastFullRender = DateTime.Now;
             try
             {
                 bool live, busy = false;
