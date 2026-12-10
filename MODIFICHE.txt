@@ -1146,3 +1146,6 @@ ModelProof – registro delle modifiche
 
 213. Vista della checklist più veloce nello scorrimento: le righe si impaginano una volta (parole, posizioni, colori) e
      a ogni ridisegno si disegnano soltanto; prima si rimisurava ogni parola a ogni ridisegno, lento con celle lunghe.
+
+214. Pulsanti dei valori da inserire su più righe: il riquadro dell'annotazione si allunga di conseguenza e i pulsanti
+     sotto («Capture», «Word», «Al cursore») non vengono più tagliati.

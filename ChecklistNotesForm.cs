@@ -281,8 +281,17 @@ namespace ModelProof
             _note.ValueChanged += draftChanged;
             ann.Controls.Add(_free);
             // valori dai risultati della voce (o dalle righe selezionate): un clic li mette nel testo, al cursore
-            _chips = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0, 0, 0, 2), Visible = false };
+            _chips = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right, WrapContents = true, Margin = new Padding(0, 0, 0, 2), Visible = false };
             ann.Controls.Add(_chips);
+            // larghezza massima come il riquadro: così l'altezza calcolata conta le righe a capo e i pulsanti sotto
+            // non vengono tagliati
+            EventHandler fitChips = (s, e) =>
+            {
+                int w = ann.ClientSize.Width - ann.Padding.Horizontal - 8;
+                if (w > 80) _chips.MaximumSize = new Size(w, 0);
+            };
+            ann.Resize += fitChips;
+            ann.HandleCreated += fitChips;
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
             new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."));
