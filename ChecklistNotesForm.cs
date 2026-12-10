@@ -1717,7 +1717,7 @@ namespace ModelProof
                     _dropped.Add(new Issue
                     {
                         File = RoleLabel(i.Role, i.File), Category = i.Category, ElementId = id, Message = i.Message,
-                        Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? "", Kind = i.Kind
+                        Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? "", Kind = i.Kind, Field = i.Field ?? "", FamilyType = i.FamilyType ?? ""
                     });
             }
             string voceNote = PickVoceForRules(_dropped);

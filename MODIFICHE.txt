@@ -1149,3 +1149,5 @@ ModelProof – registro delle modifiche
 
 214. Pulsanti dei valori da inserire su più righe: il riquadro dell'annotazione si allunga di conseguenza e i pulsanti
      sotto («Capture», «Word», «Al cursore») non vengono più tagliati.
+
+215. Righe trascinate dai risultati: arrivano anche il campo e famiglia/tipo, quindi {campo} nelle frasi non resta vuoto.
