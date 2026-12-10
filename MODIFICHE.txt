@@ -1225,3 +1225,8 @@ ModelProof – registro delle modifiche
      (avanzamento ogni 200 elementi, non solo tra una regola e l'altra): niente più parti nere o «Non risponde»;
    - a verifica finita i risultati si spostano nella barra ancora nascosta e solo dopo la finestra si allarga, con il
      ridisegno sospeso per un istante soltanto (prima per tutto lo spostamento: parti nere e colonna doppia).
+
+236. Nomi italiani di riserva per categorie che spesso mancano nell'elenco CATEGORIE delle regole: circuiti elettrici,
+     sistemi di tubazioni/condotte, zone HVAC, fili, percorsi di passerelle e canaline, livelli, griglie, materiali,
+     abachi, locali, spazi, aree, informazioni sul progetto, sistemi di travi, ringhiere e loro componenti, scale,
+     rampe, toposolidi (con i singolari).
