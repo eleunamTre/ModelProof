@@ -1117,3 +1117,8 @@ ModelProof – registro delle modifiche
 206. Casella del testo più veloce: mentre si scrive, nella vista della checklist si cambiano solo le righe della bozza
      della voce scelta (prima a ogni pausa si ricalcolavano tutte le voci, lento con checklist grandi); con la
      checklist a destra nascosta non si ricalcola niente.
+
+207. Excel con una cella in modifica in un'altra cartella (o in un altro Excel aperto): il plugin non si blocca più.
+     La prova «Excel risponde?» guarda sia l'Excel attivo sia quello che ha aperto la checklist (possono essere due);
+     se la prova non risponde o dice occupato, per qualche secondo si considera occupato subito (prima si aspettava
+     un secondo e mezzo a ogni lettura, una dopo l'altra) e si lavora dal file salvato.

@@ -136,31 +136,57 @@ namespace ModelProof
         /// Excel risponde? Con una cella in modifica Excel non risponde alle chiamate finché non si preme Invio o Esc, e
         /// Revit (che aspetta) si blocca. Si chiede «Ready» da un altro thread e si aspetta al massimo un secondo e mezzo.
         /// </summary>
-        public static bool Responsive()
+        public static bool Responsive(string path = null)
         {
+            // una prova ancora in attesa (Excel non risponde) o fallita da poco: occupato subito, senza aspettare di nuovo
+            if (_probe != null && _probe.IsAlive) return false;
+            if (DateTime.Now < _busyUntil) return false;
+            if (DateTime.Now < _okUntil && string.Equals(path, _okPath, StringComparison.OrdinalIgnoreCase)) return true;
             bool? ok = null;
             var t = new System.Threading.Thread(() =>
             {
                 try
                 {
+                    // l'Excel attivo e, se c'è, quello che ha aperto il file (possono essere due Excel diversi): con una
+                    // cella in modifica in qualsiasi cartella di quell'Excel le chiamate restano in attesa
                     object app = Com.Active("Excel.Application");
-                    if (app == null) { ok = true; return; }
-                    object ready = Com.Get(app, "Ready");
-                    ok = !(ready is bool) || (bool)ready;
+                    if (app != null)
+                    {
+                        object ready = Com.Get(app, "Ready");
+                        if (ready is bool && !(bool)ready) { ok = false; return; }
+                    }
+                    if (path != null)
+                    {
+                        object wb = Com.OpenFile(path);
+                        if (wb != null && IsMember(wb, "Worksheets"))
+                        {
+                            object ready = Com.Get(Com.Get(wb, "Application"), "Ready");
+                            if (ready is bool && !(bool)ready) { ok = false; return; }
+                        }
+                    }
+                    ok = true;
                 }
                 catch (Exception ex) { ok = !Com.IsBusy(ex); }
             });
             t.SetApartmentState(System.Threading.ApartmentState.STA);
             t.IsBackground = true;   // se Excel non risponde il thread resta lì in attesa, senza bloccare Revit
             t.Start();
-            if (!t.Join(1500)) return false;
-            return ok != false;
+            _probe = t;
+            if (!t.Join(1500)) { _busyUntil = DateTime.Now.AddSeconds(4); return false; }
+            if (ok == false) { _busyUntil = DateTime.Now.AddSeconds(2); return false; }
+            _okUntil = DateTime.Now.AddMilliseconds(800);
+            _okPath = path;
+            return true;
         }
+
+        private static System.Threading.Thread _probe;
+        private static DateTime _busyUntil = DateTime.MinValue, _okUntil = DateTime.MinValue;
+        private static string _okPath;
 
         /// <summary>Cartella di lavoro aperta con quel percorso, oppure null.</summary>
         public static object Workbook(string path)
         {
-            if (!Responsive()) throw new OfficeBusyException(L.T("Excel è occupato (una cella in modifica?): premi Invio o Esc in Excel e riprova."));
+            if (!Responsive(path)) throw new OfficeBusyException(L.T("Excel è occupato (una cella in modifica?): premi Invio o Esc in Excel e riprova."));
             object byPath = Com.OpenFile(path);
             if (byPath != null && IsMember(byPath, "Worksheets")) return byPath;
             object app = Com.Active("Excel.Application");
