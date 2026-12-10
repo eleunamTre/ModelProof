@@ -1122,3 +1122,8 @@ ModelProof – registro delle modifiche
      La prova «Excel risponde?» guarda sia l'Excel attivo sia quello che ha aperto la checklist (possono essere due);
      se la prova non risponde o dice occupato, per qualche secondo si considera occupato subito (prima si aspettava
      un secondo e mezzo a ogni lettura, una dopo l'altra) e si lavora dal file salvato.
+
+208. Voce della checklist per le righe trascinate o scelte nei risultati: la parte («mancanti» / «formato» di
+     [CHECKLIST]) si decide dal tipo di anomalia (assente o non compilato = mancanti; formato, elenco, coerenza,
+     doppioni = formato) e non più dal valore vuoto. Prima i type mark duplicati (senza valore) finivano nella voce
+     dei compilati invece che in quella della codifica conforme. Il tipo di anomalia ora arriva anche con il trascinamento.

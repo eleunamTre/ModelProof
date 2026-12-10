@@ -1602,7 +1602,9 @@ namespace ModelProof
                 if (string.IsNullOrEmpty(i.Rule)) continue;
                 var links = _cfg.Checklist.Where(c => c.Rules.Any(r => string.Equals(r, i.Rule, StringComparison.CurrentCultureIgnoreCase))).ToList();
                 if (links.Count == 0) continue;
-                string part = (i.Value ?? "").Trim().Length == 0 ? "mancanti" : "formato";
+                // «mancanti» = parametro assente o non compilato; tutto il resto (formato, elenco, coerenza, doppioni…) è
+                // «formato» (prima si guardava se il valore era vuoto: i doppioni, senza valore, finivano tra i mancanti)
+                string part = i.Kind == IssueKind.Mancante ? "mancanti" : "formato";
                 ChecklistLink best = links
                     .OrderByDescending(c => c.Models.Count == 0 || c.Models.Contains(i.Role) ? 1 : 0)
                     .ThenByDescending(c => c.Part == part ? 2 : c.Part == "-" ? 1 : 0)
@@ -1673,7 +1675,7 @@ namespace ModelProof
                     _dropped.Add(new Issue
                     {
                         File = RoleLabel(i.Role, i.File), Category = i.Category, ElementId = id, Message = i.Message,
-                        Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? ""
+                        Rule = i.Rule, Role = i.Role ?? "", Value = i.Value ?? "", Kind = i.Kind
                     });
             }
             string voceNote = PickVoceForRules(_dropped);
