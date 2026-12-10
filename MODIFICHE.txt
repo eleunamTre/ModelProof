@@ -1200,3 +1200,7 @@ ModelProof – registro delle modifiche
 
 229. Impostazioni: «Annotazioni: con «ID: …» scritti nel testo, aggiungi lo stesso davanti gli elementi selezionati in
      Revit» (spenta = il comportamento della 228; accesa = come prima).
+
+230. Nomi delle categorie al singolare con un solo elemento: aggiunti livello, griglia, rampa, pianerottolo, supporto,
+     corrimano, balaustra, materiale, abaco, vista, stanza, area, sistema di travi strutturali, rinforzo strutturale,
+     soletta, solaio, copertura.

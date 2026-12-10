@@ -1461,7 +1461,11 @@ namespace ModelProof
             { "dispositivi dati", "dispositivo dati" }, { "dispositivi di sicurezza", "dispositivo di sicurezza" },
             { "dispositivi antincendio", "dispositivo antincendio" }, { "sprinkler", "sprinkler" }, { "canaline", "canalina" }, { "passerelle portacavi", "passerella" },
             { "estrusioni muro", "estrusione muro" }, { "circuiti elettrici", "circuito elettrico" }, { "bordi solaio", "bordo solaio" }, { "superfici topografiche", "superficie topografica" },
-            { "vuoti", "vuoto" }, { "aperture", "apertura" }, { "lucernari", "lucernario" }
+            { "vuoti", "vuoto" }, { "aperture", "apertura" }, { "lucernari", "lucernario" },
+            { "livelli", "livello" }, { "griglie", "griglia" }, { "rampe", "rampa" }, { "pianerottoli", "pianerottolo" },
+            { "supporti", "supporto" }, { "corrimano", "corrimano" }, { "balaustre", "balaustra" }, { "materiali", "materiale" },
+            { "abachi", "abaco" }, { "viste", "vista" }, { "stanze", "stanza" }, { "aree", "area" }, { "sistemi di travi strutturali", "sistema di travi strutturali" },
+            { "rinforzi strutturali", "rinforzo strutturale" }, { "solette", "soletta" }, { "solai", "solaio" }, { "coperture", "copertura" }
         };
 
         /// <summary>Nome italiano (minuscolo) della categoria dall'elenco CATEGORIE (colonna 2 inglese, colonna 6 italiana).</summary>
