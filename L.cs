@@ -97,7 +97,13 @@ namespace ModelProof
                 string[] first;
                 parts[0] = ItalianPart(parts[0], out first, 0) ?? parts[0];
                 args = first;
-                for (int i = 1; i < parts.Length; i++) { string[] dummy; parts[i] = ItalianPart(parts[i], out dummy, 0) ?? parts[i]; }
+                for (int i = 1; i < parts.Length; i++)
+                {
+                    string[] dummy;
+                    // più problemi separati da «; »: ciascuno per conto suo
+                    parts[i] = ItalianPart(parts[i], out dummy, 0)
+                        ?? string.Join("; ", parts[i].Split(new[] { "; " }, StringSplitOptions.None).Select(x => ItalianPart(x, out dummy, 0) ?? x));
+                }
                 return string.Join(" – ", parts);
             }
             return text;

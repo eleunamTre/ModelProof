@@ -966,7 +966,8 @@ namespace ModelProof
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
         /// ordine alfabetico), {messaggi} (messaggi diversi delle righe), {1*} {2*} (valori diversi di quella parte del
         /// messaggio in tutte le righe; {2*"} tra virgolette, l'ultimo con «e»), {messaggio}, {1} {2} {3} (parti del messaggio),
-        /// {parte} (il testo tra « » del messaggio: la parte che non va o il codice non in elenco),
+        /// {parte} (il testo tra « » del messaggio: la parte che non va o il codice non in elenco), {motivi} (tutti i
+        /// problemi del messaggio detti a parole, dalle righe della stessa regola con la frase che comincia con «+»),
         /// {plurale|singolare} (es. {le categorie|la categoria}: il singolare quando la lista ha un valore solo).
         /// </summary>
         private List<ChecklistPhrase> Phrases()
@@ -1022,7 +1023,7 @@ namespace ModelProof
         private ChecklistPhrase Phrase(Issue i)
         {
             string msg = ItalianMessage(i);
-            return Phrases().FirstOrDefault(p => string.Equals(p.Rule, i.Rule ?? "", StringComparison.OrdinalIgnoreCase) &&
+            return Phrases().FirstOrDefault(p => !p.Text.StartsWith("+", StringComparison.Ordinal) && string.Equals(p.Rule, i.Rule ?? "", StringComparison.OrdinalIgnoreCase) &&
                 (p.Contains.Length == 0 || p.Contains.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries)
                     .All(part => msg.IndexOf(part.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)));   // «a + b» = deve contenere a e b
         }
@@ -1038,7 +1039,7 @@ namespace ModelProof
             if (all.Contains("{campo}")) key.Append('|').Append(i.Field);
             if (all.Contains("{valore}")) key.Append('|').Append(i.Value);
             if (all.Contains("{categoria}")) key.Append('|').Append(i.Category);
-            if (all.Contains("{messaggio}")) key.Append('|').Append(ItalianMessage(i));
+            if (all.Contains("{messaggio}") || all.Contains("{motivi}") || all.Contains("{parte}")) key.Append('|').Append(ItalianMessage(i));
             for (int k = 1; k <= 4; k++)
                 if (all.Contains("{" + k + "}")) key.Append('|').Append(args.Length >= k ? args[k - 1] : "");
             return key.ToString();
@@ -1082,6 +1083,11 @@ namespace ModelProof
                 // {parte} = il primo testo tra « » del messaggio: la parte che non va («la parte {X} è «…»») o il codice
                 // non in elenco («… non è nell'elenco»)
                 .Replace("{parte}", System.Text.RegularExpressions.Regex.Match(msg, "«([^»]*)»").Groups[1].Value);
+            if (t.Contains("{motivi}"))
+            {
+                string why = Reasons(first.Rule, msg);
+                t = why.Length > 0 ? t.Replace("{motivi}", why)
+                    : System.Text.RegularExpressions.Regex.Replace(t, @"\s*[:,;–-]?\s*\(?\{motivi\}\)?", "");   // nessun motivo riconosciuto: si toglie
             // segnaposto su tutte le righe: {messaggi} = messaggi diversi; {1*} {2*}… = valori diversi di quella parte
             if (t.Contains("{messaggi}"))
                 t = t.Replace("{messaggi}", string.Join("; ", rows.Select(i => { string[] a; return L.Italian(i.Message ?? "", out a); }).Where(m => m.Length > 0).Distinct()));
@@ -1099,6 +1105,27 @@ namespace ModelProof
             }
             for (int k = 1; k <= 4; k++) t = t.Replace("{" + k + "}", args.Length >= k ? args[k - 1] : "");
             return System.Text.RegularExpressions.Regex.Replace(t, @"\s{2,}", " ").Trim();
+        }
+
+        /// <summary>
+        /// {motivi}: per ogni problema del messaggio (dopo « – », separati da «; ») la prima riga di [FRASI_CHECKLIST] della
+        /// regola con la frase che comincia con «+» e il cui «contiene» c'è nel problema; i testi (senza «+», con {parte} =
+        /// il testo tra « » di quel problema) separati da virgole.
+        /// </summary>
+        private string Reasons(string rule, string msg)
+        {
+            var frags = Phrases().Where(p => p.Text.StartsWith("+", StringComparison.Ordinal) && string.Equals(p.Rule, rule ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (frags.Count == 0) return "";
+            var res = new List<string>();
+            foreach (string part in msg.Split(new[] { " – " }, StringSplitOptions.None).SelectMany(x => x.Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries)))
+            {
+                ChecklistPhrase f = frags.FirstOrDefault(p => p.Contains.Length == 0 || p.Contains.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries)
+                    .All(c => part.IndexOf(c.Trim(), StringComparison.OrdinalIgnoreCase) >= 0));
+                if (f == null || (f.Contains.Length == 0 && part == msg)) continue;
+                string s = f.Text.Substring(1).Trim().Replace("{parte}", System.Text.RegularExpressions.Regex.Match(part, "«([^»]*)»").Groups[1].Value);
+                if (s.Length > 0 && !res.Contains(s)) res.Add(s);
+            }
+            return string.Join(", ", res);
         }
 
         private bool Ready()

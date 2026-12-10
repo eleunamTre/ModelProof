@@ -1063,6 +1063,8 @@ namespace ModelProof
                     }
                     return best;
                 }
+                string bySep = DiagnoseSeparated(expanded, value);
+                if (bySep != null) return bySep;
                 int ignored;
                 return DiagnoseExpanded(expanded, value, out ignored);
             }
@@ -1200,6 +1202,49 @@ namespace ModelProof
             }
             catch { }
             return null;
+        }
+
+        /// <summary>
+        /// Formati fatti solo di parti separate dallo stesso carattere (es. {A}.{B}.{C}.{D}): si controlla ogni parte per
+        /// conto suo e si dicono tutti i problemi, separati da «; » (es. «la parte {B} è «__»: …; manca la parte {D} (…)»).
+        /// Null se il formato non è di questo tipo o se così non si trova niente.
+        /// </summary>
+        private string DiagnoseSeparated(string expanded, string value)
+        {
+            var names = new List<string>();
+            string sep = null;
+            int i = 0;
+            while (i < expanded.Length)
+            {
+                if (expanded[i] != '{') return null;
+                int j = expanded.IndexOf('}', i + 1);
+                if (j < 0) return null;
+                names.Add(expanded.Substring(i + 1, j - i - 1).Trim());
+                i = j + 1;
+                if (i >= expanded.Length) break;
+                int next = expanded.IndexOf('{', i);
+                if (next < 0) return null;
+                string lit = expanded.Substring(i, next - i);
+                if (lit.Length != 1 || (sep != null && lit != sep)) return null;
+                sep = lit;
+                i = next;
+            }
+            if (sep == null || names.Count < 2) return null;
+            string[] parts = value.Split(sep[0]);
+            var probs = new List<string>();
+            for (int k = 0; k < names.Count; k++)
+            {
+                Placeholder p;
+                string what = Placeholders.TryGetValue(names[k], out p) ? Readable(p) : "";
+                if (k >= parts.Length || parts[k].Length == 0) { probs.Add(L.F("manca la parte {0} ({1})", "{" + names[k] + "}", what)); continue; }
+                string piece = CompilePlaceholder(names[k], new HashSet<string>(StringComparer.Ordinal));
+                if (piece == null) return null;
+                if (!new Regex("^(?:" + piece + ")$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(300)).IsMatch(parts[k]))
+                    probs.Add(L.F("la parte {0} è «{1}»: ammesso {2}", "{" + names[k] + "}", parts[k], what));
+            }
+            if (parts.Length > names.Count)
+                probs.Add(L.F("testo in più alla fine: «{0}»", sep + string.Join(sep, parts.Skip(names.Count))));
+            return probs.Count > 0 ? string.Join("; ", probs) : null;
         }
 
         /// <summary>Cosa ammette un segnaposto, detto a parole: il commento se la descrizione è un'espressione regolare;

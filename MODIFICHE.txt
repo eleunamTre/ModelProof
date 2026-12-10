@@ -1243,3 +1243,8 @@ ModelProof – registro delle modifiche
      separatore) si dice «manca la parte {X}» invece di «dopo … manca «.»»; «elenco X» si legge «un codice dell'elenco X».
      Nelle frasi della checklist il segnaposto {parte} dà il testo che non va (o il codice non in elenco), così le
      frasi possono dire cosa non va nel nome (con «contiene» = «manca la parte {X}» o «la parte {X} è»).
+
+240. Tutti i problemi del nome, non solo il primo: per i formati fatti di parti separate dallo stesso carattere
+     (es. {A}.{B}.{C}.{D}) si controlla ogni parte e si dicono tutti i problemi, separati da «; ». Nelle frasi della
+     checklist {motivi} li elenca a parole: le righe della stessa regola con la frase che comincia con «+» sono i pezzi
+     (con «contiene» = il problema, es. «manca la parte {X}», e {parte} = il testo che non va).
