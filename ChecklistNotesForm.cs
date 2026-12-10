@@ -785,6 +785,9 @@ namespace ModelProof
                 ChecklistItem sel = _items.FirstOrDefault(i => i.Id == keep) ?? _items.FirstOrDefault();
                 if (sel != null) _voce.SelectedItem = sel; else VoceChanged();
                 _status.Text = L.F("{0} voci lette dal foglio «{1}».", _items.Count, x.SheetName);
+                // dopo che la finestra si è aggiornata (all'avvio: quando compare)
+                if (IsHandleCreated) BeginInvoke((Action)OfferHandWritten);
+                else { EventHandler once = null; once = (s, e) => { Shown -= once; OfferHandWritten(); }; Shown += once; }
             }
             catch (Exception ex)
             {
@@ -2678,6 +2681,37 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Checklist", ex); _status.Text = L.F("Non riesco a leggere la checklist: {0}", ex.Message); }
             _lastSig = null;   // «Ricarica»: tutto da capo, Excel compreso
             RenderSheet();
+            OfferHandWritten();
+        }
+
+        /// <summary>
+        /// Al caricamento e a «Ricarica»: se nei commenti c'è testo scritto a mano nuovo (non annotazioni del plugin e non
+        /// già lasciato a mano), si chiede se acquisirlo, così il plugin lo riconosce e non lo ripete scrivendo.
+        /// </summary>
+        private void OfferHandWritten()
+        {
+            if (_notes == null || _xlsx == null) return;
+            List<ChecklistNotes.HandPart> parts;
+            try { parts = _notes.HandWritten(_xlsx, _xlsx.Items); }
+            catch (Exception ex) { Log.Error("Testo scritto a mano", ex); return; }
+            if (_notes.HandIgnored == null) _notes.HandIgnored = new List<string>();
+            parts = parts.Where(p => !_notes.HandIgnored.Contains(HandKey(p))).ToList();
+            if (parts.Count == 0) return;
+            string voci = string.Join(", ", parts.Select(p => p.Voce).Distinct().Take(10));
+            int c = Choice(L.F("Nei commenti c'è testo scritto a mano nuovo: {0} pezzi (voci {1}).", parts.Count, voci) + "\n\n" +
+                L.T("Lo acquisisco come annotazioni? Così il plugin lo riconosce: non lo riscrive e puoi modificarlo, colorarlo e spostarlo."),
+                L.T("Scegli quali…"), L.T("No, lascialo a mano"), L.T("Più tardi"));
+            if (c == 0) ImportHandWritten(true);
+            else if (c == 1)
+            {
+                foreach (var p in parts) _notes.HandIgnored.Add(HandKey(p));
+                Commit();
+            }
+        }
+
+        private static string HandKey(ChecklistNotes.HandPart p)
+        {
+            return p.Voce + "\t" + p.File + "\t" + NoteEntry.RxMark.Replace(p.Text ?? "", "$1").Trim();
         }
 
         private void PickVoce(string voce)
@@ -3124,7 +3158,11 @@ namespace ModelProof
                 fill();
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 var chosen = list.Items.Cast<ListViewItem>().Where(it => it.Checked).Select(it => (ChecklistNotes.HandPart)it.Tag).ToList();
-                if (chosen.Count == 0) return;
+                // quelli non spuntati restano a mano: non si propongono più da soli
+                if (_notes.HandIgnored == null) _notes.HandIgnored = new List<string>();
+                foreach (ListViewItem it in list.Items)
+                    if (!it.Checked) { string k = HandKey((ChecklistNotes.HandPart)it.Tag); if (!_notes.HandIgnored.Contains(k)) _notes.HandIgnored.Add(k); }
+                if (chosen.Count == 0) { Commit(); return; }
                 List<NoteEntry> added = _notes.AdoptHandWritten(chosen);
                 Commit();
                 _select = added.Where(e => e.Voce == CurrentVoce).ToList();

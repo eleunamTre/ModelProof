@@ -438,6 +438,11 @@ namespace ModelProof
             d["manca «{0}» all'inizio"] = "«{0}» is missing at the start";
             d["manca la parte {0} ({1})"] = "part {0} is missing ({1})";
             d["un codice dell'elenco {0}"] = "a code from list {0}";
+            d["Nei commenti c'è testo scritto a mano nuovo: {0} pezzi (voci {1})."] = "The comments contain new hand-written text: {0} pieces (items {1}).";
+            d["Lo acquisisco come annotazioni? Così il plugin lo riconosce: non lo riscrive e puoi modificarlo, colorarlo e spostarlo."] = "Import it as annotations? The plugin then recognizes it: it won't write it again, and you can edit, colour and move it.";
+            d["Scegli quali…"] = "Choose which…";
+            d["No, lascialo a mano"] = "No, keep it hand-written";
+            d["Più tardi"] = "Later";
             d["la parte {0} è «{1}»: ammesso {2}"] = "part {0} is «{1}»: allowed {2}";
             d["testo in più alla fine: «{0}»"] = "extra text at the end: «{0}»";
             d["Copia «{0}» in colonna (uno per riga)"] = "Copy «{0}» as a column (one per line)";

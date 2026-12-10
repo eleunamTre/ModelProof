@@ -1251,3 +1251,9 @@ ModelProof – registro delle modifiche
 
 241. Frasi della checklist: {plurale|singolare} scritto subito prima di {1} {2}… sceglie dal numero di valori di quella
      parte del messaggio (es. «{mancano i numeri|manca il numero} {2}»: singolare con un numero solo).
+
+242. Niente più annotazioni ripetute quando la cella è stata ritoccata a mano: scrivendo, un'annotazione che c'è già
+     nel testo che resta nella cella (stesso testo, nel blocco dello stesso file) non si riscrive.
+     All'apertura della checklist e con «Ricarica» (Reload), se nei commenti c'è testo scritto a mano nuovo, si chiede
+     se acquisirlo come annotazioni («Scegli quali…» apre «Acquisisci dall'Excel…»). «No, lascialo a mano» e i pezzi
+     non spuntati nella finestra di acquisizione non si propongono più da soli.

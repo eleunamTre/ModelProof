@@ -100,6 +100,8 @@ namespace ModelProof
         [DataMember] public long ExcelWrittenTicks;
         // annotazioni scritte che mancano nell'Excel perché tolte dall'utente («voce\ttesto»): non si richiede più
         [DataMember] public List<string> LeftOut = new List<string>();
+        // pezzi scritti a mano che l'utente ha deciso di lasciare a mano («voce\ttesto»): non si propongono più da soli
+        [DataMember] public List<string> HandIgnored = new List<string>();
         public DateTime ExcelWritten
         {
             get { return ExcelWrittenTicks > 0 ? new DateTime(ExcelWrittenTicks) : DateTime.MinValue; }
@@ -1112,7 +1114,7 @@ namespace ModelProof
                 if (item == null) { log.AppendLine(L.F("voce {0} non trovata nel foglio", voce)); continue; }
                 bool any = false;
                 bool replace = IsReplace(voce);
-                any |= WriteCell(x, item.Row, voce, "M", replace, (f, kept) => Compose(voce, f));
+                any |= WriteCell(x, item.Row, voce, "M", replace, (f, kept) => Compose(voce, e => (f == null || f(e)) && !AlreadyIn(kept, e)));
                 any |= WriteCell(x, item.Row, voce, "N", replace, (f, kept) => ComposeNotes(voce, f, NotesIn(kept)));
                 string esito = Outcome(voce);
                 if (esito.Length > 0) { x.SetText(item.Row, "K", esito); any = true; }
@@ -1196,6 +1198,31 @@ namespace ModelProof
         }
 
         /// <summary>
+        /// L'annotazione c'è già nel testo che resta nella cella (scritto o ritoccato a mano): stesso testo, nel blocco
+        /// dello stesso file («File ARC - …»). Così riscrivendo non si ripete.
+        /// </summary>
+        private bool AlreadyIn(string kept, NoteEntry e)
+        {
+            if (string.IsNullOrEmpty(kept)) return false;
+            string t = NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1").Trim();
+            if (t.Length < 8) return false;
+            if (NoFileVoci.Contains(e.Voce)) return kept.IndexOf(t, StringComparison.Ordinal) >= 0;   // voci senza etichetta del file
+            for (int at = kept.IndexOf(t, StringComparison.Ordinal); at >= 0; at = kept.IndexOf(t, at + 1, StringComparison.Ordinal))
+            {
+                if (string.IsNullOrEmpty(e.File)) return true;
+                // il file del blocco: l'ultima etichetta «File … - » prima del testo
+                string before = kept.Substring(0, at);
+                int label = before.LastIndexOf("File ", StringComparison.Ordinal);
+                if (label < 0) continue;
+                int dash = before.IndexOf(" - ", label, StringComparison.Ordinal);
+                if (dash < 0) dash = before.IndexOf(" – ", label, StringComparison.Ordinal);
+                string file = dash > label ? before.Substring(label, dash - label).Trim() : before.Substring(label).Trim();
+                if (string.Equals(file, e.File.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Anteprima di una cella (M o N) senza scrivere niente: «kept» = testo che resta, «added» = testo che il plugin
         /// scriverà, «changed» = la prossima scrittura cambia la cella, «lost» = testo che con «sostituisci» si perde.
         /// Stessa logica di WriteCell.
@@ -1204,7 +1231,7 @@ namespace ModelProof
         {
             // testi restituiti con i numeri in apice segnati (Marked), i confronti sul testo semplice come in WriteCell
             Func<Func<NoteEntry, bool>, string, List<TextRun>> compose = col == "N"
-                ? (Func<Func<NoteEntry, bool>, string, List<TextRun>>)((f, k) => ComposeNotes(voce, f, NotesIn(k))) : ((f, k) => Compose(voce, f));
+                ? (Func<Func<NoteEntry, bool>, string, List<TextRun>>)((f, k) => ComposeNotes(voce, f, NotesIn(k))) : ((f, k) => Compose(voce, e => (f == null || f(e)) && !AlreadyIn(k, e)));
             List<TextRun> existingRuns = x.GetRunsRich(row, col);
             string existing = Plain(existingRuns);
             string previous = GetGenerated(voce + "|" + col);
