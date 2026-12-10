@@ -1020,3 +1020,7 @@ ModelProof – registro delle modifiche
 184. Barra «Risultati della verifica» senza una verifica fatta: un clic la fa partire e i risultati compaiono nella
      barra. Durante la verifica la barretta mostra «Verifica in corso…»; se manca il file regole, ha errori o si
      annulla la scelta dei modelli, la barra torna com'era. La verifica è la stessa del comando (codice in comune).
+
+185. Risultati: i messaggi non si tagliano più. La colonna «Stato» (e «Note» per le regole) è larga quanto il testo più
+     lungo: se non ci sta torna la barra per scorrere in orizzontale. Passando il mouse su una riga si legge il
+     messaggio intero con il file. Le altre colonne si adattano come prima; «Note» delle regole non si nasconde più.

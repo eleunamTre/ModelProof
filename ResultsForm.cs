@@ -301,8 +301,8 @@ namespace ModelProof
             // si adatta alla larghezza (finestra o barra nelle annotazioni): testi che vanno a capo, pulsanti su più
             // righe, colonne che si stringono e, se non basta, si nascondono le meno importanti
             root.Resize += (s, e) => FitWidth();
-            _rules.Resize += (s, e) => FitColumns(_rules, RuleCols, RuleMin, 5, new[] { 5 });
-            _issues.Resize += (s, e) => FitColumns(_issues, IssueCols, IssueMin, 7, new[] { 8, 0, 1, 5 });
+            _rules.Resize += (s, e) => FitColumns(_rules, RuleCols, RuleMin, 5, RuleDrop);
+            _issues.Resize += (s, e) => FitColumns(_issues, IssueCols, IssueMin, 7, IssueDrop);
 
             UiTheme.Apply(this);
         }
@@ -318,7 +318,26 @@ namespace ModelProof
 
         private static readonly int[] RuleCols = { 280, 110, 85, 70, 70, 450 }, RuleMin = { 150, 50, 62, 48, 52, 120 };
         private static readonly int[] IssueCols = { 70, 60, 80, 140, 240, 120, 160, 380, 300 }, IssueMin = { 48, 44, 62, 90, 120, 80, 90, 180, 120 };
+        private static readonly int[] RuleDrop = { }, IssueDrop = { 8, 0, 1, 5 };
         private bool _fitting;
+        private readonly Dictionary<ListView, int> _contentWidth = new Dictionary<ListView, int>();
+
+        /// <summary>Larghezza che serve al testo più lungo della colonna (per non tagliare messaggi e note).</summary>
+        private int ContentWidth(ListView lv, int col)
+        {
+            int w;
+            if (_contentWidth.TryGetValue(lv, out w)) return w;
+            w = 0;
+            int n = 0;
+            foreach (ListViewItem it in lv.Items)
+            {
+                if (col < it.SubItems.Count) w = Math.Max(w, TextRenderer.MeasureText(it.SubItems[col].Text, lv.Font).Width + 14);
+                if (++n > 3000) break;
+            }
+            w = Math.Min(w, 1400);
+            _contentWidth[lv] = w;
+            return w;
+        }
 
         private void FitWidth()
         {
@@ -356,6 +375,8 @@ namespace ModelProof
                 }
                 int used = 0; for (int i = 0; i < w.Length; i++) used += w[i];
                 if (used < avail && shown[fill]) w[fill] += avail - used;
+                // la colonna dei messaggi non taglia il testo: se è lungo compare la barra per scorrere in orizzontale
+                if (shown[fill]) w[fill] = Math.Max(w[fill], ContentWidth(lv, fill));
                 lv.BeginUpdate();
                 for (int i = 0; i < w.Length; i++) if (lv.Columns[i].Width != w[i]) lv.Columns[i].Width = w[i];
                 lv.EndUpdate();
@@ -478,6 +499,8 @@ namespace ModelProof
             }
             _rules.EndUpdate();
             _filling = false;
+            _contentWidth.Remove(_rules);
+            FitColumns(_rules, RuleCols, RuleMin, 5, RuleDrop);
             FillIssues();
         }
 
@@ -671,7 +694,7 @@ namespace ModelProof
                     groups[i.Rule] = g;
                     _issues.Groups.Add(g);
                 }
-                var it = new ListViewItem(i.LevelText, g) { Tag = i, ToolTipText = i.File };
+                var it = new ListViewItem(i.LevelText, g) { Tag = i, ToolTipText = i.Message + (string.IsNullOrEmpty(i.File) ? "" : "\n" + i.File) };
                 it.SubItems.Add(i.Role);
                 it.SubItems.Add(i.ElementId >= 0 ? i.ElementId.ToString() : "");
                 it.SubItems.Add(i.Category);
@@ -685,6 +708,8 @@ namespace ModelProof
             }
             _issues.EndUpdate();
             _filling = false;
+            _contentWidth.Remove(_issues);
+            FitColumns(_issues, IssueCols, IssueMin, 7, IssueDrop);
             _count.Text = list.Count > MaxRows
                 ? L.F("{0} anomalie, mostrate le prime {1} (tutte nell'Excel). Doppio clic: inquadra.", list.Count, MaxRows)
                 : L.F("{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte; Maiusc+clic su un'intestazione: ordina anche per quella colonna.", list.Count);
