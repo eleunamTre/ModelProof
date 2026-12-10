@@ -395,6 +395,20 @@ namespace ModelProof
         }
 
         /// <summary>
+        /// Copia della cartella com'è ora nell'Excel aperto (anche le modifiche non salvate). <paramref name="unsaved"/>:
+        /// c'erano modifiche non salvate.
+        /// </summary>
+        public static string CopyLive(ChecklistXlsx x, string target, out bool unsaved)
+        {
+            unsaved = false;
+            object wb = Workbook(x.Path);
+            if (wb == null) return null;
+            try { unsaved = !true.Equals(Com.Get(wb, "Saved")); } catch (Exception) { }
+            Com.Call(wb, "SaveCopyAs", target);
+            return target;
+        }
+
+        /// <summary>
         /// Scrive le celle cambiate nell'Excel aperto e salva subito (se Excel si chiudesse senza salvare, le annotazioni
         /// risulterebbero scritte ma non ci sarebbero). Il testo già presente che resta
         /// conserva i pezzi in apice; quelli nuovi in apice (numeri delle note) si impostano.

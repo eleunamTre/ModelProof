@@ -858,6 +858,7 @@ namespace ModelProof
             d["Nessun modello aperto in Revit."] = "No model open in Revit.";
             d["Voce {0} scelta dalla regola selezionata nei risultati."] = "Item {0} chosen from the rule selected in the results.";
             d["Colore tornato normale per le prossime."] = "Colour back to normal for the next ones.";
+            d["C'erano modifiche fatte a mano nell'Excel: copia in più, che non si cancella, «{0}»."] = "There were manual changes in Excel: extra copy, never deleted automatically, «{0}».";
         }
     }
 }

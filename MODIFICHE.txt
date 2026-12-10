@@ -1058,3 +1058,8 @@ ModelProof – registro delle modifiche
 193. Celle lunghe nell'Excel aperto tutte rosse dopo la scrittura: colori letti a pezzi di al massimo 250 caratteri
      (oltre i 255 Excel dava un rosso al posto del nero); come colore normale mai un rosso, di qualsiasi tonalità;
      controllo finale esteso a tutte le tonalità di rosso.
+
+194. Copia in più prima di scrivere se nell'Excel aperto ci sono modifiche fatte a mano dopo l'ultima scrittura del
+     plugin (non salvate, o salvate a mano dopo): copia dell'Excel com'è in quel momento, anche con le modifiche non
+     ancora salvate, con «_a_mano» nel nome. Non entra nel conteggio delle ultime copie, quindi non si cancella da sola.
+     La barra in basso e il registro dicono il nome.

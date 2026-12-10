@@ -2664,8 +2664,29 @@ namespace ModelProof
                 string problems = _notes.WriteTo(x, out voci);
                 string backup;
                 x.BackupDir = _notes.BackupDir;
-                if (live) { backup = x.Backup(); ExcelLive.Apply(x); }
+                string manualCopy = null;
+                if (live)
+                {
+                    backup = x.Backup();
+                    // modifiche fatte a mano nell'Excel dopo l'ultima scrittura del plugin (salvate o no): un'altra copia,
+                    // dell'Excel com'è ora, che non si cancella da sola
+                    try
+                    {
+                        bool unsaved;
+                        string target = ChecklistXlsx.TaggedBackupName(_notes.ChecklistPath, _notes.BackupDir, "_a_mano");
+                        DateTime fileTime = File.GetLastWriteTime(_notes.ChecklistPath);
+                        bool savedByHand = _notes.ExcelWritten > DateTime.MinValue && fileTime > _notes.ExcelWritten.AddSeconds(5);
+                        // si guarda prima se ci sono modifiche non salvate, senza copiare
+                        object wb = ExcelLive.Workbook(x.Path);
+                        bool dirty = wb != null && !true.Equals(Com.Get(wb, "Saved"));
+                        if (dirty || savedByHand) manualCopy = ExcelLive.CopyLive(x, target, out unsaved);
+                    }
+                    catch (OfficeBusyException) { throw; }
+                    catch (Exception ex) { Log.Error("Copia delle modifiche a mano", ex); }
+                    ExcelLive.Apply(x);
+                }
                 else backup = x.Save();
+                try { _notes.ExcelWritten = File.GetLastWriteTime(_notes.ChecklistPath); } catch (Exception) { }
                 try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); } catch (Exception ex) { Log.Error("Checklist", ex); }
                 string word = null, wordError = null;
                 try { word = _notes.WriteWord(_items); }
@@ -2677,10 +2698,12 @@ namespace ModelProof
                 _notes.Save();
                 ResetUndo();   // dopo la scrittura nei file non si torna indietro con Ctrl+Z
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
+                if (manualCopy != null) Log.Write("Checklist", "copia delle modifiche a mano: " + manualCopy);
                 _status.Text = (live ? L.F("Scritte e salvate {0} voci nell'Excel aperto. Copia del file com'era in {1}.", voci, Path.GetDirectoryName(backup))
                                      : L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup))) +
                     (word != null ? " " + (_notes.WordWasOpen ? L.F("Word aperto aggiornato e salvato ({0}).", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
-                    (wordError != null ? " " + wordError : "") + (problems.Length > 0 ? " " + problems.Trim() : "");
+                    (wordError != null ? " " + wordError : "") + (problems.Length > 0 ? " " + problems.Trim() : "") +
+                    (manualCopy != null ? " " + L.F("C'erano modifiche fatte a mano nell'Excel: copia in più, che non si cancella, «{0}».", Path.GetFileName(manualCopy)) : "");
                 if (_notes.SkipWithoutImage)
                 {
                     int waiting = _notes.ForWordWithoutImage().Count;

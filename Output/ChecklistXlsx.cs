@@ -404,6 +404,21 @@ namespace ModelProof
             return backup;
         }
 
+        /// <summary>
+        /// Nome per una copia con un'etichetta (es. «_a_mano»), data e ora: non rientra nel conteggio delle ultime N copie,
+        /// quindi non si cancella da sola.
+        /// </summary>
+        public static string TaggedBackupName(string path, string dir, string tag)
+        {
+            dir = FolderOrDefault(dir);
+            Directory.CreateDirectory(dir);
+            string stem = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(path) + "_" +
+                DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + tag);
+            string ext = System.IO.Path.GetExtension(path), name = stem + ext;
+            for (int i = 2; File.Exists(name); i++) name = stem + "_" + i.ToString(CultureInfo.InvariantCulture) + ext;
+            return name;
+        }
+
         /// <summary>Tiene solo le ultime N copie di quel file (impostazione «BackupMax», di base 20; negativo = tutte).</summary>
         private static void Prune(string path, string dir)
         {

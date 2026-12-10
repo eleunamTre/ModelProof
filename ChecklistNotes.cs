@@ -95,6 +95,13 @@ namespace ModelProof
         // quando è stato scritto il Word (per non sovrascrivere un Word modificato a mano). Si salva come numero: la data
         // vuota (mai scritto) con il fuso orario italiano faceva fallire il salvataggio di tutte le annotazioni.
         [DataMember] public long WordWrittenTicks;
+        // quando il plugin ha scritto l'ultima volta nell'Excel (per riconoscere le modifiche fatte a mano dopo)
+        [DataMember] public long ExcelWrittenTicks;
+        public DateTime ExcelWritten
+        {
+            get { return ExcelWrittenTicks > 0 ? new DateTime(ExcelWrittenTicks) : DateTime.MinValue; }
+            set { ExcelWrittenTicks = value.Ticks; }
+        }
         public DateTime WordWritten
         {
             get { return WordWrittenTicks > 0 ? new DateTime(WordWrittenTicks) : DateTime.MinValue; }
