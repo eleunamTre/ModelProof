@@ -1096,6 +1096,7 @@ namespace ModelProof
                 string why = Reasons(first.Rule, msg);
                 t = why.Length > 0 ? t.Replace("{motivi}", why)
                     : System.Text.RegularExpressions.Regex.Replace(t, @"\s*[:,;–-]?\s*\(?\{motivi\}\)?", "");   // nessun motivo riconosciuto: si toglie
+            }
             // segnaposto su tutte le righe: {messaggi} = messaggi diversi; {1*} {2*}… = valori diversi di quella parte
             if (t.Contains("{messaggi}"))
                 t = t.Replace("{messaggi}", string.Join("; ", rows.Select(i => { string[] a; return L.Italian(i.Message ?? "", out a); }).Where(m => m.Length > 0).Distinct()));
