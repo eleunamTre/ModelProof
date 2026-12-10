@@ -1194,3 +1194,6 @@ ModelProof – registro delle modifiche
 
 227. Temi salvati (★): tasto destro sulla stellina → «Modifica il tema salvato…» per cambiarne il testo (e la nota, se
      impostata nel campo); se annotazioni della voce lo usano si chiede se cambiarlo anche lì (tornano «da scrivere»).
+
+228. «＋ Nuova annotazione» con «ID: …» scritti a mano nel testo: si aggiunge il testo così com'è, senza mettere davanti
+     gli elementi selezionati in Revit (prima succedeva solo se il testo li conteneva già tutti).
