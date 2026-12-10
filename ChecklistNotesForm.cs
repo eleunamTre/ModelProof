@@ -277,6 +277,9 @@ namespace ModelProof
             _file.TextChanged += draftChanged;
             _note.ValueChanged += draftChanged;
             ann.Controls.Add(_free);
+            // valori dai risultati della voce (o dalle righe selezionate): un clic li mette nel testo, al cursore
+            _chips = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0, 0, 0, 2), Visible = false };
+            ann.Controls.Add(_chips);
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
             new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."));
@@ -746,6 +749,7 @@ namespace ModelProof
         private void VoceChanged()
         {
             string voce = CurrentVoce;
+            try { UpdateChips(); } catch (Exception ex) { Log.Error("Valori dai risultati", ex); }
             _filling = true;
             _esito.SelectedItem = _notes != null && voce != null ? _notes.Outcome(voce) : "";
             _filling = false;
@@ -1336,6 +1340,107 @@ namespace ModelProof
             _note.Value = 0;   // già nel testo: non si ripete in fondo
             _free.FocusText();
             _status.Text = L.F("Nota {0} messa nel testo: nell'Excel sarà in apice in quel punto.", n);
+        }
+
+        // ------------------------------------------------------------------ valori dai risultati da inserire al cursore
+
+        private FlowLayoutPanel _chips;
+        private readonly ToolTip _chipTip = new ToolTip();
+
+        public static void ResultsSelectionChanged()
+        {
+            if (!IsOpen) return;
+            try { _instance.UpdateChips(); } catch (Exception ex) { Log.Error("Valori dai risultati", ex); }
+        }
+
+        /// <summary>
+        /// Righe dei risultati per la voce: quelle selezionate nei risultati, se ce ne sono; altrimenti tutte le anomalie
+        /// delle regole collegate alla voce nella sezione [CHECKLIST] del file regole (stesso modello e stessa parte).
+        /// </summary>
+        private List<Issue> RowsForChips()
+        {
+            List<Issue> sel = ResultsForm.SelectedRows();
+            if (sel.Count > 0) return sel;
+            CheckRun run = ResultsForm.CurrentRun;
+            string voce = CurrentVoce;
+            if (run == null || voce == null || _cfg == null) return new List<Issue>();
+            var links = _cfg.Checklist.Where(c => ChecklistXlsx.NormId(c.Row) == voce).ToList();
+            if (links.Count == 0) return new List<Issue>();
+            var res = new List<Issue>();
+            foreach (RuleResult r in run.Results)
+                foreach (ChecklistLink l in links.Where(l => l.Rules.Any(x => string.Equals(x, r.Rule.Name, StringComparison.CurrentCultureIgnoreCase))))
+                    res.AddRange(r.Issues.Where(i => !i.Ok
+                        && (l.Models.Count == 0 || l.Models.Contains(i.Role))
+                        && (l.Part != "mancanti" || (i.Value ?? "").Trim().Length == 0)
+                        && (l.Part != "formato" || (i.Value ?? "").Trim().Length > 0)));
+            return res.Distinct().ToList();
+        }
+
+        /// <summary>
+        /// Pulsanti con i valori utili delle righe (parti variabili dei messaggi come le sigle sbagliate, valori, campi,
+        /// gli ID e gli elementi): un clic li scrive nel testo al cursore.
+        /// </summary>
+        private void UpdateChips()
+        {
+            if (_chips == null) return;
+            List<Issue> rows = RowsForChips();
+            var values = new List<string>();
+            var count = new Dictionary<string, int>(StringComparer.Ordinal);
+            Action<string> add = v =>
+            {
+                v = (v ?? "").Trim();
+                if (v.Length == 0 || v.Length > 60) return;
+                int n;
+                if (!count.TryGetValue(v, out n)) values.Add(v);
+                count[v] = n + 1;
+            };
+            foreach (Issue i in rows.Take(3000))
+            {
+                string[] args;
+                L.Italian(i.Message ?? "", out args);
+                foreach (string a in args) if (!a.Contains("elementi") && !a.Contains("compilato")) add(a.Trim('«', '»', '"', ' '));
+                add(i.Value);
+                add(i.Field);
+            }
+            _chips.SuspendLayout();
+            foreach (Control c in _chips.Controls.Cast<Control>().ToList()) { _chips.Controls.Remove(c); c.Dispose(); }
+            _chipTip.RemoveAll();
+            ToolTip tip = _chipTip;
+            Font small = new Font("Segoe UI", 8f);
+            Action<string, string, string> chip = (label, text, hint) =>
+            {
+                var b = new RoundButton { Text = label.Length > 34 ? label.Substring(0, 33) + "…" : label, AutoSize = true, Font = small,
+                    Margin = new Padding(0, 2, 4, 2), Padding = new Padding(0), MinimumSize = new Size(0, 22) };
+                tip.SetToolTip(b, hint ?? text);
+                b.Click += (s, e) => InsertAtCursor(text);
+                _chips.Controls.Add(b);
+            };
+            var els = rows.Where(i => i.ElementId >= 0).GroupBy(i => i.ElementId).Select(g => g.First()).ToList();
+            if (rows.Count > 0)
+                _chips.Controls.Add(new Label { Text = L.T("Inserisci:"), AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 6, 4, 0) });
+            if (els.Count > 0)
+            {
+                string ids = "ID: " + string.Join(",", els.Take(200).Select(i => i.ElementId.ToString(CultureInfo.InvariantCulture)));
+                chip(L.F("ID ({0})", els.Count), ids, ids);
+                string file = els[0].File ?? "";
+                string items = ChecklistNaming.ItemText(els.Take(200).Select(i => new PickedElement { File = file, Category = i.Category, Id = i.ElementId }), _cfg);
+                chip(L.F("Elementi ({0})", els.Count), items, items);
+            }
+            foreach (string v in values.OrderByDescending(v => count[v]).Take(20)) chip(v, v, null);
+            _chips.Visible = _chips.Controls.Count > 0;
+            _chips.ResumeLayout(true);
+        }
+
+        /// <summary>Testo nel riquadro al cursore, con uno spazio prima e dopo se serve.</summary>
+        private void InsertAtCursor(string t)
+        {
+            string text = _free.Text;
+            int at = Math.Max(0, Math.Min(_free.SelectionStart, text.Length));
+            string ins = (at > 0 && !char.IsWhiteSpace(text[at - 1]) && text[at - 1] != '(' ? " " : "") + t +
+                         (at < text.Length && !char.IsWhiteSpace(text[at]) && ",;.)".IndexOf(text[at]) < 0 ? " " : "");
+            _free.Text = text.Insert(at, ins);
+            _free.SelectionStart = at + ins.Length;
+            _free.FocusText();
         }
 
         private void InsertSelection()

@@ -874,6 +874,9 @@ namespace ModelProof
             d["Nessuno"] = "None";
             d["Tutti"] = "All";
             d["Acquisite {0} annotazioni dal testo scritto a mano (già scritte: nell'Excel non cambia niente)."] = "Imported {0} annotations from hand-written text (already written: nothing changes in Excel).";
+            d["Inserisci:"] = "Insert:";
+            d["ID ({0})"] = "IDs ({0})";
+            d["Elementi ({0})"] = "Elements ({0})";
         }
     }
 }

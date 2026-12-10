@@ -1078,3 +1078,8 @@ ModelProof – registro delle modifiche
 
 197. Frasi del file regole: segnaposto {messaggi} (messaggi diversi delle righe) e {1*} {2*}… (valori diversi di quella
      parte del messaggio in tutte le righe, es. le sigle che non esistono e gli elenchi in cui mancano).
+
+198. Valori dai risultati da inserire al cursore: sotto il riquadro del testo compaiono pulsanti con i valori utili
+     della voce scelta, presi dalle anomalie delle regole collegate alla voce ([CHECKLIST] del file regole), oppure
+     dalle righe selezionate nei risultati se ce ne sono: «ID (n)», «Elementi (n)» (es. muri ID: …), le parti variabili
+     dei messaggi (es. le sigle che non esistono), valori e campi. Un clic li scrive nel testo dove c'è il cursore.

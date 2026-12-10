@@ -58,6 +58,7 @@ namespace ModelProof
             if (owner != IntPtr.Zero) _owner = owner;
             if (_instance == null || _instance.IsDisposed) _instance = new ResultsForm();
             _instance.Fill(run);
+            ChecklistNotesForm.ResultsSelectionChanged();   // valori da inserire nelle annotazioni
             // aperti come barra nelle annotazioni: si mostrano lì
             if (_dockHost != null || Settings.Current.ResultsInNotes && ChecklistNotesForm.IsOpen)
             {
@@ -114,6 +115,7 @@ namespace ModelProof
                     rows.AddRange(bad.Count > 0 ? bad : r.Issues.Take(1).DefaultIfEmpty(new Issue { Rule = r.Rule.Name }));
                 }
                 if (rows.Count > 0) ChecklistNotesForm.VoceFromResults(rows);
+                ChecklistNotesForm.ResultsSelectionChanged();
             };
             _split.Panel1.Controls.Add(_rules);
 
@@ -270,6 +272,7 @@ namespace ModelProof
                 _selectTimer.Stop();
                 if (_follow.Checked && _issues.SelectedItems.Count > 0) Send(SelectedIssues(), ShowMode.Select);
                 if (_issues.SelectedItems.Count > 0) ChecklistNotesForm.VoceFromResults(SelectedIssues().Where(i => !i.Ok).ToList());
+                ChecklistNotesForm.ResultsSelectionChanged();
             };
             _issues.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
             bottom.Controls.Add(_issues, 0, 1);
@@ -388,6 +391,16 @@ namespace ModelProof
         }
 
         // ------------------------------------------------------------------ barra nella finestra delle annotazioni
+
+        /// <summary>Verifica mostrata ora (null se nessuna).</summary>
+        public static CheckRun CurrentRun { get { return _instance != null && !_instance.IsDisposed ? _instance._run : null; } }
+
+        /// <summary>Righe selezionate ora nell'elenco delle anomalie (vuoto se nessuna).</summary>
+        public static List<Issue> SelectedRows()
+        {
+            if (_instance == null || _instance.IsDisposed) return new List<Issue>();
+            return _instance.SelectedIssues().Where(i => !i.Ok).ToList();
+        }
 
         public static bool HasRun { get { return _instance != null && !_instance.IsDisposed && _instance._run != null; } }
         public static bool Docked { get { return _dockHost != null; } }
