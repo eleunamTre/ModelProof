@@ -902,7 +902,7 @@ namespace ModelProof
                     var rows = g.ToList();
                     string text = ExpandPhrase(ph.Text, rows, byFile.Key);
                     if (extra.Length > 0) text += " " + extra;
-                    res.Add(new DropNote { File = byFile.Key, Theme = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme, Text = text, Note = ph.Note > 0 ? ph.Note : note });
+                    res.Add(new DropNote { File = ph.File.Length > 0 ? ph.File : byFile.Key, Theme = ph.Theme.Length > 0 ? ExpandPhrase(ph.Theme, rows, byFile.Key) : theme, Text = text, Note = ph.Note > 0 ? ph.Note : note });
                 }
                 foreach (var byMsg in byFile.Where(i => Phrase(i) == null).GroupBy(i => ItalianMessage(i)))
                 {
@@ -924,13 +924,13 @@ namespace ModelProof
         private sealed class ChecklistPhrase
         {
             public int Index;
-            public string Rule = "", Contains = "", Theme = "", Text = "";
+            public string Rule = "", Contains = "", Theme = "", Text = "", File = "";   // File: etichetta del file al posto di quella della riga
             public int Note;
         }
 
         /// <summary>
         /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi; «a + b» = tutti e due),
-        /// tema, frase, nota.
+        /// tema, frase, nota, file (facoltativo: etichetta del file al posto di quella della riga, es. per due file).
         /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
@@ -947,7 +947,8 @@ namespace ModelProof
                 if (r.Cell(0).Trim().Length == 0 || r.Cell(3).Trim().Length == 0) continue;
                 int n; int.TryParse(r.Cell(4).Trim(), out n);
                 string c = r.Cell(1).Trim();
-                res.Add(new ChecklistPhrase { Index = res.Count, Rule = r.Cell(0).Trim(), Contains = c == "-" ? "" : c, Theme = r.Cell(2).Trim() == "-" ? "" : r.Cell(2).Trim(), Text = r.Cell(3).Trim(), Note = n });
+                res.Add(new ChecklistPhrase { Index = res.Count, Rule = r.Cell(0).Trim(), Contains = c == "-" ? "" : c, Theme = r.Cell(2).Trim() == "-" ? "" : r.Cell(2).Trim(), Text = r.Cell(3).Trim(), Note = n,
+                    File = r.Cell(5).Trim() == "-" ? "" : r.Cell(5).Trim() });
             }
             return res;
         }
