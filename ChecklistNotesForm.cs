@@ -40,6 +40,7 @@ namespace ModelProof
         private List<Issue> _dropped;               // righe trascinate dai risultati (al posto della selezione)
         private string _hostLabel = "";
         private bool _filling;
+        private bool _themeChosen;   // tema scelto dall'utente dopo l'ultima aggiunta (vale anche per le righe trascinate)
 
         private readonly Label _path, _selection, _status;
         private readonly ComboBox _voce, _esito, _theme, _file;
@@ -284,6 +285,7 @@ namespace ModelProof
             };
             _free.TextChanged += draftChanged;
             _theme.TextChanged += draftChanged;
+            _theme.TextChanged += (s, e) => { if (!_filling) _themeChosen = true; };
             _file.TextChanged += draftChanged;
             _note.ValueChanged += draftChanged;
             ann.Controls.Add(_free);
@@ -1794,12 +1796,15 @@ namespace ModelProof
             }
             // si vede subito cosa diventa: un'annotazione sola → nei campi in alto (si ritocca, poi «＋ Nuova annotazione»);
             // più annotazioni → elenco nella riga sopra il testo
-            List<DropNote> preview = BuildDropped(_theme.Text.Trim(), "", (int)_note.Value);
+            // il tema rimasto nel campo dall'annotazione di prima non vale per le righe trascinate (es. il tema di un altro
+            // parametro): solo un tema scelto apposta dopo l'ultima aggiunta
+            List<DropNote> preview = BuildDropped(_themeChosen ? _theme.Text.Trim() : "", "", (int)_note.Value);
             if (preview.Count == 1 && _free.Text.Trim().Length == 0)
             {
                 DropNote d = preview[0];
                 if (d.File.Length > 0) _file.Text = d.File;
                 _theme.Text = d.Theme;
+                _themeChosen = false;   // messo dal trascinamento, non scelto dall'utente
                 if (d.Note > 0) _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, d.Note));
                 _free.Text = d.Text;
                 _draftIds = _dropped.Where(i => i.ElementId >= 0).Select(i => Tuple.Create(i.File ?? "", i.ElementId)).ToList();
@@ -2798,6 +2803,7 @@ namespace ModelProof
         /// <summary>Salva le annotazioni; con «undoStep» lo stato di prima si può riprendere con Ctrl+Z.</summary>
         private void Commit(bool undoStep = true)
         {
+            _themeChosen = false;   // dopo un'aggiunta il tema rimasto non vale più per le prossime righe trascinate
             if (_notes == null) return;
             if (undoStep && _saved != null)
             {

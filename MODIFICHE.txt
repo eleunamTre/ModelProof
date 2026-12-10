@@ -1173,3 +1173,6 @@ ModelProof – registro delle modifiche
      finché non ha finito; chiudendo la barra i risultati restano dentro (nascosti), così riaprirla è immediato;
    - l'elenco delle annotazioni della voce resta alto almeno 170 pixel davvero: se la finestra è bassa la colonna di
      sinistra scorre (prima la riga «il resto dello spazio» si schiacciava lo stesso).
+
+221. Righe trascinate: il tema rimasto nel campo dall'annotazione di prima non si applica più (prendevano il tema di un
+     altro parametro). Vale solo un tema scelto apposta dopo l'ultima aggiunta, o quello della frase del file regole.
