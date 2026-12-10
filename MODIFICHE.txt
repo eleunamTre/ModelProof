@@ -1188,3 +1188,6 @@ ModelProof – registro delle modifiche
 
 225. Annotazione di solo testo anche con elementi selezionati in Revit: Ctrl+clic su «＋ Nuova annotazione», oppure
      tasto destro → «＋ Solo il testo (senza gli elementi selezionati)».
+
+226. Temi che finiscono con «:» (es. «Codifica X:»): gruppo a parte in fondo al blocco del file (dopo le altre
+     annotazioni del file, prima del file successivo), su una riga sua e senza parentesi: «Codifica X: a; b».

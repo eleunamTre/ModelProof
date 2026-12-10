@@ -959,8 +959,9 @@ namespace ModelProof
                 bool firstPart = true;
                 // in ordine di inserimento: un tema ricorrente sta tutto insieme dove compare la prima volta,
                 // ogni frase senza tema resta al suo posto (es. dalla base dell'edificio in su)
-                foreach (var byTheme in byFile.GroupBy(e => e.Theme.Length > 0 ? "T|" + e.Theme : "S|" + e.Order.ToString(CultureInfo.InvariantCulture))
-                    .Select(g => g.ToList()).OrderBy(g => g.Min(e => e.Order)))
+                var groups = byFile.GroupBy(e => e.Theme.Length > 0 ? "T|" + e.Theme : "S|" + e.Order.ToString(CultureInfo.InvariantCulture))
+                    .Select(g => g.ToList()).OrderBy(g => g.Min(e => e.Order)).ToList();
+                foreach (var byTheme in groups.Where(g => !IsTrailingGroup(g[0].Theme)))
                 {
                     string theme = byTheme[0].Theme;
                     if (theme.Length == 0)
@@ -988,9 +989,31 @@ namespace ModelProof
                     runs.Add(new TextRun(";"));
                     firstPart = false;
                 }
+                // temi che finiscono con «:» (es. «Codifica X:»): gruppi a parte in fondo al blocco del file, ognuno su una
+                // riga sua, senza parentesi: «Codifica X: a; b»
+                foreach (var byTheme in groups.Where(g => IsTrailingGroup(g[0].Theme)))
+                {
+                    runs.Add(new TextRun(firstPart ? "" : "\n"));   // solo il gruppo: subito dopo «File X - »
+                    runs.Add(new TextRun(byTheme[0].Theme.TrimEnd() + " "));
+                    for (int i = 0; i < byTheme.Count; i++)
+                    {
+                        if (i > 0) runs.Add(new TextRun("; "));
+                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color, byTheme[i].Uncolor);
+                    }
+                    int gnote = byTheme.Max(e => e.Note);
+                    if (gnote > 0) runs.Add(new TextRun(gnote.ToString(CultureInfo.InvariantCulture), true));
+                    firstPart = false;
+                }
             }
+            runs.RemoveAll(r => r.Text.Length == 0 && !r.Superscript);
             foreach (TextRun r in runs) r.Generated = true;
             return runs;
+        }
+
+        /// <summary>Tema «gruppo in fondo»: finisce con i due punti (es. «Codifica X:»).</summary>
+        public static bool IsTrailingGroup(string theme)
+        {
+            return !string.IsNullOrEmpty(theme) && theme.TrimEnd().EndsWith(":", StringComparison.Ordinal);
         }
 
         /// <summary>Testo con le note messe dall'utente («^2») trasformate in numeri in apice, in quel punto.</summary>
