@@ -15,7 +15,21 @@ namespace ModelProof
         public string Text = "";
         public bool Notes;   // riga della colonna delle note: il numero iniziale è quello della nota
         public bool DraftPart;   // riga della bozza (etichetta compresa): si sostituisce da sola mentre si scrive
+        // impaginazione già calcolata (parole e posizioni): rifatta solo se cambiano larghezza, carattere o colore
+        internal List<FlowItem> FlowItems;
+        internal int FlowWidth = -1, FlowH;
+        internal Font FlowFont;
+        internal Color FlowColor;
         public SheetLine(SheetLineKind kind, string text) { Kind = kind; Text = text ?? ""; }
+    }
+
+    /// <summary>Una parola (o un pezzo) da disegnare in una riga impaginata.</summary>
+    internal sealed class FlowItem
+    {
+        public string Text;
+        public Font Font;
+        public Color Color;
+        public int X, Y;
     }
 
     /// <summary>Una voce della checklist nella vista: titolo, esito (con quello precedente se cambia), righe.</summary>
@@ -307,6 +321,24 @@ namespace ModelProof
         /// </summary>
         private int Flow(Graphics g, SheetLine l, Font font, Color color, int x0, int y0, int width, bool draw)
         {
+            // le misure costano (una per parola): si fanno una volta e poi si ridisegna dalle posizioni salvate; prima si
+            // rimisurava tutto a ogni ridisegno e con celle lunghe lo scorrimento diventava lento
+            if (l.FlowItems == null || l.FlowWidth != width || l.FlowFont != font || l.FlowColor != color)
+            {
+                var items = new List<FlowItem>();
+                l.FlowH = Layout(l, font, color, width, items);
+                l.FlowItems = items; l.FlowWidth = width; l.FlowFont = font; l.FlowColor = color;
+            }
+            if (draw)
+                foreach (FlowItem it in l.FlowItems)
+                    TextRenderer.DrawText(g, it.Text, it.Font, new Point(x0 + it.X, y0 + it.Y), it.Color, One);
+            return l.FlowH;
+        }
+
+        /// <summary>Impaginazione di una riga: parole con posizione, carattere e colore; restituisce l'altezza.</summary>
+        private int Layout(SheetLine l, Font font, Color color, int width, List<FlowItem> items)
+        {
+            int x0 = 0, y0 = 0;
             // TextRenderer aggiunge un piccolo margine a ogni misura: si toglie, altrimenti le parole risultano distanziate
             int extraN = Math.Max(0, 2 * W("n", font) - W("nn", font)), extraS = Math.Max(0, 2 * W("1", _sup) - W("11", _sup));
             int lineH = font.Height, x = 0, y = 0, space = Math.Max(2, W("n n", font) - W("nn", font));
@@ -337,13 +369,13 @@ namespace ModelProof
                             if (W(w.Substring(0, mid), f) <= width - x) lo = mid; else hi = mid - 1;
                         }
                         int n = lo;
-                        if (draw) TextRenderer.DrawText(g, w.Substring(0, n), f, new Point(x0 + x, y0 + y), c, One);
+                        items.Add(new FlowItem { Text = w.Substring(0, n), Font = f, Color = c, X = x0 + x, Y = y0 + y });
                         w = w.Substring(n);
                         ww = Math.Max(1, W(w, f) - extra);
                         x = 0;
                         y += lineH;
                     }
-                    if (draw) TextRenderer.DrawText(g, w, f, new Point(x0 + x, y0 + y - (seg.Item2 ? 1 : 0)), c, One);
+                    items.Add(new FlowItem { Text = w, Font = f, Color = c, X = x0 + x, Y = y0 + y - (seg.Item2 ? 1 : 0) });
                     x += ww;
                 }
             }

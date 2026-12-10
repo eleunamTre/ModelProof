@@ -1143,3 +1143,6 @@ ModelProof – registro delle modifiche
 
 212. Elenchi dei risultati (regole e anomalie) e delle annotazioni disegnati senza sfarfallio: scorrendo in orizzontale
      l'elenco delle anomalie non si ridisegna più a pezzi (righe vuote, selezione che spariva, contenuto che saltava).
+
+213. Vista della checklist più veloce nello scorrimento: le righe si impaginano una volta (parole, posizioni, colori) e
+     a ogni ridisegno si disegnano soltanto; prima si rimisurava ogni parola a ogni ridisegno, lento con celle lunghe.
