@@ -1024,3 +1024,7 @@ ModelProof – registro delle modifiche
 185. Risultati: i messaggi non si tagliano più. La colonna «Stato» (e «Note» per le regole) è larga quanto il testo più
      lungo: se non ci sta torna la barra per scorrere in orizzontale. Passando il mouse su una riga si legge il
      messaggio intero con il file. Le altre colonne si adattano come prima; «Note» delle regole non si nasconde più.
+
+186. Risultati: colonne di nuovo con le larghezze di prima (niente più colonne strette o nascoste, e quelle allargate a
+     mano restano). Si adatta solo la colonna dei messaggi («Stato», «Note» per le regole): larga quanto il testo più
+     lungo e, se avanza spazio, lo riempie. Restano: testi e pulsanti che vanno a capo, suggerimento sulla riga.

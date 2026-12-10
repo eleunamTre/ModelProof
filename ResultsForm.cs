@@ -350,8 +350,9 @@ namespace ModelProof
         }
 
         /// <summary>
-        /// Colonne alla larghezza dell'elenco: con spazio la colonna <paramref name="fill"/> prende il resto; senza, si
-        /// stringono tutte in proporzione fino al minimo e poi si nascondono (larghezza 0) nell'ordine di <paramref name="drop"/>.
+        /// Colonne come sempre (larghezze di base, niente di tagliato o nascosto); la colonna <paramref name="fill"/>
+        /// (messaggi, note) è larga quanto il testo più lungo e, se avanza spazio, lo prende tutto. Se non ci sta tutto
+        /// c'è la barra per scorrere in orizzontale.
         /// </summary>
         private void FitColumns(ListView lv, int[] design, int[] min, int fill, int[] drop)
         {
@@ -361,24 +362,11 @@ namespace ModelProof
             _fitting = true;
             try
             {
-                var shown = new bool[design.Length];
-                for (int i = 0; i < shown.Length; i++) shown[i] = true;
-                Func<int[], int> sum = a => { int t = 0; for (int i = 0; i < a.Length; i++) if (shown[i]) t += a[i]; return t; };
-                foreach (int d in drop) { if (sum(min) <= avail) break; shown[d] = false; }
-                var w = new int[design.Length];
-                int full = sum(design), least = sum(min);
-                for (int i = 0; i < w.Length; i++)
-                {
-                    if (!shown[i]) { w[i] = 0; continue; }
-                    w[i] = full <= avail ? design[i]
-                        : min[i] + (int)((design[i] - min[i]) * (double)Math.Max(0, avail - least) / Math.Max(1, full - least));
-                }
-                int used = 0; for (int i = 0; i < w.Length; i++) used += w[i];
-                if (used < avail && shown[fill]) w[fill] += avail - used;
-                // la colonna dei messaggi non taglia il testo: se è lungo compare la barra per scorrere in orizzontale
-                if (shown[fill]) w[fill] = Math.Max(w[fill], ContentWidth(lv, fill));
+                int others = 0;
+                for (int i = 0; i < design.Length; i++) if (i != fill) others += design[i];
+                int w = Math.Max(design[fill], Math.Max(ContentWidth(lv, fill), avail - others));
                 lv.BeginUpdate();
-                for (int i = 0; i < w.Length; i++) if (lv.Columns[i].Width != w[i]) lv.Columns[i].Width = w[i];
+                if (lv.Columns[fill].Width != w) lv.Columns[fill].Width = w;
                 lv.EndUpdate();
             }
             finally { _fitting = false; }
