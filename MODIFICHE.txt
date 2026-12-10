@@ -1049,3 +1049,8 @@ ModelProof – registro delle modifiche
 
 191. Colore delle annotazioni nuove («● Provvisoria» / «● Colorata»): vale solo per l'annotazione che si aggiunge,
      poi torna normale. Prima restava acceso e tutte le annotazioni seguenti diventavano rosse.
+
+192. Scrittura nell'Excel aperto: controllo finale. Se una cella risulta tutta rossa ma non doveva (Excel dà a tutto il
+     testo il formato del primo carattere, spesso il numero rosso della nota), si rimette il colore normale e si
+     ricolorano in rosso solo numeri delle note e annotazioni provvisorie. Nel registro, per ogni cella scritta: colore
+     normale letto, pezzi colorati e parte rimasta uguale (per capire i casi strani).

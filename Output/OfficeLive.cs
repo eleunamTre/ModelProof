@@ -467,6 +467,9 @@ namespace ModelProof
                     }
                 }
                 foreach (int[] k in keepSup) NoteNumber(Com.Get(Com.Get(cell, "Characters", k[0], k[1]), "Font"));
+                // diagnostica: come si è letta la cella (colore normale e pezzi colorati)
+                Log.Write("Checklist", "cella " + ch.Col + ch.Row + ": colore normale " + Rgb(baseColor) + ", pezzi " +
+                    string.Join(" ", colors.Select(c => c[0] + "+" + c[1] + "=" + Rgb(c[2]))) + ", uguale " + common + "/" + suffix);
                 int pos = 1;
                 foreach (TextRun r in ch.Runs)
                 {
@@ -481,6 +484,27 @@ namespace ModelProof
                         Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", baseColor);    // colore tolto nel plugin
                     pos += n;
                 }
+                // controllo: se alla fine la cella è tutta rossa ma non doveva (Excel ha dato a tutto il formato del primo
+                // carattere, il numero rosso), si rimette il colore normale e si ricolorano solo i pezzi rossi
+                try
+                {
+                    object after = Com.Get(Com.Get(cell, "Font"), "Color");
+                    bool allRed = after != null && !(after is DBNull) && Convert.ToInt32(after, CultureInfo.InvariantCulture) == 255;
+                    bool wantAllRed = baseColor == 255 || ch.Runs.Where(r => r.Text.Length > 0).All(r => r.Superscript || r.Color == "FF0000");
+                    if (allRed && !wantAllRed)
+                    {
+                        Log.Write("Checklist", "cella " + ch.Col + ch.Row + " tutta rossa dopo la scrittura: colore normale rimesso");
+                        Com.Set(Com.Get(cell, "Font"), "Color", baseColor == 255 ? 0 : baseColor);
+                        int p2 = 1;
+                        foreach (TextRun r in ch.Runs)
+                        {
+                            int n = r.Text.Length;
+                            if (n > 0 && (r.Superscript || r.Color == "FF0000")) Com.Set(Com.Get(Com.Get(cell, "Characters", p2, n), "Font"), "Color", 255);
+                            p2 += n;
+                        }
+                    }
+                }
+                catch (Exception ex) { Log.Error("Colori della cella", ex); }
             }
             Com.Call(wb, "Save");
         }
