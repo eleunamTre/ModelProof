@@ -861,7 +861,7 @@ namespace ModelProof
                     h = h * 31 + (e.Theme ?? "").GetHashCode();
                     h = h * 31 + (e.File ?? "").GetHashCode();
                     h = h * 31 + (e.Color ?? "").GetHashCode();
-                    h = h * 31 + e.Note + (e.Written ? 7 : 3) + e.Order * 13;
+                    h = h * 31 + e.Note + (e.Written ? 7 : 3) + (int)e.Order * 13;
                 }
                 if (_notes.Notes != null)
                     foreach (FootNote f in _notes.Notes) h = h * 31 + f.Number + (f.Text ?? "").GetHashCode() + (f.Voce ?? "").GetHashCode();
