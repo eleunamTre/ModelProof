@@ -1158,6 +1158,31 @@ namespace ModelProof
             return MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes;
         }
 
+        /// <summary>
+        /// Testi quasi uguali (≥ 90%) ad annotazioni già nella voce: si chiede se aggiungerli lo stesso. True = aggiungi.
+        /// </summary>
+        private bool ConfirmSameText(string voce, IEnumerable<string> texts)
+        {
+            if (_notes == null) return true;
+            var mine = _notes.Entries.Where(x => x.Voce == voce).ToList();
+            var found = new List<string>();
+            foreach (string t in texts)
+            {
+                string plain = NoteEntry.RxMark.Replace(t ?? "", "$1").Trim();
+                if (plain.Length < 8) continue;
+                NoteEntry same = mine.FirstOrDefault(x =>
+                {
+                    string p = NoteEntry.RxMark.Replace(x.Text ?? "", "$1").Trim().TrimEnd(';');
+                    return p == plain || ChecklistNotes.Similarity(p, plain) >= 0.9;
+                });
+                if (same != null) found.Add("«" + (plain.Length > 120 ? plain.Substring(0, 120) + "…" : plain) + "»" + (same.Written ? "" : " " + L.T("(da scrivere)")));
+            }
+            if (found.Count == 0) return true;
+            string msg = L.F("Nella voce {0} c'è già un'annotazione uguale o quasi:", voce) + "\n\n• " + string.Join("\n• ", found.Take(8)) +
+                (found.Count > 8 ? "\n…" : "") + "\n\n" + L.T("Aggiungo comunque?");
+            return MessageBox.Show(this, msg, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        }
+
         /// <summary>Il testo contiene già tutti gli ID: gli elementi non vanno ripetuti davanti.</summary>
         private static bool MentionsAll(string text, IEnumerable<long> ids)
         {
@@ -1620,7 +1645,14 @@ namespace ModelProof
             if (!Ready()) return;
             string t = _free.Text.Trim();
             if (t.Length == 0) return;
-            NoteEntry added = _notes.Add(CurrentVoce, _file.Text.Trim(), _theme.Text.Trim(), t.Replace("\r\n", " ").Replace("\n", " "), (int)_note.Value);
+            string voce = CurrentVoce, file = _file.Text.Trim(), theme = _theme.Text.Trim(), text = t.Replace("\r\n", " ").Replace("\n", " ");
+            // doppioni: testo quasi uguale già nella voce, oppure ID già annotati (anche nella cella dell'Excel)
+            if (!ConfirmSameText(voce, new[] { text })) return;
+            var ids = IdsIn(text).Select(id => Tuple.Create(file, id)).ToList();
+            if (_draftIds != null) ids.AddRange(_draftIds);   // ID delle righe trascinate (anche se il testo non li riporta)
+            if (!ConfirmDuplicates(voce, theme, ids)) return;
+            _draftIds = null;
+            NoteEntry added = _notes.Add(voce, file, theme, text, (int)_note.Value);
             Commit();
             _free.Clear();
             VoceChanged();
@@ -1740,6 +1772,7 @@ namespace ModelProof
                 _theme.Text = d.Theme;
                 if (d.Note > 0) _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, d.Note));
                 _free.Text = d.Text;
+                _draftIds = _dropped.Where(i => i.ElementId >= 0).Select(i => Tuple.Create(i.File ?? "", i.ElementId)).ToList();
                 _dropped = null;
                 _textFromDrop = true;   // «＋ Nuova annotazione» usa il testo, non la selezione di Revit
                 UpdateSelectionLabel();
@@ -1808,6 +1841,7 @@ namespace ModelProof
             List<DropNote> list = DraftLines();
             if (list.Count == 0) { _drafts = null; return; }
             string voce = CurrentVoce;
+            if (!ConfirmSameText(voce, list.Select(d => d.Text))) return;
             if (!ConfirmDuplicates(voce, _theme.Text.Trim(), _draftIds ?? new List<Tuple<string, long>>())) return;
             var created = list.Select(d => _notes.Add(voce, d.File, d.Theme, d.Text, d.Note)).ToList();
             _drafts = null; _draftIds = null;

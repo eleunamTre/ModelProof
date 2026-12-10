@@ -1151,3 +1151,8 @@ ModelProof – registro delle modifiche
      sotto («Capture», «Word», «Al cursore») non vengono più tagliati.
 
 215. Righe trascinate dai risultati: arrivano anche il campo e famiglia/tipo, quindi {campo} nelle frasi non resta vuoto.
+
+216. Doppioni di nuovo controllati anche per le annotazioni scritte nel riquadro o arrivate dal trascinamento (una o
+     più): avviso se nella voce c'è già un'annotazione uguale o quasi (≥ 90%) e se gli ID (scritti nel testo o delle
+     righe trascinate) sono già annotati nella voce o già nella cella dell'Excel. Prima il controllo valeva solo per
+     gli elementi selezionati in Revit.

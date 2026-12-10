@@ -888,6 +888,8 @@ namespace ModelProof
             d["ID istanze, tutte ({0})"] = "Instance IDs, all ({0})";
             d["＋ altri {0}"] = "＋ {0} more";
             d["－ meno"] = "－ less";
+            d["Nella voce {0} c'è già un'annotazione uguale o quasi:"] = "Item {0} already has the same or an almost identical annotation:";
+            d["Aggiungo comunque?"] = "Add it anyway?";
         }
     }
 }
