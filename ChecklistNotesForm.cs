@@ -225,6 +225,7 @@ namespace ModelProof
             new ToolTip().SetToolTip(star, L.T("Salva il tema scritto (con la nota) per questa voce: lo ritrovi nell'elenco dei temi in ogni checklist. Tasto destro per toglierlo."));
             star.Click += (s, e) => SaveTheme();
             var starMenu = new ContextMenuStrip();
+            starMenu.Items.Add(L.T("Modifica il tema salvato…"), null, (s, e) => EditSavedTheme());
             starMenu.Items.Add(L.T("Togli il tema scritto dai temi salvati"), null, (s, e) => RemoveSavedTheme());
             star.ContextMenuStrip = starMenu;
             // ✕: svuota tema e nota (tasto destro: svuotali sempre dopo «Nuova annotazione»)
@@ -2875,6 +2876,42 @@ namespace ModelProof
             VoceChanged();
             _theme.Text = theme;
             _status.Text = L.F("Tema salvato per la voce {0}: «{1}».", voce, theme);
+        }
+
+        /// <summary>
+        /// Cambia il testo (e la nota) di un tema salvato della voce; se le annotazioni della voce lo usano, si chiede se
+        /// cambiarlo anche lì (tornano «da scrivere» e nell'Excel si corregge al suo posto).
+        /// </summary>
+        private void EditSavedTheme()
+        {
+            string voce = CurrentVoce, theme = _theme.Text.Trim();
+            if (voce == null || theme.Length == 0) { _status.Text = L.T("Scegli prima nel campo il tema salvato da modificare."); return; }
+            List<SavedTheme> all = ChecklistNotes.LoadThemes();
+            SavedTheme st = all.FirstOrDefault(t => t.Voce == voce && string.Equals(t.Theme, theme, StringComparison.CurrentCultureIgnoreCase));
+            if (st == null) { _status.Text = L.T("Questo tema non è tra quelli salvati (può venire dal file delle regole o da annotazioni della voce)."); return; }
+            string now = Prompt(L.F("Nuovo testo del tema «{0}»", theme), theme, false);
+            if (now == null) return;
+            now = now.Trim();
+            if (now.Length == 0 || now == theme) return;
+            st.Theme = now;
+            st.Note = (int)_note.Value > 0 ? (int)_note.Value : st.Note;
+            ChecklistNotes.SaveThemes(all);
+            var users = _notes != null ? _notes.Entries.Where(x => x.Voce == voce && string.Equals(x.Theme, theme, StringComparison.CurrentCultureIgnoreCase)).ToList() : new List<NoteEntry>();
+            if (users.Count > 0 && MessageBox.Show(this, L.F("{0} annotazioni della voce usano «{1}». Cambio il tema anche lì?", users.Count, theme), Text,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                foreach (NoteEntry x in users)
+                {
+                    if (x.Written) _notes.ForgetWritten(x);   // il vecchio testo si toglie dalla cella, quello nuovo si riscrive
+                    x.Theme = now;
+                    x.Written = false;
+                }
+                Commit();
+                FillList();
+            }
+            VoceChanged();
+            _theme.Text = now;
+            _status.Text = L.F("Tema salvato cambiato: «{0}» → «{1}».", theme, now);
         }
 
         private void RemoveSavedTheme()

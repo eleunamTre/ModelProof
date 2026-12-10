@@ -893,6 +893,11 @@ namespace ModelProof
             d["Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono. Ctrl+clic o tasto destro: solo il testo, senza gli elementi selezionati."] = "Creates an annotation with the elements selected in Revit (if any) and the text in the box (if any). IDs already written in the text are not repeated. Ctrl+click or right-click: text only, without the selected elements.";
             d["＋ Solo il testo (senza gli elementi selezionati)"] = "＋ Text only (without the selected elements)";
             d["Scrivi prima il testo del commento."] = "Write the comment text first.";
+            d["Modifica il tema salvato…"] = "Edit the saved topic…";
+            d["Scegli prima nel campo il tema salvato da modificare."] = "First choose the saved topic to edit in the field.";
+            d["Nuovo testo del tema «{0}»"] = "New text for the topic «{0}»";
+            d["{0} annotazioni della voce usano «{1}». Cambio il tema anche lì?"] = "{0} annotations of the item use «{1}». Change the topic there too?";
+            d["Tema salvato cambiato: «{0}» → «{1}»."] = "Saved topic changed: «{0}» → «{1}».";
         }
     }
 }

@@ -1191,3 +1191,6 @@ ModelProof – registro delle modifiche
 
 226. Temi che finiscono con «:» (es. «Codifica X:»): gruppo a parte in fondo al blocco del file (dopo le altre
      annotazioni del file, prima del file successivo), su una riga sua e senza parentesi: «Codifica X: a; b».
+
+227. Temi salvati (★): tasto destro sulla stellina → «Modifica il tema salvato…» per cambiarne il testo (e la nota, se
+     impostata nel campo); se annotazioni della voce lo usano si chiede se cambiarlo anche lì (tornano «da scrivere»).
