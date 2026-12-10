@@ -863,7 +863,8 @@ namespace ModelProof
         /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
-        /// ordine alfabetico), {messaggio}, {1} {2} {3} (parti del messaggio).
+        /// ordine alfabetico), {messaggi} (messaggi diversi delle righe), {1*} {2*} (valori diversi di quella parte del
+        /// messaggio in tutte le righe), {messaggio}, {1} {2} {3} (parti del messaggio).
         /// </summary>
         private List<ChecklistPhrase> Phrases()
         {
@@ -929,6 +930,17 @@ namespace ModelProof
                     .Select(c => ChecklistNaming.ItalianName(c, _cfg, false)).Distinct()))
                 .Replace("{categoria}", ChecklistNaming.ItalianName(first.Category, _cfg, els.Count == 1))
                 .Replace("{messaggio}", msg);
+            // segnaposto su tutte le righe: {messaggi} = messaggi diversi; {1*} {2*}… = valori diversi di quella parte
+            if (t.Contains("{messaggi}"))
+                t = t.Replace("{messaggi}", string.Join("; ", rows.Select(i => { string[] a; return L.Italian(i.Message ?? "", out a); }).Where(m => m.Length > 0).Distinct()));
+            for (int k = 1; k <= 4; k++)
+            {
+                string all = "{" + k + "*}";
+                if (!t.Contains(all)) continue;
+                int idx = k - 1;
+                t = t.Replace(all, string.Join(", ", rows.Select(i => { string[] a; L.Italian(i.Message ?? "", out a); return a.Length > idx ? a[idx] : ""; })
+                    .Where(v => v.Length > 0).Distinct()));
+            }
             for (int k = 1; k <= 4; k++) t = t.Replace("{" + k + "}", args.Length >= k ? args[k - 1] : "");
             return System.Text.RegularExpressions.Regex.Replace(t, @"\s{2,}", " ").Trim();
         }

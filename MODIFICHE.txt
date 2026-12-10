@@ -1075,3 +1075,6 @@ ModelProof – registro delle modifiche
      provvisoria). Si scelgono i pezzi (voce scelta o tutte le voci); quelli già annotazioni del plugin non compaiono.
      Le annotazioni acquisite risultano già scritte e restano dove sono nella cella: nell'Excel non cambia niente; se si
      modificano o si cambia il colore, si correggono al loro posto.
+
+197. Frasi del file regole: segnaposto {messaggi} (messaggi diversi delle righe) e {1*} {2*}… (valori diversi di quella
+     parte del messaggio in tutte le righe, es. le sigle che non esistono e gli elenchi in cui mancano).
