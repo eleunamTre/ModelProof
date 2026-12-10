@@ -60,10 +60,8 @@ namespace ModelProof
             _instance.Fill(run);
             ChecklistNotesForm.ResultsSelectionChanged();   // valori da inserire nelle annotazioni
             // aperti come barra nelle annotazioni: si mostrano lì
-            if (_dockHost != null || Settings.Current.ResultsInNotes && ChecklistNotesForm.IsOpen)
-            {
-                if (ChecklistNotesForm.ShowResultsBar()) return;
-            }
+            if (Settings.Current.ResultsInNotes && ChecklistNotesForm.IsOpen && ChecklistNotesForm.ShowResultsBar()) return;
+            Undock(false);   // barra chiusa o finestra delle annotazioni chiusa: i risultati tornano nella loro finestra
             if (!_instance.Visible)
             {
                 if (owner != IntPtr.Zero && !_instance._shown) _instance.Show(new RevitWindow(owner));

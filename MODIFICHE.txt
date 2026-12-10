@@ -1165,3 +1165,11 @@ ModelProof – registro delle modifiche
 
 219. Voci senza «File X - » davanti alle annotazioni: «senza_file = …» in [CHECKLIST] del file regole (voci già
      dedicate a un solo file).
+
+220. Finestra delle annotazioni con la barra dei risultati:
+   - all'apertura la barra si apre prima di mostrare la finestra: compare già larga e al suo posto (prima si apriva al
+     centro e poi si spostava a sinistra);
+   - aprendo o chiudendo la barra la finestra non si ridisegna a metà (colonna centrale doppia): ridisegno sospeso
+     finché non ha finito; chiudendo la barra i risultati restano dentro (nascosti), così riaprirla è immediato;
+   - l'elenco delle annotazioni della voce resta alto almeno 170 pixel davvero: se la finestra è bassa la colonna di
+     sinistra scorre (prima la riga «il resto dello spazio» si schiacciava lo stesso).

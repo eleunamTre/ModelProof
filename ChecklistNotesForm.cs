@@ -73,9 +73,18 @@ namespace ModelProof
             if (_instance == null || _instance.IsDisposed)
             {
                 _instance = new ChecklistNotesForm();
+                // barra dei risultati com'era l'ultima volta: aperta prima di mostrare la finestra (così compare già
+                // larga e al suo posto, senza aprirsi al centro e poi spostarsi)
+                if (Settings.Current.ResultsInNotes && ResultsForm.HasRun)
+                    try { _instance.ExpandResults(); } catch (Exception ex) { Log.Error("Barra dei risultati", ex); }
                 if (owner != IntPtr.Zero) _instance.Show(new OwnerWindow(owner)); else _instance.Show();
             }
-            else if (!_instance.Visible) _instance.Show();
+            else if (!_instance.Visible)
+            {
+                if (Settings.Current.ResultsInNotes && ResultsForm.HasRun && !_instance._resultsHost.Visible)
+                    try { _instance.ExpandResults(); } catch (Exception ex) { Log.Error("Barra dei risultati", ex); }
+                _instance.Show();
+            }
             _instance._cfg = cfg;
             ChecklistNotes.ReadNoFile(cfg);
             _instance._hostLabel = hostLabel ?? "";
@@ -83,10 +92,7 @@ namespace ModelProof
             if (picked != null) _instance.SetSelection(picked);
             // barra dei risultati com'era l'ultima volta
             if (Settings.Current.ResultsInNotes && !_instance._resultsHost.Visible && ResultsForm.HasRun)
-            {
-                ChecklistNotesForm f = _instance;   // a finestra comparsa del tutto (prima è ancora fuori schermo)
-                f.BeginInvoke(new Action(() => { if (!f.IsDisposed && f.Visible && !f._resultsHost.Visible && f.ExpandResults()) f.BringBack(); }));
-            }
+                _instance.ExpandResults();
             _instance.BringBack();
         }
 
@@ -444,6 +450,23 @@ namespace ModelProof
             listCard.MinimumSize = new Size(0, 170);   // l'elenco resta leggibile: se non c'è posto la colonna scorre
             root.Controls.Add(listCard);
             root.AutoScroll = true;
+            // la riga dell'elenco è «il resto dello spazio»: da sola non tiene l'altezza minima. Si dà alla colonna
+            // un'altezza minima (tutto il resto + 170 per l'elenco), così se la finestra è bassa compare la barra per
+            // scorrere invece di schiacciare l'elenco a una riga
+            bool sizing = false;
+            root.Layout += (s, e) =>
+            {
+                if (sizing) return;
+                sizing = true;
+                try
+                {
+                    int need = root.Padding.Vertical;
+                    foreach (Control c in root.Controls)
+                        if (c.Visible) need += (c == listCard ? listCard.MinimumSize.Height : c.Height) + c.Margin.Vertical;
+                    if (Math.Abs(root.AutoScrollMinSize.Height - need) > 2) root.AutoScrollMinSize = new Size(0, need);
+                }
+                finally { sizing = false; }
+            };
 
             _preview = new TextBox { Multiline = true, ReadOnly = true };   // testo composto (ora mostrato a destra)
 
@@ -2387,7 +2410,30 @@ namespace ModelProof
         }
 
         /// <summary>Sposta i risultati nella barra e allarga la finestra verso sinistra (la parte delle annotazioni resta dov'è).</summary>
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr rgn, uint flags);
+
+        /// <summary>
+        /// Ridisegno sospeso mentre la finestra cambia forma (barra aperta o chiusa): senza, Windows mostrava i pezzi a metà
+        /// (colonna centrale doppia) mentre gli elenchi dei risultati si spostavano.
+        /// </summary>
+        private void Redraw(bool on)
+        {
+            if (!IsHandleCreated) return;
+            SendMessage(Handle, 0x000B, on ? (IntPtr)1 : IntPtr.Zero, IntPtr.Zero);   // WM_SETREDRAW
+            if (on) RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0400);   // invalida, cancella, figli, cornice
+        }
+
         private bool ExpandResults()
+        {
+            Redraw(false);
+            try { return ExpandResultsCore(); }
+            finally { Redraw(true); }
+        }
+
+        private bool ExpandResultsCore()
         {
             if (!ResultsForm.DockInto(_resultsHost)) return false;
             Rectangle wa = Screen.FromControl(this).WorkingArea;
@@ -2413,11 +2459,16 @@ namespace ModelProof
         private void CollapseResults(bool remember)
         {
             int remove = _resultsHost.Width + _resultsSplitter.Width;
-            ResultsForm.Undock(false);
-            SuspendLayout();
-            _resultsHost.Visible = _resultsSplitter.Visible = false;
-            if (Visible) Bounds = new Rectangle(Left + remove, Top, Math.Max(MinimumSize.Width, Width - remove), Height);
-            ResumeLayout(true);
+            // i risultati restano dentro (nascosti): riaprire la barra è immediato, senza rispostare gli elenchi
+            Redraw(false);
+            try
+            {
+                SuspendLayout();
+                _resultsHost.Visible = _resultsSplitter.Visible = false;
+                if (Visible) Bounds = new Rectangle(Left + remove, Top, Math.Max(MinimumSize.Width, Width - remove), Height);
+                ResumeLayout(true);
+            }
+            finally { Redraw(true); }
             _resultsStrip.Open = false;
             if (remember) { Settings.Current.ResultsInNotes = false; Settings.Current.Save(); }
         }
