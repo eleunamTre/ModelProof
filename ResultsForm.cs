@@ -34,6 +34,10 @@ namespace ModelProof
         private bool _shown;
         private bool _splitSet;
         private bool _filling;
+        private readonly TableLayoutPanel _root;      // tutto il contenuto: si sposta nella finestra delle annotazioni
+        private readonly Button _dockButton;
+        private static IntPtr _owner;                 // finestra di Revit (per la prima comparsa dopo la barra)
+        private static Control _dockHost;             // barra della finestra delle annotazioni che lo ospita (null = qui)
         // ordinamento delle anomalie: colonne in ordine di importanza (colonna, crescente); vuoto = priorità e poi
         // l'ordine della verifica. Clic su un'intestazione: solo quella colonna; Maiusc+clic: aggiunge la colonna
         private readonly List<KeyValuePair<int, bool>> _sort = new List<KeyValuePair<int, bool>>();
@@ -50,8 +54,14 @@ namespace ModelProof
         {
             if (run == null) return;
             _runs[run.DocumentKey] = run;
+            if (owner != IntPtr.Zero) _owner = owner;
             if (_instance == null || _instance.IsDisposed) _instance = new ResultsForm();
             _instance.Fill(run);
+            // aperti come barra nelle annotazioni: si mostrano lì
+            if (_dockHost != null || Settings.Current.ResultsInNotes && ChecklistNotesForm.IsOpen)
+            {
+                if (ChecklistNotesForm.ShowResultsBar()) return;
+            }
             if (!_instance.Visible)
             {
                 if (owner != IntPtr.Zero && !_instance._shown) _instance.Show(new RevitWindow(owner));
@@ -69,7 +79,7 @@ namespace ModelProof
             MinimumSize = new Size(780, 500);
             ShowInTaskbar = false;
 
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(10) };
+            var root = _root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(10) };
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -252,7 +262,15 @@ namespace ModelProof
 
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 8, 0, 0) };
             var close = new Button { Text = L.T("Chiudi"), AutoSize = true };
-            close.Click += (s, e) => Hide();
+            close.Click += (s, e) => { if (_dockHost != null) ChecklistNotesForm.HideResultsBar(); else Hide(); };
+            // da finestra a barra nelle annotazioni e viceversa
+            _dockButton = new Button { AutoSize = true };
+            _dockButton.Click += (s, e) =>
+            {
+                if (_dockHost != null) { ChecklistNotesForm.HideResultsBar(); Undock(true); Settings.Current.ResultsInNotes = false; Settings.Current.Save(); }
+                else if (!ChecklistNotesForm.ShowResultsBar()) MessageBox.Show(DialogOwner, L.T("Apri prima la finestra delle annotazioni della checklist."), "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            };
+            UpdateDockButton();
             var excel = new Button { Text = L.T("Esporta Excel..."), AutoSize = true };
             excel.Click += (s, e) => ExportExcel();
             var csv = new Button { Text = L.T("CSV..."), AutoSize = true };
@@ -264,10 +282,11 @@ namespace ModelProof
             var zoom = new Button { Text = L.T("Inquadra"), AutoSize = true };
             zoom.Click += (s, e) => Send(SelectedOrVisible(), ShowMode.Zoom);
             var coords = new Button { Text = L.T("Coordinate..."), AutoSize = true };
-            coords.Click += (s, e) => { if (_run != null) using (var f = new CoordinatesForm(_run)) f.ShowDialog(this); };
+            coords.Click += (s, e) => { if (_run != null) using (var f = new CoordinatesForm(_run)) f.ShowDialog(DialogOwner); };
             var select = new Button { Text = L.T("Seleziona tutte"), AutoSize = true };
             select.Click += (s, e) => Send(VisibleIssues(), ShowMode.Select);
             buttons.Controls.Add(close);
+            buttons.Controls.Add(_dockButton);
             buttons.Controls.Add(excel);
             buttons.Controls.Add(csv);
             buttons.Controls.Add(coords);
@@ -285,10 +304,63 @@ namespace ModelProof
         {
             base.OnShown(e);
             // la divisione si imposta quando la finestra ha la sua altezza (prima darebbe errore)
-            if (_splitSet) return;
+            SetSplit();
+        }
+
+        // ------------------------------------------------------------------ barra nella finestra delle annotazioni
+
+        public static bool HasRun { get { return _instance != null && !_instance.IsDisposed && _instance._run != null; } }
+        public static bool Docked { get { return _dockHost != null; } }
+
+        /// <summary>Sposta il contenuto nella barra delle annotazioni (la finestra si nasconde). False se non c'è una verifica.</summary>
+        internal static bool DockInto(Control host)
+        {
+            if (!HasRun || host == null) return false;
+            ResultsForm f = _instance;
+            if (_dockHost == host) return true;
+            f.Hide();
+            host.Controls.Add(f._root);
+            _dockHost = host;
+            f.UpdateDockButton();
+            if (!f._splitSet) host.Resize += (s, e) => { if (_dockHost == host) f.SetSplit(); };
+            f.SetSplit();
+            return true;
+        }
+
+        /// <summary>Riporta il contenuto nella sua finestra (mostrata se <paramref name="show"/>).</summary>
+        internal static void Undock(bool show)
+        {
+            if (_dockHost == null) return;
+            _dockHost = null;
+            ResultsForm f = _instance;
+            if (f == null || f.IsDisposed) return;
+            f.Controls.Add(f._root);
+            f.UpdateDockButton();
+            if (show)
+            {
+                if (!f.Visible)
+                {
+                    if (_owner != IntPtr.Zero && !f._shown) f.Show(new RevitWindow(_owner)); else f.Show();
+                    f._shown = true;
+                }
+                f.BringBack();
+            }
+        }
+
+        private void SetSplit()
+        {
+            if (_splitSet || _split.Height < 200) return;
             _splitSet = true;
             try { _split.SplitterDistance = Math.Max(140, Math.Min(300, _split.Height * 2 / 5)); } catch { }
         }
+
+        private void UpdateDockButton()
+        {
+            _dockButton.Text = _dockHost != null ? L.T("⧉ In una finestra a parte") : L.T("⇤ Nelle annotazioni");
+        }
+
+        /// <summary>Proprietario delle finestre di dialogo: la finestra delle annotazioni quando il contenuto è lì.</summary>
+        private IWin32Window DialogOwner { get { Form f = _dockHost != null ? _dockHost.FindForm() : null; return f ?? (IWin32Window)this; } }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
@@ -573,7 +645,7 @@ namespace ModelProof
             if (_run == null) return;
             using (var dlg = new SaveFileDialog { Title = L.T("Esporta i risultati"), Filter = "Excel (*.xlsx)|*.xlsx", FileName = DefaultName(".xlsx") })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (dlg.ShowDialog(DialogOwner) != DialogResult.OK) return;
                 try
                 {
                     ReportWriter.WriteExcel(_run, dlg.FileName);
@@ -582,7 +654,7 @@ namespace ModelProof
                 catch (Exception ex)
                 {
                     Log.Error("Esporta Excel", ex);
-                    MessageBox.Show(this, ex.Message, "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(DialogOwner, ex.Message, "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -592,7 +664,7 @@ namespace ModelProof
             if (_run == null) return;
             using (var dlg = new SaveFileDialog { Title = L.T("Esporta le anomalie"), Filter = "CSV (*.csv)|*.csv", FileName = DefaultName(".csv") })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (dlg.ShowDialog(DialogOwner) != DialogResult.OK) return;
                 try
                 {
                     var sb = new StringBuilder();
@@ -610,7 +682,7 @@ namespace ModelProof
                 catch (Exception ex)
                 {
                     Log.Error("Esporta CSV", ex);
-                    MessageBox.Show(this, ex is IOException ? L.F("Non riesco a scrivere «{0}»: forse è aperto in Excel. Chiudilo o scegli un altro nome e riprova.", Path.GetFileName(dlg.FileName)) : ex.Message, "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(DialogOwner, ex is IOException ? L.F("Non riesco a scrivere «{0}»: forse è aperto in Excel. Chiudilo o scegli un altro nome e riprova.", Path.GetFileName(dlg.FileName)) : ex.Message, "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }

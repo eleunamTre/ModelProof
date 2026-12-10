@@ -92,6 +92,10 @@ namespace ModelProof
         [DataMember] public bool ChecklistNoSelectInRevit;
         /// <summary>Checklist a destra nascosta nella finestra delle annotazioni.</summary>
         [DataMember] public bool ChecklistPaneHidden;
+        /// <summary>Risultati della verifica aperti come barra a sinistra nella finestra delle annotazioni.</summary>
+        [DataMember] public bool ResultsInNotes;
+        /// <summary>Larghezza della barra dei risultati nella finestra delle annotazioni (0 = predefinita).</summary>
+        [DataMember] public int ResultsInNotesWidth;
         /// <summary>Copie di sicurezza tenute per ogni file (checklist Excel, Word): le più vecchie si cancellano. 0 = 20, negativo = tutte.</summary>
         [DataMember] public int BackupMax = 20;
 

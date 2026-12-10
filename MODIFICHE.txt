@@ -999,3 +999,11 @@ ModelProof – registro delle modifiche
      scale diverse, posizione nascosta rimasta): si sposta al centro dello schermo del mouse, rimpicciolita se serve.
    - Vale per risultati, configurazione, annotazioni checklist, collegamenti, legenda livelli e verifiche geometriche;
      il controllo si fa anche alla prima apertura.
+
+182. Risultati della verifica anche come barra a sinistra nella finestra delle annotazioni.
+   - Barretta verticale «Risultati della verifica» con la freccia sul bordo sinistro: un clic apre i risultati accanto
+     alle annotazioni (la finestra si allarga verso sinistra), un altro li richiude. Larghezza regolabile trascinando il
+     bordo; si ricorda se la barra era aperta e quanto era larga.
+   - Pulsanti nei risultati: «⇤ Nelle annotazioni» li sposta nella barra, «⧉ In una finestra a parte» li riporta nella
+     loro finestra. «Chiudi» con i risultati nella barra chiude la barra.
+   - Con la barra aperta una nuova verifica si mostra lì. Il trascinamento delle righe nelle annotazioni funziona uguale.

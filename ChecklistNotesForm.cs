@@ -24,6 +24,7 @@ namespace ModelProof
         /// <summary>Chiusura di Revit: chiude la finestra e lascia Word ed Excel.</summary>
         public static void Shutdown()
         {
+            try { ResultsForm.Undock(false); } catch (Exception) { }   // il contenuto dei risultati non va distrutto con questa finestra
             try { if (_instance != null && !_instance.IsDisposed) _instance.Dispose(); } catch (Exception) { }
             _instance = null;
             Com.Release();
@@ -79,6 +80,12 @@ namespace ModelProof
             _instance._hostLabel = hostLabel ?? "";
             _instance.VoceChanged();   // temi dal file regole
             if (picked != null) _instance.SetSelection(picked);
+            // barra dei risultati com'era l'ultima volta
+            if (Settings.Current.ResultsInNotes && !_instance._resultsHost.Visible && ResultsForm.HasRun)
+            {
+                ChecklistNotesForm f = _instance;   // a finestra comparsa del tutto (prima è ancora fuori schermo)
+                f.BeginInvoke(new Action(() => { if (!f.IsDisposed && f.Visible && !f._resultsHost.Visible && f.ExpandResults()) f.BringBack(); }));
+            }
             _instance.BringBack();
         }
 
@@ -513,6 +520,17 @@ namespace ModelProof
             _split.Panel2.Controls.Add(right);
             _split.Panel2Collapsed = Settings.Current.ChecklistPaneHidden;
             Controls.Add(_split);
+            // risultati della verifica come barra a sinistra, apribile con la freccia (la finestra dei risultati resta)
+            _resultsSplitter = new Splitter { Dock = DockStyle.Left, Width = 5, Visible = false, BackColor = UiTheme.Border, MinSize = 360 };
+            _resultsSplitter.SplitterMoved += (s, e) => { Settings.Current.ResultsInNotesWidth = _resultsHost.Width; Settings.Current.Save(); };
+            _resultsHost = new Panel { Dock = DockStyle.Left, Width = ResultsBarWidth, Visible = false, BackColor = UiTheme.Panel };
+            _resultsStrip = new ResultsStrip { Dock = DockStyle.Left, Width = 22 };
+            new ToolTip().SetToolTip(_resultsStrip, L.T("Risultati della verifica: apri o chiudi la barra a sinistra"));
+            _resultsStrip.Click += (s, e) => ToggleResultsBar();
+            Controls.Add(_resultsSplitter);   // aggiunti dopo: si agganciano a sinistra prima che la parte destra riempia il resto
+            Controls.Add(_resultsHost);
+            Controls.Add(_resultsStrip);
+            VisibleChanged += (s, e) => { if (!Visible && _resultsHost.Visible) CollapseResults(false); };
             Load += (s, e) =>
             {
                 try
@@ -1978,6 +1996,110 @@ namespace ModelProof
                 f.AcceptButton = multi ? null : ok; f.CancelButton = cancel;
                 UiTheme.Apply(f, ok);
                 return f.ShowDialog(this) == DialogResult.OK ? box.Text : null;
+            }
+        }
+
+        // ------------------------------------------------------------------ risultati della verifica a sinistra
+
+        private Panel _resultsHost;
+        private Splitter _resultsSplitter;
+        private ResultsStrip _resultsStrip;
+
+        private static int ResultsBarWidth { get { int w = Settings.Current.ResultsInNotesWidth; return w >= 360 ? w : 640; } }
+
+        /// <summary>Apre la barra dei risultati nella finestra delle annotazioni (se aperta e c'è una verifica).</summary>
+        public static bool ShowResultsBar()
+        {
+            if (!IsOpen) return false;
+            if (!_instance._resultsHost.Visible && !_instance.ExpandResults()) return false;
+            _instance.BringBack();
+            return true;
+        }
+
+        public static void HideResultsBar()
+        {
+            if (_instance != null && !_instance.IsDisposed && _instance._resultsHost.Visible) _instance.CollapseResults(true);
+        }
+
+        private void ToggleResultsBar()
+        {
+            if (_resultsHost.Visible) { CollapseResults(true); return; }
+            if (!ExpandResults()) _status.Text = L.T("Nessuna verifica da mostrare: esegui prima un controllo del modello.");
+        }
+
+        /// <summary>Sposta i risultati nella barra e allarga la finestra verso sinistra (la parte delle annotazioni resta dov'è).</summary>
+        private bool ExpandResults()
+        {
+            if (!ResultsForm.DockInto(_resultsHost)) return false;
+            int add = _resultsHost.Width + _resultsSplitter.Width;
+            Rectangle wa = Screen.FromControl(this).WorkingArea;
+            int right = Right;
+            int width = Math.Min(wa.Width, Width + add);
+            int left = Math.Max(wa.Left, right - width);
+            if (left + width > wa.Right) left = Math.Max(wa.Left, wa.Right - width);
+            SuspendLayout();
+            Bounds = new Rectangle(left, Top, width, Height);
+            _resultsHost.Visible = _resultsSplitter.Visible = true;
+            ResumeLayout(true);
+            _resultsStrip.Open = true;
+            Settings.Current.ResultsInNotes = true;
+            Settings.Current.Save();
+            return true;
+        }
+
+        /// <summary>Chiude la barra: i risultati tornano nella loro finestra (nascosta) e la finestra si stringe da sinistra.</summary>
+        private void CollapseResults(bool remember)
+        {
+            int remove = _resultsHost.Width + _resultsSplitter.Width;
+            ResultsForm.Undock(false);
+            SuspendLayout();
+            _resultsHost.Visible = _resultsSplitter.Visible = false;
+            if (Visible) Bounds = new Rectangle(Left + remove, Top, Math.Max(MinimumSize.Width, Width - remove), Height);
+            ResumeLayout(true);
+            _resultsStrip.Open = false;
+            if (remember) { Settings.Current.ResultsInNotes = false; Settings.Current.Save(); }
+        }
+
+        /// <summary>Barretta verticale a sinistra: freccia e scritta «Risultati della verifica»; clic per aprire o chiudere.</summary>
+        private sealed class ResultsStrip : Control
+        {
+            private bool _open, _hover;
+            public bool Open { get { return _open; } set { _open = value; Invalidate(); } }
+
+            public ResultsStrip()
+            {
+                SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                Cursor = Cursors.Hand;
+                BackColor = Color.FromArgb(232, 236, 241);
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Graphics g = e.Graphics;
+                g.Clear(_hover ? UiTheme.Hover : BackColor);
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                using (var arrow = new Font("Segoe UI Semibold", 11f))
+                using (var ink = new SolidBrush(UiTheme.Accent))
+                {
+                    string a = _open ? "‹" : "›";
+                    SizeF sz = g.MeasureString(a, arrow);
+                    g.DrawString(a, arrow, ink, (Width - sz.Width) / 2f, 8);
+                }
+                using (var font = new Font("Segoe UI", 8.5f))
+                using (var ink = new SolidBrush(UiTheme.Ink))
+                {
+                    string t = L.T("Risultati della verifica");
+                    SizeF sz = g.MeasureString(t, font);
+                    var state = g.Save();
+                    g.TranslateTransform((Width - sz.Height) / 2f, 36 + sz.Width);
+                    g.RotateTransform(-90);
+                    g.DrawString(t, font, ink, 0, 0);
+                    g.Restore(state);
+                }
+                using (var pen = new Pen(UiTheme.Border)) g.DrawLine(pen, Width - 1, 0, Width - 1, Height);
             }
         }
 

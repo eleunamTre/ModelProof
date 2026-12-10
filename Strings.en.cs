@@ -846,6 +846,12 @@ namespace ModelProof
             d["ID del tipo"] = "Type IDs";
             d["Un'istanza per tipo ({0})"] = "One instance per type ({0})";
             d["Tutte le istanze ({0})"] = "All instances ({0})";
+            d["Risultati della verifica"] = "Check results";
+            d["Risultati della verifica: apri o chiudi la barra a sinistra"] = "Check results: open or close the bar on the left";
+            d["Nessuna verifica da mostrare: esegui prima un controllo del modello."] = "No check to show: run a model check first.";
+            d["⧉ In una finestra a parte"] = "⧉ In a separate window";
+            d["⇤ Nelle annotazioni"] = "⇤ Into annotations";
+            d["Apri prima la finestra delle annotazioni della checklist."] = "Open the checklist annotations window first.";
         }
     }
 }
