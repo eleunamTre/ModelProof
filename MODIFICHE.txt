@@ -1176,3 +1176,6 @@ ModelProof – registro delle modifiche
 
 221. Righe trascinate: il tema rimasto nel campo dall'annotazione di prima non si applica più (prendevano il tema di un
      altro parametro). Vale solo un tema scelto apposta dopo l'ultima aggiunta, o quello della frase del file regole.
+
+222. Righe trascinate senza frase nel file regole: non si propone più come tema il nome della regola (es. il nome di
+     un parametro) o il messaggio; il tema resta vuoto se non lo sceglie l'utente.

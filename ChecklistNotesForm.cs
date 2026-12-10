@@ -1785,15 +1785,8 @@ namespace ModelProof
                     });
             }
             string voceNote = PickVoceForRules(_dropped);
-            // tema proposto (se non già scelto): il messaggio se è uno solo, altrimenti il nome della regola
-            if (_theme.Text.Trim().Length == 0 && !_dropped.Any(x => Phrase(x) != null))
-            {
-                string[] none;
-                var msgs = _dropped.Select(x => L.Italian(x.Message, out none)).Distinct().ToList();
-                var rules = _dropped.Select(x => x.Rule ?? "").Distinct().ToList();
-                if (msgs.Count == 1) _theme.Text = msgs[0];
-                else if (rules.Count == 1 && rules[0].Length > 0) _theme.Text = rules[0];
-            }
+            // (prima qui si proponeva come tema il messaggio o il NOME DELLA REGOLA, es. il nome del parametro: tolto, il
+            // tema lo sceglie l'utente o viene dalla frase del file regole)
             // si vede subito cosa diventa: un'annotazione sola → nei campi in alto (si ritocca, poi «＋ Nuova annotazione»);
             // più annotazioni → elenco nella riga sopra il testo
             // il tema rimasto nel campo dall'annotazione di prima non vale per le righe trascinate (es. il tema di un altro
