@@ -1141,9 +1141,20 @@ namespace ModelProof
                                     Placeholder pp;
                                     string pwhat = "";
                                     if (Placeholders.TryGetValue(prevName, out pp))
-                                        pwhat = pp.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && pp.Comment.Length > 0 ? pp.Comment : pp.Description;
+                                        pwhat = Readable(pp);
                                     return L.F("la parte {0} è «{1}»: ammesso {2}", "{" + prevName + "}", seg, pwhat);
                                 }
+                            }
+                            // il valore finisce qui e dopo il separatore c'è una parte: manca quella parte (es. lo spessore)
+                            if (rest.Length == 0 && done.Length > 0 && k + 1 < tokens.Count && tokens[k + 1].StartsWith("{", StringComparison.Ordinal))
+                            {
+                                string nn = tokens[k + 1].Substring(1, tokens[k + 1].Length - 2).Trim();
+                                Placeholder np;
+                                string nwhat = "";
+                                if (Placeholders.TryGetValue(nn, out np))
+                                    nwhat = Readable(np);
+                                reached = matched;
+                                return L.F("manca la parte {0} ({1})", "{" + nn + "}", nwhat);
                             }
                             return done.Length > 0 ? L.F("dopo «{0}» manca «{1}»", done, tk) : L.F("manca «{0}» all'inizio", tk);
                         }
@@ -1157,7 +1168,7 @@ namespace ModelProof
                         // cosa ammette: la descrizione, o il commento della riga se la descrizione è un'espressione regolare
                         string what = "";
                         if (Placeholders.TryGetValue(name, out p))
-                            what = p.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && p.Comment.Length > 0 ? p.Comment : p.Description;
+                            what = Readable(p);
                         return part.Length == 0
                             ? L.F("manca la parte {0} ({1})", "{" + name + "}", what)
                             : L.F("la parte {0} è «{1}»: ammesso {2}", "{" + name + "}", part, what);
@@ -1175,7 +1186,7 @@ namespace ModelProof
                     Placeholder pp;
                     string pwhat = "";
                     if (Placeholders.TryGetValue(prevName, out pp))
-                        pwhat = pp.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && pp.Comment.Length > 0 ? pp.Comment : pp.Description;
+                        pwhat = Readable(pp);
                     if (seg.IndexOfAny(new[] { '_', '.', '-', ' ' }) < 0)
                         return L.F("la parte {0} è «{1}»: ammesso {2}", "{" + prevName + "}", seg, pwhat);
                 }
@@ -1189,6 +1200,14 @@ namespace ModelProof
             }
             catch { }
             return null;
+        }
+
+        /// <summary>Cosa ammette un segnaposto, detto a parole: il commento se la descrizione è un'espressione regolare;
+        /// «elenco X» → «un codice dell'elenco X».</summary>
+        private static string Readable(Placeholder p)
+        {
+            string d = p.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && p.Comment.Length > 0 ? p.Comment : p.Description;
+            return Regex.Replace(d, @"\belenco (\w+)", m => L.F("un codice dell'elenco {0}", m.Groups[1].Value));
         }
 
         /// <summary>Formato con i segnaposto composti (solo altri segnaposto e testo fisso) sostituiti dalle loro parti.</summary>

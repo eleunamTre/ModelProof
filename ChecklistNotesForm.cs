@@ -966,6 +966,7 @@ namespace ModelProof
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
         /// ordine alfabetico), {messaggi} (messaggi diversi delle righe), {1*} {2*} (valori diversi di quella parte del
         /// messaggio in tutte le righe; {2*"} tra virgolette, l'ultimo con «e»), {messaggio}, {1} {2} {3} (parti del messaggio),
+        /// {parte} (il testo tra « » del messaggio: la parte che non va o il codice non in elenco),
         /// {plurale|singolare} (es. {le categorie|la categoria}: il singolare quando la lista ha un valore solo).
         /// </summary>
         private List<ChecklistPhrase> Phrases()
@@ -1077,7 +1078,10 @@ namespace ModelProof
                 .Replace("{categorie}", string.Join(", ", rows.Select(i => i.Category ?? "").Where(c => c.Length > 0).Distinct()
                     .Select(c => ChecklistNaming.ItalianName(c, _cfg, false)).Distinct()))
                 .Replace("{categoria}", ChecklistNaming.ItalianName(first.Category, _cfg, els.Count == 1))
-                .Replace("{messaggio}", msg);
+                .Replace("{messaggio}", msg)
+                // {parte} = il primo testo tra « » del messaggio: la parte che non va («la parte {X} è «…»») o il codice
+                // non in elenco («… non è nell'elenco»)
+                .Replace("{parte}", System.Text.RegularExpressions.Regex.Match(msg, "«([^»]*)»").Groups[1].Value);
             // segnaposto su tutte le righe: {messaggi} = messaggi diversi; {1*} {2*}… = valori diversi di quella parte
             if (t.Contains("{messaggi}"))
                 t = t.Replace("{messaggi}", string.Join("; ", rows.Select(i => { string[] a; return L.Italian(i.Message ?? "", out a); }).Where(m => m.Length > 0).Distinct()));

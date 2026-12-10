@@ -437,6 +437,7 @@ namespace ModelProof
             d["dopo «{0}» manca «{1}»"] = "after «{0}», «{1}» is missing";
             d["manca «{0}» all'inizio"] = "«{0}» is missing at the start";
             d["manca la parte {0} ({1})"] = "part {0} is missing ({1})";
+            d["un codice dell'elenco {0}"] = "a code from list {0}";
             d["la parte {0} è «{1}»: ammesso {2}"] = "part {0} is «{1}»: allowed {2}";
             d["testo in più alla fine: «{0}»"] = "extra text at the end: «{0}»";
             d["Copia «{0}» in colonna (uno per riga)"] = "Copy «{0}» as a column (one per line)";

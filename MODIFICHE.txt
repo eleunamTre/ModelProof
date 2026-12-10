@@ -1238,3 +1238,8 @@ ModelProof – registro delle modifiche
 
 238. Frasi della checklist al singolare: nel file regole «{plurale|singolare}» (es. «{le categorie|la categoria}») sceglie
      il singolare quando la lista della frase ha un valore solo (categorie o {1*}…), altrimenti quando c'è un solo elemento.
+
+239. Spiegazione del formato più chiara: se il nome finisce prima di una parte (es. manca l'ultima parte dopo il
+     separatore) si dice «manca la parte {X}» invece di «dopo … manca «.»»; «elenco X» si legge «un codice dell'elenco X».
+     Nelle frasi della checklist il segnaposto {parte} dà il testo che non va (o il codice non in elenco), così le
+     frasi possono dire cosa non va nel nome (con «contiene» = «manca la parte {X}» o «la parte {X} è»).
