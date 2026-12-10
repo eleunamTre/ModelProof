@@ -190,6 +190,9 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("ID delle istanze", ex); }
         }
 
+        /// <summary>Avanzamento (cosa si sta facendo, passo, passi): per tenere vive le finestre del plugin.</summary>
+        public Action<string, int, int> Progress;
+
         public CheckRun Run()
         {
             var total = Stopwatch.StartNew();
@@ -204,6 +207,8 @@ namespace ModelProof
                 run.Notes.Add(L.F("Il nome del file indica il modello {0} ma la descrizione finale è «{1}».", _info.Role, _info.Description));
 
             var sw = Stopwatch.StartNew();
+            int step = 0, steps = _cfg.Rules.Count;
+            if (Progress != null) Progress(L.T("raccolta degli elementi"), 0, steps);
             Collect();
             run.Notes.AddRange(_linkNotes);
             BuildCoordinates(run);
@@ -212,6 +217,8 @@ namespace ModelProof
 
             foreach (Rule rule in _cfg.Rules)
             {
+                step++;
+                if (Progress != null) Progress(rule.Name, step, steps);
                 var rr = new RuleResult { Rule = rule };
                 run.Results.Add(rr);
                 if (!rule.AppliesTo(_info.Role))

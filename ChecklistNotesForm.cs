@@ -2195,6 +2195,32 @@ namespace ModelProof
 
         private bool _checking;   // verifica chiesta dalla barra, in attesa
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool PeekMessage(out NativeMsg msg, IntPtr hWnd, uint min, uint max, uint remove);
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct NativeMsg { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
+        private static readonly System.Diagnostics.Stopwatch _pumpClock = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>
+        /// Durante la verifica (che tiene occupato Revit e quindi anche questa finestra): avanzamento nella barra in basso e
+        /// ridisegno della finestra, senza far passare clic o tasti (niente azioni a metà verifica). Così Windows non la
+        /// considera bloccata («Non risponde») e non compaiono immagini sdoppiate.
+        /// </summary>
+        public static void CheckProgress(string what, int step, int steps)
+        {
+            if (_pumpClock.ElapsedMilliseconds < 150 && step > 0 && step < steps) return;
+            _pumpClock.Restart();
+            try
+            {
+                NativeMsg m;
+                PeekMessage(out m, IntPtr.Zero, 0, 0, 0);   // PM_NOREMOVE: il programma risulta vivo, i messaggi restano lì
+                if (!IsOpen) return;
+                _instance._status.Text = steps > 0 ? L.F("Verifica in corso: {0} ({1}/{2})…", what, step, steps) : L.F("Verifica in corso: {0}…", what);
+                _instance.Update();
+            }
+            catch (Exception) { }
+        }
+
         /// <summary>La verifica chiesta dalla barra non è andata (o è stata annullata): messaggio, se c'è.</summary>
         public static void CheckFailed(string message)
         {

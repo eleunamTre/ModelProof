@@ -877,6 +877,9 @@ namespace ModelProof
             d["Inserisci:"] = "Insert:";
             d["ID ({0})"] = "IDs ({0})";
             d["Elementi ({0})"] = "Elements ({0})";
+            d["raccolta degli elementi"] = "collecting elements";
+            d["Verifica in corso: {0} ({1}/{2})…"] = "Checking: {0} ({1}/{2})…";
+            d["Verifica in corso: {0}…"] = "Checking: {0}…";
         }
     }
 }
