@@ -100,7 +100,21 @@ namespace ModelProof
             _rules.Columns.Add(L.T("Errori"), 70, HorizontalAlignment.Right);
             _rules.Columns.Add(L.T("Avvisi"), 70, HorizontalAlignment.Right);
             _rules.Columns.Add(L.T("Note"), 450);
-            _rules.SelectedIndexChanged += (s, e) => { if (!_filling) FillIssues(); };
+            _rules.SelectedIndexChanged += (s, e) =>
+            {
+                if (_filling) return;
+                FillIssues();
+                // con le annotazioni aperte la voce della checklist segue la regola scelta ([CHECKLIST] del file regole)
+                var rows = new List<Issue>();
+                foreach (ListViewItem it in _rules.SelectedItems)
+                {
+                    var r = it.Tag as RuleResult;
+                    if (r == null) continue;
+                    List<Issue> bad = r.Issues.Where(i => !i.Ok).ToList();
+                    rows.AddRange(bad.Count > 0 ? bad : r.Issues.Take(1).DefaultIfEmpty(new Issue { Rule = r.Rule.Name }));
+                }
+                if (rows.Count > 0) ChecklistNotesForm.VoceFromResults(rows);
+            };
             _split.Panel1.Controls.Add(_rules);
 
             var bottom = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
@@ -255,6 +269,7 @@ namespace ModelProof
             {
                 _selectTimer.Stop();
                 if (_follow.Checked && _issues.SelectedItems.Count > 0) Send(SelectedIssues(), ShowMode.Select);
+                if (_issues.SelectedItems.Count > 0) ChecklistNotesForm.VoceFromResults(SelectedIssues().Where(i => !i.Ok).ToList());
             };
             _issues.SelectedIndexChanged += (s, e) => { if (_filling) return; _selectTimer.Stop(); _selectTimer.Start(); };
             bottom.Controls.Add(_issues, 0, 1);

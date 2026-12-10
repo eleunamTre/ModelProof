@@ -1437,6 +1437,23 @@ namespace ModelProof
                 : L.F("Voce {0} scelta dalla regola più frequente tra le righe trascinate (ne corrispondono {1}).", voce, votes.Count);
         }
 
+        /// <summary>
+        /// Regola o righe scelte nei risultati: la voce della checklist va su quella collegata alla regola ([CHECKLIST] del
+        /// file regole). Non durante la modifica di un'annotazione (cambierebbe la sua voce).
+        /// </summary>
+        public static void VoceFromResults(List<Issue> rows)
+        {
+            if (!IsOpen || rows == null || rows.Count == 0 || _instance._editing != null || _instance._items == null) return;
+            try
+            {
+                string before = _instance.CurrentVoce;
+                string msg = _instance.PickVoceForRules(rows);
+                if (msg != null && _instance.CurrentVoce != before)
+                    _instance._status.Text = L.F("Voce {0} scelta dalla regola selezionata nei risultati.", _instance.CurrentVoce);
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+        }
+
         private void OnDragEnter(object sender, DragEventArgs e)
         {
             e.Effect = e.Data.GetDataPresent(DragFormat) ? DragDropEffects.Copy : DragDropEffects.None;

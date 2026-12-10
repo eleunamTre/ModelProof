@@ -1034,3 +1034,7 @@ ModelProof – registro delle modifiche
 
 188. Frasi del file regole: segnaposto {categorie_revit}, come {categorie} ma con i nomi delle categorie di Revit
      (Casework, Doors…), in ordine alfabetico.
+
+189. Con la finestra delle annotazioni aperta, scegliendo una regola nei risultati (o delle righe) la voce della
+     checklist va su quella collegata alla regola nella sezione [CHECKLIST] del file regole (stessa scelta del
+     trascinamento: modello e parte «mancanti»/«formato»). Non durante la modifica di un'annotazione.

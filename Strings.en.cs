@@ -856,6 +856,7 @@ namespace ModelProof
             d["Verifica non riuscita: {0}"] = "Check failed: {0}";
             d["Verifica in corso…"] = "Checking…";
             d["Nessun modello aperto in Revit."] = "No model open in Revit.";
+            d["Voce {0} scelta dalla regola selezionata nei risultati."] = "Item {0} chosen from the rule selected in the results.";
         }
     }
 }
