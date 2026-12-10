@@ -326,7 +326,7 @@ namespace ModelProof
             if (l.FlowItems == null || l.FlowWidth != width || l.FlowFont != font || l.FlowColor != color)
             {
                 var items = new List<FlowItem>();
-                l.FlowH = Layout(l, font, color, width, items);
+                l.FlowH = LayoutLine(l, font, color, width, items);
                 l.FlowItems = items; l.FlowWidth = width; l.FlowFont = font; l.FlowColor = color;
             }
             if (draw)
@@ -336,7 +336,7 @@ namespace ModelProof
         }
 
         /// <summary>Impaginazione di una riga: parole con posizione, carattere e colore; restituisce l'altezza.</summary>
-        private int Layout(SheetLine l, Font font, Color color, int width, List<FlowItem> items)
+        private int LayoutLine(SheetLine l, Font font, Color color, int width, List<FlowItem> items)
         {
             int x0 = 0, y0 = 0;
             // TextRenderer aggiunge un piccolo margine a ogni misura: si toglie, altrimenti le parole risultano distanziate
