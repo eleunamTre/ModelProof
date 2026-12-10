@@ -1404,10 +1404,22 @@ namespace ModelProof
             if (els.Count > 0)
             {
                 string ids = "ID: " + string.Join(",", els.Take(200).Select(i => i.ElementId.ToString(CultureInfo.InvariantCulture)));
-                chip(L.F("ID ({0})", els.Count), ids, ids);
+                bool types = els.Any(i => i.InstanceIds != null && i.InstanceIds.Count > 0);
+                chip(types ? L.F("ID dei tipi ({0})", els.Count) : L.F("ID ({0})", els.Count), ids, ids);
                 string file = els[0].File ?? "";
                 string items = ChecklistNaming.ItemText(els.Take(200).Select(i => new PickedElement { File = file, Category = i.Category, Id = i.ElementId }), _cfg);
                 chip(L.F("Elementi ({0})", els.Count), items, items);
+            }
+            // righe di tipi e famiglie: anche gli ID delle istanze, come nella copia e nel trascinamento
+            var typed = rows.Where(i => i.InstanceIds != null && i.InstanceIds.Count > 0).GroupBy(i => i.ElementId).Select(g => g.First()).ToList();
+            if (typed.Count > 0)
+            {
+                var one = typed.Select(i => i.ShowId >= 0 && i.InstanceIds.Contains(i.ShowId) ? i.ShowId : i.InstanceIds[0]).Distinct().ToList();
+                var allInst = typed.SelectMany(i => i.InstanceIds).Distinct().ToList();
+                string oneText = "ID: " + string.Join(",", one.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+                string allText = "ID: " + string.Join(",", allInst.Take(300).Select(x => x.ToString(CultureInfo.InvariantCulture)));
+                chip(L.F("Un'istanza per tipo ({0})", one.Count), oneText, oneText);
+                chip(L.F("Tutte le istanze ({0})", allInst.Count), allText, allText);
             }
             foreach (string v in values.OrderByDescending(v => count[v]).Take(20)) chip(v, v, null);
             _chips.Visible = _chips.Controls.Count > 0;

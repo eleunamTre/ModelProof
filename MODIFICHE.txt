@@ -1090,3 +1090,6 @@ ModelProof – registro delle modifiche
 200. Verifica partita dalla barra dei risultati: la finestra delle annotazioni non risulta più «Non risponde» e non si
      sdoppia. La verifica segnala l'avanzamento (regola in corso, n/N) e la finestra si ridisegna, senza accettare clic
      o tasti finché la verifica non finisce.
+
+201. Pulsanti dei valori da inserire con righe di tipi o famiglie: «ID dei tipi (n)» e in più «Un'istanza per tipo (n)»
+     e «Tutte le istanze (n)», come nella copia e nel trascinamento.

@@ -880,6 +880,7 @@ namespace ModelProof
             d["raccolta degli elementi"] = "collecting elements";
             d["Verifica in corso: {0} ({1}/{2})…"] = "Checking: {0} ({1}/{2})…";
             d["Verifica in corso: {0}…"] = "Checking: {0}…";
+            d["ID dei tipi ({0})"] = "Type IDs ({0})";
         }
     }
 }
