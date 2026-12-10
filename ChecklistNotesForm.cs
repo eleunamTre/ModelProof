@@ -1011,6 +1011,13 @@ namespace ModelProof
             }
             else AddSelection();
             if (Settings.Current.ChecklistClearAfterAdd && _notes != null && _notes.Entries.Count > before) ClearThemeAndNote();
+            // il colore vale per l'annotazione appena aggiunta: dopo si torna al normale (se restasse acceso, tutte le
+            // annotazioni seguenti diventerebbero rosse senza accorgersene)
+            if (_notes != null && _notes.Entries.Count > before && _color.Length > 0)
+            {
+                SetColor("");
+                _status.Text += (_status.Text.Length > 0 ? " " : "") + L.T("Colore tornato normale per le prossime.");
+            }
             CheckNoteTexts();
         }
 

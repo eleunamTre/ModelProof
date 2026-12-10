@@ -1046,3 +1046,6 @@ ModelProof – registro delle modifiche
    - Colore normale della cella: il nero se c'è, altrimenti quello dello stile o il più usato che non sia rosso (prima
      poteva diventare il rosso e colorare tutta la cella).
    - Commenti tutti in rosso: restano rossi. Le annotazioni rimesse a «normale» nel plugin tornano normali nell'Excel.
+
+191. Colore delle annotazioni nuove («● Provvisoria» / «● Colorata»): vale solo per l'annotazione che si aggiunge,
+     poi torna normale. Prima restava acceso e tutte le annotazioni seguenti diventavano rosse.
