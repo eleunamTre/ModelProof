@@ -1257,3 +1257,7 @@ ModelProof – registro delle modifiche
      All'apertura della checklist e con «Ricarica» (Reload), se nei commenti c'è testo scritto a mano nuovo, si chiede
      se acquisirlo come annotazioni («Scegli quali…» apre «Acquisisci dall'Excel…»). «No, lascialo a mano» e i pezzi
      non spuntati nella finestra di acquisizione non si propongono più da soli.
+
+243. Trascinando i risultati: se lo stesso elemento ha più problemi della stessa regola (es. due parti del codice
+     diverse da quelle del livello) e nel file regole c'è una frase con «contiene» = «a + b», le sue righe diventano una
+     e vanno in quella frase; nelle frasi dei singoli problemi restano solo gli elementi che hanno quello soltanto.

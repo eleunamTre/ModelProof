@@ -926,8 +926,9 @@ namespace ModelProof
         {
             var res = new List<DropNote>();
             if (_dropped == null) return res;
-            foreach (var byFile in _dropped.GroupBy(i => i.File))
+            foreach (var byFile0 in _dropped.GroupBy(i => i.File))
             {
+                var byFile = CombineSameElement(byFile0).GroupBy(i => byFile0.Key).First();
                 foreach (var g in byFile.Where(i => Phrase(i) != null).GroupBy(i => PhraseKey(i)))
                 {
                     ChecklistPhrase ph = Phrase(g.First());
@@ -947,6 +948,35 @@ namespace ModelProof
                         : theme.Length > 0 && themeIsMsg ? items : items + " – " + byMsg.Key;
                     res.Add(new DropNote { File = byFile.Key, Theme = theme, Text = text, Note = note });
                 }
+            }
+            return res;
+        }
+
+        /// <summary>
+        /// Stesso elemento con più problemi della stessa regola (es. codice livello e codice zona): se in [FRASI_CHECKLIST]
+        /// c'è una frase con «contiene» = «a + b» che torna solo con i messaggi messi insieme, le righe diventano una
+        /// (messaggi uniti con « – »), così la frase comune raccoglie gli elementi con tutti e due i problemi e le altre
+        /// frasi quelli con uno solo.
+        /// </summary>
+        private List<Issue> CombineSameElement(IEnumerable<Issue> issues)
+        {
+            var list = issues.ToList();
+            var res = new List<Issue>();
+            foreach (var g in list.GroupBy(i => (i.Rule ?? "") + "|" + i.ElementId))
+            {
+                var rows = g.GroupBy(i => i.Message ?? "").Select(x => x.First()).ToList();
+                if (rows.Count < 2 || g.First().ElementId < 0) { res.AddRange(g); continue; }
+                Issue f = rows[0];
+                var joined = new Issue
+                {
+                    File = f.File, Category = f.Category, ElementId = f.ElementId, Rule = f.Rule, Role = f.Role, Value = f.Value,
+                    Kind = f.Kind, Field = f.Field, FamilyType = f.FamilyType, Error = rows.Any(r => r.Error),
+                    Message = string.Join(" – ", rows.Select(r => r.Message ?? ""))
+                };
+                ChecklistPhrase ph = Phrase(joined);
+                bool combined = ph != null && ph.Contains.Contains(" + ") &&
+                    !rows.Any(r => { ChecklistPhrase one = Phrase(r); return one != null && one.Index == ph.Index; });
+                if (combined) res.Add(joined); else res.AddRange(g);
             }
             return res;
         }
