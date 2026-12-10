@@ -1054,3 +1054,7 @@ ModelProof – registro delle modifiche
      testo il formato del primo carattere, spesso il numero rosso della nota), si rimette il colore normale e si
      ricolorano in rosso solo numeri delle note e annotazioni provvisorie. Nel registro, per ogni cella scritta: colore
      normale letto, pezzi colorati e parte rimasta uguale (per capire i casi strani).
+
+193. Celle lunghe nell'Excel aperto tutte rosse dopo la scrittura: colori letti a pezzi di al massimo 250 caratteri
+     (oltre i 255 Excel dava un rosso al posto del nero); come colore normale mai un rosso, di qualsiasi tonalità;
+     controllo finale esteso a tutte le tonalità di rosso.

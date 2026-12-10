@@ -199,8 +199,15 @@ namespace ModelProof
             int style = cell != null ? StyleColor(cell) : 0;
             if (segs.Any(c => c[2] == style)) return style;
             var byUse = segs.GroupBy(c => c[2]).OrderByDescending(g => g.Sum(c => c[1])).Select(g => g.Key).ToList();
-            foreach (int v in byUse) if (v != 255) return v;
+            foreach (int v in byUse) if (!IsReddish(v)) return v;
             return style;
+        }
+
+        /// <summary>Rosso o quasi (Color di Excel è BGR): mai il colore «normale» di una cella.</summary>
+        internal static bool IsReddish(int bgr)
+        {
+            int r = bgr & 0xFF, g = (bgr >> 8) & 0xFF, b = (bgr >> 16) & 0xFF;
+            return r >= 150 && g < 110 && b < 110;
         }
 
         /// <summary>Colore del carattere dello stile della cella (di solito nero); 0 se non si legge.</summary>
@@ -210,7 +217,7 @@ namespace ModelProof
             {
                 object c = Com.Get(Com.Get(Com.Get(cell, "Style"), "Font"), "Color");
                 int v = c != null && !(c is DBNull) ? Convert.ToInt32(c, CultureInfo.InvariantCulture) : 0;
-                return v == 255 ? 0 : v;
+                return IsReddish(v) ? 0 : v;
             }
             catch (Exception) { return 0; }
         }
@@ -235,6 +242,12 @@ namespace ModelProof
         private static void ColorSegments(object cell, int start, int len, List<int[]> segs)
         {
             if (len <= 0) return;
+            // celle lunghe: a pezzi di al massimo 250 caratteri (oltre i 255 Excel può dare colori sbagliati)
+            if (len > 250)
+            {
+                for (int a = start; a < start + len; a += 250) ColorSegments(cell, a, Math.Min(250, start + len - a), segs);
+                return;
+            }
             object c = Com.Get(Com.Get(Com.Get(cell, "Characters", start, len), "Font"), "Color");
             if (c != null && !(c is DBNull))
             {
@@ -427,11 +440,11 @@ namespace ModelProof
                     // cella tutta di un colore: quello, salvo il rosso delle note (una cella delle note tutta rossa viene da
                     // una scrittura in cui il testo aveva preso il colore del numero): allora il colore dello stile della cella
                     baseColor = col != null && !(col is DBNull) ? Convert.ToInt32(col, CultureInfo.InvariantCulture) : 0;
-                    if (baseColor == 255)
+                    if (IsReddish(baseColor))
                     {
                         baseColor = StyleColor(cell);
                         // nei commenti una cella tutta rossa è voluta (tutto provvisorio): il testo che resta rimane rosso
-                        if (ch.Col != "N" && old.Length > 0) colors.Add(new[] { 1, old.Length, 255 });
+                        if (ch.Col != "N" && old.Length > 0) colors.Add(new[] { 1, old.Length, Convert.ToInt32(col, CultureInfo.InvariantCulture) });
                     }
                 }
                 // parte finale uguale (dopo il punto in cui il testo cambia)
@@ -489,12 +502,12 @@ namespace ModelProof
                 try
                 {
                     object after = Com.Get(Com.Get(cell, "Font"), "Color");
-                    bool allRed = after != null && !(after is DBNull) && Convert.ToInt32(after, CultureInfo.InvariantCulture) == 255;
-                    bool wantAllRed = baseColor == 255 || ch.Runs.Where(r => r.Text.Length > 0).All(r => r.Superscript || r.Color == "FF0000");
+                    bool allRed = after != null && !(after is DBNull) && IsReddish(Convert.ToInt32(after, CultureInfo.InvariantCulture));
+                    bool wantAllRed = IsReddish(baseColor) || ch.Runs.Where(r => r.Text.Length > 0).All(r => r.Superscript || r.Color == "FF0000");
                     if (allRed && !wantAllRed)
                     {
                         Log.Write("Checklist", "cella " + ch.Col + ch.Row + " tutta rossa dopo la scrittura: colore normale rimesso");
-                        Com.Set(Com.Get(cell, "Font"), "Color", baseColor == 255 ? 0 : baseColor);
+                        Com.Set(Com.Get(cell, "Font"), "Color", IsReddish(baseColor) ? 0 : baseColor);
                         int p2 = 1;
                         foreach (TextRun r in ch.Runs)
                         {
