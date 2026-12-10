@@ -965,7 +965,8 @@ namespace ModelProof
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
         /// ordine alfabetico), {messaggi} (messaggi diversi delle righe), {1*} {2*} (valori diversi di quella parte del
-        /// messaggio in tutte le righe; {2*"} tra virgolette, l'ultimo con «e»), {messaggio}, {1} {2} {3} (parti del messaggio).
+        /// messaggio in tutte le righe; {2*"} tra virgolette, l'ultimo con «e»), {messaggio}, {1} {2} {3} (parti del messaggio),
+        /// {plurale|singolare} (es. {le categorie|la categoria}: il singolare quando la lista ha un valore solo).
         /// </summary>
         private List<ChecklistPhrase> Phrases()
         {
@@ -1050,6 +1051,20 @@ namespace ModelProof
             var els = rows.Where(i => i.ElementId >= 0).GroupBy(i => i.ElementId).Select(g => g.First())
                 .Select(i => new PickedElement { File = file, Category = i.Category, Id = i.ElementId }).ToList();
             string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
+            // {plurale|singolare}: si sceglie dal numero di valori della lista nella frase (categorie o {k*}), altrimenti
+            // dal numero di elementi (o di righe)
+            int count = template.Contains("{categorie") ? rows.Select(i => i.Category ?? "").Where(c => c.Length > 0).Distinct().Count()
+                : els.Count > 0 ? els.Count : rows.Count;
+            for (int k = 1; k <= 4; k++)
+                if (template.Contains("{" + k + "*"))
+                {
+                    int idx = k - 1;
+                    count = rows.Select(i => { string[] a; L.Italian(i.Message ?? "", out a); return a.Length > idx ? a[idx] : ""; })
+                        .Where(v => v.Length > 0).Distinct().Count();
+                    break;
+                }
+            template = System.Text.RegularExpressions.Regex.Replace(template, @"\{([^{}|]*)\|([^{}|]*)\}",
+                m => count == 1 ? m.Groups[2].Value : m.Groups[1].Value);
             string t = template
                 .Replace("{Elementi}", items.Length > 0 ? char.ToUpper(items[0], CultureInfo.CurrentCulture) + items.Substring(1) : "")   // con la maiuscola (a inizio frase)
                 .Replace("{elementi}", items)
