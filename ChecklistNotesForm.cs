@@ -1377,11 +1377,32 @@ namespace ModelProof
                 if (!count.TryGetValue(v, out n)) values.Add(v);
                 count[v] = n + 1;
             };
+            // parti variabili dei messaggi, pezzo per pezzo (i messaggi possono essere composti: «… – …», «…; …»); le stesse
+            // parti di righe diverse si raccolgono anche in un elenco (es. le funzioni sbagliate: 14e, 13e, 11e)
+            var groups = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            var groupLabel = new Dictionary<string, string>(StringComparer.Ordinal);
+            var groupOrder = new List<string>();
             foreach (Issue i in rows.Take(3000))
             {
-                string[] args;
-                L.Italian(i.Message ?? "", out args);
-                foreach (string a in args) if (!a.Contains("elementi") && !a.Contains("compilato")) add(a.Trim('«', '»', '"', ' '));
+                foreach (string piece in (i.Message ?? "").Split(new[] { " – ", "; " }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] args;
+                    string it = L.Italian(piece, out args);
+                    if (args.Length == 0) continue;
+                    for (int k = 0; k < args.Length; k++)
+                    {
+                        string a = args[k].Trim('«', '»', '"', ' ');
+                        if (a.Length == 0 || a.IndexOf('{') >= 0 || a.Contains("elementi") || a.Contains("compilato")) continue;
+                        if (a.Length > 40) continue;   // descrizioni di cosa è ammesso: troppo lunghe per un pulsante
+                        add(a);
+                        // gruppo: stesso tipo di messaggio, stessa posizione, stesse parti fisse (segnaposto, nome dell'elenco)
+                        string fixedParts = string.Join("|", args.Where((x, j) => j != k && (x.IndexOf('{') >= 0 || (x.Length > 1 && x == x.ToUpperInvariant() && x.Any(char.IsLetter)))));
+                        string key = piece.Length > 0 ? Pattern(it, args) + "#" + k + "#" + fixedParts : "";
+                        List<string> g;
+                        if (!groups.TryGetValue(key, out g)) { groups[key] = g = new List<string>(); groupOrder.Add(key); groupLabel[key] = fixedParts.Replace("|", " ").Trim(); }
+                        if (!g.Contains(a)) g.Add(a);
+                    }
+                }
                 add(i.Value);
                 add(i.Field);
             }
@@ -1421,9 +1442,22 @@ namespace ModelProof
                 chip(L.F("Un'istanza per tipo ({0})", one.Count), oneText, oneText);
                 chip(L.F("Tutte le istanze ({0})", allInst.Count), allText, allText);
             }
+            foreach (string key in groupOrder.Where(k => groups[k].Count > 1))
+            {
+                string list = string.Join(", ", groups[key]);
+                string label = (groupLabel[key].Length > 0 ? groupLabel[key].Trim('{', '}') + ": " : "") + list;
+                chip(label, list, list);
+            }
             foreach (string v in values.OrderByDescending(v => count[v]).Take(20)) chip(v, v, null);
             _chips.Visible = _chips.Controls.Count > 0;
             _chips.ResumeLayout(true);
+        }
+
+        /// <summary>Il messaggio con le parti variabili tolte (per riconoscere messaggi dello stesso tipo).</summary>
+        private static string Pattern(string text, string[] args)
+        {
+            foreach (string a in args.Where(x => x.Length > 0).OrderByDescending(x => x.Length)) text = text.Replace(a, "\u0001");
+            return text;
         }
 
         /// <summary>Testo nel riquadro al cursore, con uno spazio prima e dopo se serve.</summary>

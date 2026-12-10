@@ -1047,7 +1047,55 @@ namespace ModelProof
             {
                 if (string.IsNullOrEmpty(format) || value == null) return null;
                 string expanded = Expand(format, 0);
-                if (expanded == null || expanded.IndexOf('[') >= 0) return null;
+                if (expanded == null) return null;
+                // parti facoltative [ … ] (non annidate): si provano tutte le combinazioni (con e senza) e si tiene la
+                // spiegazione della combinazione che arriva più avanti nel valore
+                if (expanded.IndexOf('[') >= 0)
+                {
+                    List<string> variants = OptionalVariants(expanded);
+                    if (variants == null) return null;
+                    string best = null; int bestAt = -1;
+                    foreach (string v in variants)
+                    {
+                        int at;
+                        string d = DiagnoseExpanded(v, value, out at);
+                        if (d != null && at > bestAt) { best = d; bestAt = at; }
+                    }
+                    return best;
+                }
+                int ignored;
+                return DiagnoseExpanded(expanded, value, out ignored);
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Formato con le parti facoltative [ … ] messe e tolte, in tutte le combinazioni (al massimo 16). Null se annidate.</summary>
+        private static List<string> OptionalVariants(string expanded)
+        {
+            var res = new List<string> { "" };
+            int i = 0;
+            while (i < expanded.Length)
+            {
+                int open = expanded.IndexOf('[', i);
+                if (open < 0) { for (int k = 0; k < res.Count; k++) res[k] += expanded.Substring(i); break; }
+                int close = expanded.IndexOf(']', open + 1);
+                if (close < 0 || expanded.IndexOf('[', open + 1, close - open - 1) >= 0) return null;
+                string before = expanded.Substring(i, open - i), inner = expanded.Substring(open + 1, close - open - 1);
+                var next = new List<string>();
+                foreach (string r in res) { next.Add(r + before + inner); next.Add(r + before); }
+                res = next;
+                if (res.Count > 16) return null;
+                i = close + 1;
+            }
+            return res;
+        }
+
+        /// <summary>Spiegazione per un formato senza parti facoltative; <paramref name="reached"/> = fin dove il valore torna.</summary>
+        private string DiagnoseExpanded(string expanded, string value, out int reached)
+        {
+            reached = 0;
+            try
+            {
                 var tokens = new List<string>();
                 var lit = new StringBuilder();
                 for (int i = 0; i < expanded.Length; i++)
@@ -1075,6 +1123,7 @@ namespace ModelProof
                     Match m = new Regex(prefix + piece, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(300)).Match(value);
                     if (!m.Success)
                     {
+                        reached = matched;
                         string done = value.Substring(0, matched), rest = value.Substring(matched);
                         if (!ph)
                             return done.Length > 0 ? L.F("dopo «{0}» manca «{1}»", done, tk) : L.F("manca «{0}» all'inizio", tk);
@@ -1096,6 +1145,7 @@ namespace ModelProof
                     prefix.Append(piece);
                     matched = m.Length;
                 }
+                reached = matched;
                 if (matched < value.Length) return L.F("testo in più alla fine: «{0}»", value.Substring(matched));
             }
             catch { }

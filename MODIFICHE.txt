@@ -1093,3 +1093,9 @@ ModelProof – registro delle modifiche
 
 201. Pulsanti dei valori da inserire con righe di tipi o famiglie: «ID dei tipi (n)» e in più «Un'istanza per tipo (n)»
      e «Tutte le istanze (n)», come nella copia e nel trascinamento.
+
+202. Formati con parti facoltative [ … ]: ora si dice anche lì quale parte non va (es. «la parte {fn} è «14e»: ammesso
+     …»), provando il formato con e senza le parti facoltative.
+     Pulsanti dei valori da inserire: le parti variabili si leggono da ogni pezzo dei messaggi composti e quelle dello
+     stesso tipo di righe diverse si raccolgono in un pulsante solo (es. «fn: 14e, 13e, 11e» inserisce «14e, 13e,
+     11e»; «CATEGORIE: WE, RT»). Niente più pulsanti con i formati ({CAT}.{fn}…).
