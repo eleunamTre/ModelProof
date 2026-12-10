@@ -2580,7 +2580,7 @@ namespace ModelProof
                 if (blocks.Count == 0) _sheet.ShowMessage(L.T("Nessuna voce compilata."));
                 else _sheet.SetBlocks(blocks, cur != _lastShown ? cur : null);
                 _lastShown = cur;
-                if (!_askingEdits && !_draftOnly) BeginInvoke(new Action(AskEditedInExcel));   // a disegno finito
+                if (!_askingEdits && !_draftOnly && IsHandleCreated) BeginInvoke(new Action(AskEditedInExcel));   // a disegno finito
             }
             catch (Exception ex) { Log.Error("Checklist", ex); }
         }

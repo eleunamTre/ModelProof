@@ -1137,3 +1137,6 @@ ModelProof – registro delle modifiche
      barra di scorrimento, che a sua volta compariva e spariva al cambio della colonna (ciclo). Ora la larghezza non
      dipende dalla barra e si cambia solo se differisce di più di 2 pixel. I pulsanti dei valori da inserire non si
      rifanno se le righe selezionate sono le stesse, e si rifanno in un colpo solo.
+
+211. Corretto un errore all'apertura della finestra delle annotazioni (domanda sui testi corretti a mano chiesta prima
+     che la finestra esistesse).
