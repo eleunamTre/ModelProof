@@ -1156,3 +1156,6 @@ ModelProof – registro delle modifiche
      più): avviso se nella voce c'è già un'annotazione uguale o quasi (≥ 90%) e se gli ID (scritti nel testo o delle
      righe trascinate) sono già annotati nella voce o già nella cella dell'Excel. Prima il controllo valeva solo per
      gli elementi selezionati in Revit.
+
+217. Frasi del file regole: {1*"} {2*"}… come {1*} {2*} ma ogni valore tra virgolette e l'ultimo unito con «e»
+     ("A" e "B"); i valori sono in ordine alfabetico.

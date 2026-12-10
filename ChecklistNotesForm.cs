@@ -908,7 +908,7 @@ namespace ModelProof
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
         /// ordine alfabetico), {messaggi} (messaggi diversi delle righe), {1*} {2*} (valori diversi di quella parte del
-        /// messaggio in tutte le righe), {messaggio}, {1} {2} {3} (parti del messaggio).
+        /// messaggio in tutte le righe; {2*"} tra virgolette, l'ultimo con «e»), {messaggio}, {1} {2} {3} (parti del messaggio).
         /// </summary>
         private List<ChecklistPhrase> Phrases()
         {
@@ -979,11 +979,15 @@ namespace ModelProof
                 t = t.Replace("{messaggi}", string.Join("; ", rows.Select(i => { string[] a; return L.Italian(i.Message ?? "", out a); }).Where(m => m.Length > 0).Distinct()));
             for (int k = 1; k <= 4; k++)
             {
-                string all = "{" + k + "*}";
-                if (!t.Contains(all)) continue;
                 int idx = k - 1;
-                t = t.Replace(all, string.Join(", ", rows.Select(i => { string[] a; L.Italian(i.Message ?? "", out a); return a.Length > idx ? a[idx] : ""; })
-                    .Where(v => v.Length > 0).Distinct()));
+                string all = "{" + k + "*}", quoted = "{" + k + "*\"}";
+                if (!t.Contains(all) && !t.Contains(quoted)) continue;
+                var vals = rows.Select(i => { string[] a; L.Italian(i.Message ?? "", out a); return a.Length > idx ? a[idx] : ""; })
+                    .Where(v => v.Length > 0).Distinct().OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase).ToList();
+                t = t.Replace(all, string.Join(", ", vals));
+                // {2*"} = tra virgolette, l'ultimo con «e»: "A" e "B"
+                var q = vals.Select(v => "\"" + v + "\"").ToList();
+                t = t.Replace(quoted, q.Count <= 1 ? string.Join("", q) : string.Join(", ", q.Take(q.Count - 1)) + " e " + q[q.Count - 1]);
             }
             for (int k = 1; k <= 4; k++) t = t.Replace("{" + k + "}", args.Length >= k ? args[k - 1] : "");
             return System.Text.RegularExpressions.Regex.Replace(t, @"\s{2,}", " ").Trim();
