@@ -60,6 +60,8 @@ namespace ModelProof
         public HashSet<string> LiveReliable;
         /// <summary>Celle cambiate (per scriverle anche nell'Excel aperto).</summary>
         public readonly List<CellChange> Changes = new List<CellChange>();
+        /// <summary>Pezzi delle celle com'erano nel file prima delle modifiche («riga|colonna»): apici sicuri anche nell'Excel aperto.</summary>
+        public readonly Dictionary<string, List<TextRun>> Original = new Dictionary<string, List<TextRun>>(StringComparer.Ordinal);
 
         private ChecklistXlsx(string path) { Path = path; }
 
@@ -274,8 +276,14 @@ namespace ModelProof
         /// <summary>Scrive pezzi di testo in una cella (testo in linea, formattazione dei pezzi conservata).</summary>
         public void SetRuns(int r, string col, List<TextRun> runs)
         {
+            string key = r.ToString(CultureInfo.InvariantCulture) + "|" + col;
+            if (!Original.ContainsKey(key))
+            {
+                XElement row = RowOf(r);
+                Original[key] = row == null ? new List<TextRun>() : Runs(Cell(row, col, r));
+            }
             Changes.Add(new CellChange { Row = r, Col = col, Runs = runs.Select(x => new TextRun { Text = x.Text, Superscript = x.Superscript || IsSuperscript(x.RawProps),
-                Color = (x.Color ?? "").Length > 0 ? x.Color : ColorOf(x.RawProps), Generated = x.Generated }).ToList() });
+                Color = (x.Color ?? "").Length > 0 ? x.Color : ColorOf(x.RawProps), Generated = x.Generated, Uncolor = x.Uncolor }).ToList() });
             SetRunsXml(r, col, runs);
         }
 

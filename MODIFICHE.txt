@@ -1099,3 +1099,10 @@ ModelProof – registro delle modifiche
      Pulsanti dei valori da inserire: le parti variabili si leggono da ogni pezzo dei messaggi composti e quelle dello
      stesso tipo di righe diverse si raccolgono in un pulsante solo (es. «fn: 14e, 13e, 11e» inserisce «14e, 13e,
      11e»; «CATEGORIE: WE, RT»). Niente più pulsanti con i formati ({CAT}.{fn}…).
+
+203. Scrittura nell'Excel aperto: numeri delle note in apice e colori non si perdono più.
+   - Apici e colori del testo che c'era si prendono dal file salvato quando la cella è ancora com'era lì (esatti, senza
+     leggerli dall'Excel un pezzo alla volta, che nelle celle lunghe dava valori sbagliati); altrimenti dall'Excel.
+   - Gli apici si rimettono anche dopo il punto della modifica (prima solo prima): con le correzioni al loro posto
+     (modifiche, colori, testo acquisito) i numeri delle note successivi perdevano l'apice.
+   - Il colore tolto nel plugin («normale») arrivava perso alla scrittura nell'Excel aperto: ora arriva.

@@ -436,15 +436,43 @@ namespace ModelProof
                 // formattazione del testo che resta: apici (solo i numeri di una o due cifre) e colori (es. testo in rosso
                 // messo a mano o annotazioni colorate), solo se la cella li ha (valore misto = null)
                 var keepSup = new List<int[]>();
-                object sup = Com.Get(Com.Get(cell, "Font"), "Superscript");
-                if (common > 0 && (sup == null || sup is DBNull))
-                    foreach (System.Text.RegularExpressions.Match m in RxSmallNumber.Matches(old.Substring(0, common)))
+                // apici: dal file salvato se la cella è ancora com'era lì (sicuro); altrimenti letti dall'Excel
+                List<TextRun> orig;
+                string origText = x.Original.TryGetValue(ch.Row.ToString(CultureInfo.InvariantCulture) + "|" + ch.Col, out orig)
+                    ? string.Concat(orig.Select(t => t.Text)).Replace("\r\n", "\n") : null;
+                object sup = origText == old ? (object)false : Com.Get(Com.Get(cell, "Font"), "Superscript");
+                if (origText == old)
+                {
+                    int p0 = 1;
+                    foreach (TextRun t in orig)
+                    {
+                        string tt = (t.Text ?? "").Replace("\r\n", "\n");
+                        if (tt.Length > 0 && ChecklistXlsx.IsSuperscriptProps(t.RawProps) && System.Text.RegularExpressions.Regex.IsMatch(tt, @"^\d{1,2}$"))
+                            keepSup.Add(new[] { p0, tt.Length });
+                        p0 += tt.Length;
+                    }
+                }
+                else if (old.Length > 0 && (sup == null || sup is DBNull))
+                    foreach (System.Text.RegularExpressions.Match m in RxSmallNumber.Matches(old))
                         if (true.Equals(Com.Get(Com.Get(Com.Get(cell, "Characters", m.Index + 1, m.Length), "Font"), "Superscript")))
                             keepSup.Add(new[] { m.Index + 1, m.Length });
                 var colors = new List<int[]>();
                 int baseColor;
                 object col = Com.Get(Com.Get(cell, "Font"), "Color");
-                if (old.Length > 0 && (col == null || col is DBNull))
+                if (old.Length > 0 && origText == old && (col == null || col is DBNull))
+                {
+                    // colori dal file salvato (la cella è ancora com'era): esatti, senza leggere l'Excel pezzo per pezzo
+                    int p0 = 1;
+                    foreach (TextRun t in orig)
+                    {
+                        string tt = (t.Text ?? "").Replace("\r\n", "\n");
+                        string rgb = ChecklistXlsx.ColorOf(t.RawProps);
+                        if (tt.Length > 0 && rgb.Length == 6) colors.Add(new[] { p0, tt.Length, Bgr(rgb) });
+                        p0 += tt.Length;
+                    }
+                    baseColor = StyleColor(cell);
+                }
+                else if (old.Length > 0 && (col == null || col is DBNull))
                 {
                     ColorSegments(cell, 1, old.Length, colors);
                     baseColor = BaseColor(colors, cell);
@@ -493,7 +521,13 @@ namespace ModelProof
                         if (at >= 0) paint(at, piece.Length, c[2]);
                     }
                 }
-                foreach (int[] k in keepSup) NoteNumber(Com.Get(Com.Get(cell, "Characters", k[0], k[1]), "Font"));
+                // apici che c'erano: al loro posto nella parte iniziale uguale, spostati nella parte finale uguale
+                foreach (int[] k in keepSup)
+                {
+                    int s0 = k[0] - 1, e0 = s0 + k[1];
+                    int at = e0 <= common ? s0 : s0 >= sufStart ? s0 + shift : -1;
+                    if (at >= 0 && at + k[1] <= text.Length) NoteNumber(Com.Get(Com.Get(cell, "Characters", at + 1, k[1]), "Font"));
+                }
                 // diagnostica: come si è letta la cella (colore normale e pezzi colorati)
                 Log.Write("Checklist", "cella " + ch.Col + ch.Row + ": colore normale " + Rgb(baseColor) + ", pezzi " +
                     string.Join(" ", colors.Select(c => c[0] + "+" + c[1] + "=" + Rgb(c[2]))) + ", uguale " + common + "/" + suffix);
