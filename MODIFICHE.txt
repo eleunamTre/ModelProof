@@ -1106,3 +1106,7 @@ ModelProof – registro delle modifiche
    - Gli apici si rimettono anche dopo il punto della modifica (prima solo prima): con le correzioni al loro posto
      (modifiche, colori, testo acquisito) i numeri delle note successivi perdevano l'apice.
    - Il colore tolto nel plugin («normale») arrivava perso alla scrittura nell'Excel aperto: ora arriva.
+
+204. Spiegazione dei formati più giusta: se un segnaposto riconosce solo l'inizio della sua parte (es. {fn} di 2
+     caratteri in «WN.14e_Sottoluce»), si dice che è quella parte a non andare («la parte {fn} è «14e»: ammesso 2
+     caratteri…») invece di «dopo «WN.14» manca «_»».

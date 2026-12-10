@@ -1114,6 +1114,7 @@ namespace ModelProof
 
                 var prefix = new StringBuilder("^");
                 int matched = 0;
+                int prevStart = -1; string prevName = null, prevPiece = null;   // ultimo segnaposto riconosciuto
                 for (int k = 0; k < tokens.Count; k++)
                 {
                     string tk = tokens[k];
@@ -1126,7 +1127,26 @@ namespace ModelProof
                         reached = matched;
                         string done = value.Substring(0, matched), rest = value.Substring(matched);
                         if (!ph)
+                        {
+                            // il segnaposto prima ha preso solo l'inizio della sua parte (es. {fn} di 2 caratteri in «14e»):
+                            // è quella parte che non va, non il separatore che manca
+                            if (prevName != null && prevStart >= 0)
+                            {
+                                string from = value.Substring(prevStart);
+                                int sep = from.IndexOf(tk, StringComparison.Ordinal);
+                                string seg = sep >= 0 ? from.Substring(0, sep) : from;
+                                if (seg.Length > 0 && !new Regex("^" + prevPiece + "$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(300)).IsMatch(seg))
+                                {
+                                    reached = prevStart;
+                                    Placeholder pp;
+                                    string pwhat = "";
+                                    if (Placeholders.TryGetValue(prevName, out pp))
+                                        pwhat = pp.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && pp.Comment.Length > 0 ? pp.Comment : pp.Description;
+                                    return L.F("la parte {0} è «{1}»: ammesso {2}", "{" + prevName + "}", seg, pwhat);
+                                }
+                            }
                             return done.Length > 0 ? L.F("dopo «{0}» manca «{1}»", done, tk) : L.F("manca «{0}» all'inizio", tk);
+                        }
                         string part = rest;
                         if (k + 1 < tokens.Count && !tokens[k + 1].StartsWith("{", StringComparison.Ordinal))
                         {
@@ -1142,11 +1162,30 @@ namespace ModelProof
                             ? L.F("manca la parte {0} ({1})", "{" + name + "}", what)
                             : L.F("la parte {0} è «{1}»: ammesso {2}", "{" + name + "}", part, what);
                     }
+                    if (ph) { prevStart = matched; prevName = name; prevPiece = piece; }
+                    else prevName = null;
                     prefix.Append(piece);
                     matched = m.Length;
                 }
                 reached = matched;
-                if (matched < value.Length) return L.F("testo in più alla fine: «{0}»", value.Substring(matched));
+                if (matched < value.Length && prevName != null && prevStart >= 0)
+                {
+                    // l'ultimo segnaposto ha preso solo l'inizio del resto: è lui che non va (es. «14e» per {fn} di 2 caratteri)
+                    string seg = value.Substring(prevStart);
+                    Placeholder pp;
+                    string pwhat = "";
+                    if (Placeholders.TryGetValue(prevName, out pp))
+                        pwhat = pp.Description.StartsWith("regex:", StringComparison.OrdinalIgnoreCase) && pp.Comment.Length > 0 ? pp.Comment : pp.Description;
+                    if (seg.IndexOfAny(new[] { '_', '.', '-', ' ' }) < 0)
+                        return L.F("la parte {0} è «{1}»: ammesso {2}", "{" + prevName + "}", seg, pwhat);
+                }
+                if (matched < value.Length)
+                {
+                    // fin dove torna: con un segnaposto alla fine, il suo inizio (forse è lui che non va: a parità vince la
+                    // combinazione che spiega la parte)
+                    if (prevName != null && prevStart >= 0) reached = prevStart;
+                    return L.F("testo in più alla fine: «{0}»", value.Substring(matched));
+                }
             }
             catch { }
             return null;
