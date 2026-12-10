@@ -1197,3 +1197,6 @@ ModelProof – registro delle modifiche
 
 228. «＋ Nuova annotazione» con «ID: …» scritti a mano nel testo: si aggiunge il testo così com'è, senza mettere davanti
      gli elementi selezionati in Revit (prima succedeva solo se il testo li conteneva già tutti).
+
+229. Impostazioni: «Annotazioni: con «ID: …» scritti nel testo, aggiungi lo stesso davanti gli elementi selezionati in
+     Revit» (spenta = il comportamento della 228; accesa = come prima).

@@ -43,6 +43,11 @@ namespace ModelProof
             var backups = new NumericUpDown { Minimum = 1, Maximum = 500, Width = 70, Value = st.BackupMax <= 0 ? 20 : Math.Min(500, st.BackupMax) };
             grid.Controls.Add(backups);
 
+            var withIds = new CheckBox { Text = L.T("Annotazioni: con «ID: …» scritti nel testo, aggiungi lo stesso davanti gli elementi selezionati in Revit"),
+                AutoSize = true, Checked = st.ChecklistSelectionWithOwnIds, Margin = new Padding(0, 8, 0, 0) };
+            grid.Controls.Add(withIds);
+            grid.SetColumnSpan(withIds, 2);
+
             var note = new Label
             {
                 AutoSize = true,
@@ -62,6 +67,7 @@ namespace ModelProof
                 st.Language = LanguageCodes[Math.Max(0, language.SelectedIndex)];
                 st.LogLevel = (LogLevel)Math.Max(0, log.SelectedIndex);
                 st.BackupMax = (int)backups.Value;
+                st.ChecklistSelectionWithOwnIds = withIds.Checked;
                 st.Save();
                 L.Apply(st.Language);
                 Log.Write("Impostazioni", "lingua " + st.Language + ", registro " + st.LogLevel);

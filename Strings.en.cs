@@ -899,6 +899,7 @@ namespace ModelProof
             d["{0} annotazioni della voce usano «{1}». Cambio il tema anche lì?"] = "{0} annotations of the item use «{1}». Change the topic there too?";
             d["Tema salvato cambiato: «{0}» → «{1}»."] = "Saved topic changed: «{0}» → «{1}».";
             d["Aggiunto il testo con i tuoi ID, senza gli elementi selezionati in Revit."] = "Added the text with your IDs, without the elements selected in Revit.";
+            d["Annotazioni: con «ID: …» scritti nel testo, aggiungi lo stesso davanti gli elementi selezionati in Revit"] = "Annotations: with «ID: …» written in the text, still put the elements selected in Revit in front";
         }
     }
 }
