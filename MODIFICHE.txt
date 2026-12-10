@@ -1063,3 +1063,8 @@ ModelProof – registro delle modifiche
      plugin (non salvate, o salvate a mano dopo): copia dell'Excel com'è in quel momento, anche con le modifiche non
      ancora salvate, con «_a_mano» nel nome. Non entra nel conteggio delle ultime copie, quindi non si cancella da sola.
      La barra in basso e il registro dicono il nome.
+
+195. Annotazioni già scritte che nell'Excel non ci sono più (checklist rimessa da una copia, testo cancellato a mano):
+     alla scrittura si chiede se rimetterle. «Rimettile» aggiunge solo quelle che mancano (niente doppioni, a differenza
+     di «Riscrivi tutto…»); «No, le ho tolte io» le lascia fuori e non lo richiede più. Non contano quelle ritrovate
+     simili (corrette a mano: se ne occupa il riconoscimento dei testi modificati).

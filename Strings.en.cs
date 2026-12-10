@@ -859,6 +859,10 @@ namespace ModelProof
             d["Voce {0} scelta dalla regola selezionata nei risultati."] = "Item {0} chosen from the rule selected in the results.";
             d["Colore tornato normale per le prossime."] = "Colour back to normal for the next ones.";
             d["C'erano modifiche fatte a mano nell'Excel: copia in più, che non si cancella, «{0}»."] = "There were manual changes in Excel: extra copy, never deleted automatically, «{0}».";
+            d["{0} annotazioni risultano già scritte ma nell'Excel non ci sono più (voci {1}): per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano."] = "{0} annotations are marked as written but are no longer in Excel (items {1}): for example the checklist was restored from a copy, or the text was deleted by hand.";
+            d["Le rimetto? Si aggiungono solo quelle che mancano, le altre restano come sono."] = "Put them back? Only the missing ones are added, the others stay as they are.";
+            d["Rimettile"] = "Put them back";
+            d["No, le ho tolte io"] = "No, I removed them";
         }
     }
 }

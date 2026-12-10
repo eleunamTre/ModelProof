@@ -97,6 +97,8 @@ namespace ModelProof
         [DataMember] public long WordWrittenTicks;
         // quando il plugin ha scritto l'ultima volta nell'Excel (per riconoscere le modifiche fatte a mano dopo)
         [DataMember] public long ExcelWrittenTicks;
+        // annotazioni scritte che mancano nell'Excel perché tolte dall'utente («voce\ttesto»): non si richiede più
+        [DataMember] public List<string> LeftOut = new List<string>();
         public DateTime ExcelWritten
         {
             get { return ExcelWrittenTicks > 0 ? new DateTime(ExcelWrittenTicks) : DateTime.MinValue; }
@@ -612,6 +614,31 @@ namespace ModelProof
         /// ognuna il pezzo della cella più simile (almeno 75%), da proporre all'utente come «è la stessa?».
         /// </summary>
         private Dictionary<string, string> _editCheck;   // non salvato (e i campi non salvati arrivano null dal file)
+
+        /// <summary>
+        /// Annotazioni già scritte che nell'Excel non ci sono più, né uguali né simili (es. checklist rimessa da una copia
+        /// di sicurezza, o testo cancellato a mano): da chiedere se rimetterle.
+        /// </summary>
+        public List<NoteEntry> MissingFromExcel(ChecklistXlsx x)
+        {
+            var res = new List<NoteEntry>();
+            foreach (var g in Entries.Where(e => e.Written).GroupBy(e => e.Voce))
+            {
+                ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == g.Key);
+                if (item == null) continue;
+                string cell = (x.GetText(item.Row, "M") ?? "").Replace("\r\n", "\n");
+                var parts = CellParts(cell);
+                foreach (NoteEntry e in g)
+                {
+                    string t = PlainText(e);
+                    if (t.Length < 8 || cell.IndexOf(t, StringComparison.Ordinal) >= 0) continue;
+                    if (parts.Any(p => Similarity(p, t) >= 0.75)) continue;   // corretta a mano: se ne occupa il riconoscimento
+                    if (LeftOut != null && LeftOut.Contains(e.Voce + "\t" + t)) continue;   // tolta apposta
+                    res.Add(e);
+                }
+            }
+            return res;
+        }
 
         public List<EditedInExcel> FindEditedInExcel(ChecklistXlsx x)
         {
