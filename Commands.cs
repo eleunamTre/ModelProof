@@ -83,42 +83,7 @@ namespace ModelProof
             try { owner = commandData.Application.MainWindowHandle; } catch { }
             try
             {
-                ShowElementHandler.Init();
-                Document doc = commandData.Application.ActiveUIDocument.Document;
-
-                // il file si rilegge ogni volta: le modifiche fatte nel Blocco note valgono subito
-                string path = Settings.Current.ConfigPath;
-                ProjectConfig cfg = null;
-                if (!string.IsNullOrEmpty(path) && File.Exists(path))
-                {
-                    try { cfg = ProjectConfig.Load(path); }
-                    catch (Exception ex) { Log.Error("Configurazione", ex); }
-                }
-                if (cfg == null || cfg.ErrorCount > 0)
-                {
-                    TaskDialog.Show("ModelProof", cfg == null
-                        ? L.T("Prima scegli il file di configurazione con «Regole del progetto».")
-                        : L.F("Il file di configurazione ha {0} errori: correggili prima della verifica.", cfg.ErrorCount));
-                    ConfigForm.ShowWindow(owner);
-                    return Result.Succeeded;
-                }
-
-                // nomi di file non coerenti (codice e descrizione dicono modelli diversi): si chiede che modello sono
-                Dictionary<string, string> choices = null;
-                List<ModelInfo> ambiguous = Checker.Ambiguous(doc, cfg);
-                if (ambiguous.Count > 0)
-                    using (var f = new RoleChoiceForm(ambiguous))
-                    {
-                        if (f.ShowDialog(new OwnerWindow(owner)) != System.Windows.Forms.DialogResult.OK) return Result.Cancelled;
-                        choices = f.Choices;
-                    }
-
-                CheckRun run;
-                System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
-                try { run = new Checker(doc, cfg) { RoleChoices = choices }.Run(); }
-                finally { System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.Default; }
-                ResultsForm.ShowRun(run, owner);
-                return Result.Succeeded;
+                return CheckModel.Run(commandData.Application, owner);
             }
             catch (Exception ex)
             {
@@ -126,6 +91,83 @@ namespace ModelProof
                 message = ex.Message;
                 return Result.Failed;
             }
+        }
+    }
+
+    /// <summary>
+    /// La verifica del modello aperto, dal comando o dalla finestra delle annotazioni (barra «Risultati della verifica»
+    /// senza una verifica: parte da sola, con un evento esterno perché la finestra non è un comando di Revit).
+    /// </summary>
+    internal sealed class CheckModel : IExternalEventHandler
+    {
+        private static ExternalEvent _event;
+        private static CheckModel _instance;
+
+        public static void Init()
+        {
+            if (_event != null) return;
+            _instance = new CheckModel();
+            _event = ExternalEvent.Create(_instance);
+        }
+
+        /// <summary>Chiede a Revit di fare la verifica appena può. False se l'evento non c'è (finestra aperta senza comando).</summary>
+        public static bool Request()
+        {
+            if (_event == null) return false;
+            _event.Raise();
+            return true;
+        }
+
+        public void Execute(UIApplication app)
+        {
+            IntPtr owner = IntPtr.Zero;
+            try { owner = app.MainWindowHandle; } catch { }
+            try { Run(app, owner); }
+            catch (Exception ex) { Log.Error("Verifica", ex); ChecklistNotesForm.CheckFailed(ex.Message); }
+        }
+
+        public string GetName() { return "ModelProof – verifica del modello"; }
+
+        public static Result Run(UIApplication uiapp, IntPtr owner)
+        {
+            ShowElementHandler.Init();
+            if (uiapp.ActiveUIDocument == null) { ChecklistNotesForm.CheckFailed(L.T("Nessun modello aperto in Revit.")); return Result.Cancelled; }
+            Document doc = uiapp.ActiveUIDocument.Document;
+
+            // il file si rilegge ogni volta: le modifiche fatte nel Blocco note valgono subito
+            string path = Settings.Current.ConfigPath;
+            ProjectConfig cfg = null;
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            {
+                try { cfg = ProjectConfig.Load(path); }
+                catch (Exception ex) { Log.Error("Configurazione", ex); }
+            }
+            if (cfg == null || cfg.ErrorCount > 0)
+            {
+                TaskDialog.Show("ModelProof", cfg == null
+                    ? L.T("Prima scegli il file di configurazione con «Regole del progetto».")
+                    : L.F("Il file di configurazione ha {0} errori: correggili prima della verifica.", cfg.ErrorCount));
+                ConfigForm.ShowWindow(owner);
+                ChecklistNotesForm.CheckFailed(null);
+                return Result.Succeeded;
+            }
+
+            // nomi di file non coerenti (codice e descrizione dicono modelli diversi): si chiede che modello sono
+            Dictionary<string, string> choices = null;
+            List<ModelInfo> ambiguous = Checker.Ambiguous(doc, cfg);
+            if (ambiguous.Count > 0)
+                using (var f = new RoleChoiceForm(ambiguous))
+                {
+                    if (f.ShowDialog(new OwnerWindow(owner)) != System.Windows.Forms.DialogResult.OK) { ChecklistNotesForm.CheckFailed(null); return Result.Cancelled; }
+                    choices = f.Choices;
+                }
+
+            CheckRun run;
+            System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
+            try { run = new Checker(doc, cfg) { RoleChoices = choices }.Run(); }
+            finally { System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.Default; }
+            ResultsForm.ShowRun(run, owner);
+            return Result.Succeeded;
         }
     }
 

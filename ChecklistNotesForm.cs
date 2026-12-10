@@ -2027,6 +2027,8 @@ namespace ModelProof
         public static bool ShowResultsBar()
         {
             if (!IsOpen) return false;
+            _instance._checking = false;
+            _instance._resultsStrip.Busy = false;
             if (!_instance._resultsHost.Visible && !_instance.ExpandResults()) return false;
             _instance.BringBack();
             return true;
@@ -2040,7 +2042,30 @@ namespace ModelProof
         private void ToggleResultsBar()
         {
             if (_resultsHost.Visible) { CollapseResults(true); return; }
-            if (!ExpandResults()) _status.Text = L.T("Nessuna verifica da mostrare: esegui prima un controllo del modello.");
+            if (ExpandResults()) return;
+            if (_checking) return;
+            // nessuna verifica ancora: si fa ora, e i risultati arrivano nella barra
+            Settings.Current.ResultsInNotes = true;
+            Settings.Current.Save();
+            if (CheckModel.Request())
+            {
+                _checking = true;
+                _resultsStrip.Busy = true;
+                _status.Text = L.T("Verifica del modello in corso… i risultati compaiono qui a sinistra.");
+            }
+            else _status.Text = L.T("Nessuna verifica da mostrare: esegui prima un controllo del modello.");
+        }
+
+        private bool _checking;   // verifica chiesta dalla barra, in attesa
+
+        /// <summary>La verifica chiesta dalla barra non è andata (o è stata annullata): messaggio, se c'è.</summary>
+        public static void CheckFailed(string message)
+        {
+            if (_instance == null || _instance.IsDisposed) return;
+            _instance._checking = false;
+            _instance._resultsStrip.Busy = false;
+            if (!string.IsNullOrEmpty(message)) _instance._status.Text = L.F("Verifica non riuscita: {0}", message);
+            else if (!ResultsForm.HasRun) _instance._status.Text = "";
         }
 
         /// <summary>Sposta i risultati nella barra e allarga la finestra verso sinistra (la parte delle annotazioni resta dov'è).</summary>
@@ -2082,8 +2107,9 @@ namespace ModelProof
         /// <summary>Barretta verticale a sinistra: freccia e scritta «Risultati della verifica»; clic per aprire o chiudere.</summary>
         private sealed class ResultsStrip : Control
         {
-            private bool _open, _hover;
+            private bool _open, _hover, _busy;
             public bool Open { get { return _open; } set { _open = value; Invalidate(); } }
+            public bool Busy { get { return _busy; } set { _busy = value; Cursor = value ? Cursors.WaitCursor : Cursors.Hand; Invalidate(); } }
 
             public ResultsStrip()
             {
@@ -2103,14 +2129,14 @@ namespace ModelProof
                 using (var arrow = new Font("Segoe UI Semibold", 11f))
                 using (var ink = new SolidBrush(UiTheme.Accent))
                 {
-                    string a = _open ? "‹" : "›";
+                    string a = _busy ? "…" : _open ? "‹" : "›";
                     SizeF sz = g.MeasureString(a, arrow);
                     g.DrawString(a, arrow, ink, (Width - sz.Width) / 2f, 8);
                 }
                 using (var font = new Font("Segoe UI", 8.5f))
                 using (var ink = new SolidBrush(UiTheme.Ink))
                 {
-                    string t = L.T("Risultati della verifica");
+                    string t = _busy ? L.T("Verifica in corso…") : L.T("Risultati della verifica");
                     SizeF sz = g.MeasureString(t, font);
                     var state = g.Save();
                     g.TranslateTransform((Width - sz.Height) / 2f, 36 + sz.Width);

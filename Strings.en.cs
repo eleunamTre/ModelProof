@@ -852,6 +852,10 @@ namespace ModelProof
             d["⧉ In una finestra a parte"] = "⧉ In a separate window";
             d["⇤ Nelle annotazioni"] = "⇤ Into annotations";
             d["Apri prima la finestra delle annotazioni della checklist."] = "Open the checklist annotations window first.";
+            d["Verifica del modello in corso… i risultati compaiono qui a sinistra."] = "Model check running… the results will appear here on the left.";
+            d["Verifica non riuscita: {0}"] = "Check failed: {0}";
+            d["Verifica in corso…"] = "Checking…";
+            d["Nessun modello aperto in Revit."] = "No model open in Revit.";
         }
     }
 }

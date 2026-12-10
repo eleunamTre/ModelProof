@@ -1016,3 +1016,7 @@ ModelProof – registro delle modifiche
      regole «Note»). Ingrandendo tornano.
    - Barra nelle annotazioni: prende lo spazio libero dello schermo senza stringere le annotazioni e la checklist a
      destra; se la finestra si restringe si stringe prima la barra (fino a un minimo). Margini più sottili.
+
+184. Barra «Risultati della verifica» senza una verifica fatta: un clic la fa partire e i risultati compaiono nella
+     barra. Durante la verifica la barretta mostra «Verifica in corso…»; se manca il file regole, ha errori o si
+     annulla la scelta dei modelli, la barra torna com'era. La verifica è la stessa del comando (codice in comune).
