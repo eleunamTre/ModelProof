@@ -881,6 +881,11 @@ namespace ModelProof
             d["Verifica in corso: {0} ({1}/{2})…"] = "Checking: {0} ({1}/{2})…";
             d["Verifica in corso: {0}…"] = "Checking: {0}…";
             d["ID dei tipi ({0})"] = "Type IDs ({0})";
+            d["ID tipi ({0})"] = "Type IDs ({0})";
+            d["ID tipi per categoria ({0})"] = "Type IDs by category ({0})";
+            d["ID per categoria ({0})"] = "IDs by category ({0})";
+            d["ID istanze, 1 per tipo ({0})"] = "Instance IDs, 1 per type ({0})";
+            d["ID istanze, tutte ({0})"] = "Instance IDs, all ({0})";
         }
     }
 }

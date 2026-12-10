@@ -1110,3 +1110,6 @@ ModelProof – registro delle modifiche
 204. Spiegazione dei formati più giusta: se un segnaposto riconosce solo l'inizio della sua parte (es. {fn} di 2
      caratteri in «WN.14e_Sottoluce»), si dice che è quella parte a non andare («la parte {fn} è «14e»: ammesso 2
      caratteri…») invece di «dopo «WN.14» manca «_»».
+
+205. Pulsanti dei valori da inserire: nomi più chiari. «ID tipi», «ID tipi per categoria», «ID istanze, 1 per tipo»,
+     «ID istanze, tutte»; con righe di istanze «ID» e «ID per categoria».
