@@ -1140,3 +1140,6 @@ ModelProof – registro delle modifiche
 
 211. Corretto un errore all'apertura della finestra delle annotazioni (domanda sui testi corretti a mano chiesta prima
      che la finestra esistesse).
+
+212. Elenchi dei risultati (regole e anomalie) e delle annotazioni disegnati senza sfarfallio: scorrendo in orizzontale
+     l'elenco delle anomalie non si ridisegna più a pezzi (righe vuote, selezione che spariva, contenuto che saltava).

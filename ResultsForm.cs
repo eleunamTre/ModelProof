@@ -95,6 +95,7 @@ namespace ModelProof
 
             _split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
             _rules = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, ShowGroups = true };
+            UiTheme.NoFlicker(_rules);
             _rules.Columns.Add(L.T("Regola"), 280);
             _rules.Columns.Add(L.T("Esito"), 110);
             _rules.Columns.Add(L.T("Controllati"), 85, HorizontalAlignment.Right);
@@ -133,6 +134,7 @@ namespace ModelProof
             bottom.Controls.Add(bar, 0, 0);
 
             _issues = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, ShowGroups = true, ShowItemToolTips = true };
+            UiTheme.NoFlicker(_issues);
             _issues.Columns.Add(L.T("Gravità"), 70);
             _issues.Columns.Add(L.T("Modello"), 60);
             _issues.Columns.Add("ID", 80, HorizontalAlignment.Right);

@@ -10,6 +10,20 @@ namespace ModelProof
     /// </summary>
     internal static class UiTheme
     {
+        /// <summary>
+        /// Disegno senza sfarfallio per gli elenchi (ListView): la proprietà è protetta, si accende così. Senza, scorrere in
+        /// orizzontale un elenco lungo con i gruppi lo ridisegna a pezzi (righe vuote, selezione che sparisce).
+        /// </summary>
+        public static void NoFlicker(Control c)
+        {
+            try
+            {
+                typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(c, true, null);
+            }
+            catch { }
+        }
+
         public static readonly Color Accent = Color.FromArgb(31, 114, 207);
         public static readonly Color AccentHover = Color.FromArgb(24, 94, 172);
         public static readonly Color Ink = Color.FromArgb(44, 62, 80);

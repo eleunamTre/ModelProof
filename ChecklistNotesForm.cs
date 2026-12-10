@@ -317,6 +317,7 @@ namespace ModelProof
 
             // annotazioni della voce
             _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = true, AllowDrop = true, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Clickable };
+            UiTheme.NoFlicker(_list);
             // clic sul titolo di una colonna: ordina (crescente, decrescente, poi di nuovo l'ordine di scrittura).
             // Cambia solo la vista: l'ordine con cui le annotazioni vanno nell'Excel resta quello dell'elenco
             _list.ColumnClick += (s, e) =>
