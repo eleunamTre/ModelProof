@@ -1065,6 +1065,14 @@ namespace ModelProof
                         .Where(v => v.Length > 0).Distinct().Count();
                     break;
                 }
+            // {plurale|singolare} subito prima di {k}: si conta l'elenco di quella parte del messaggio (es. «2, 5» = 2)
+            template = System.Text.RegularExpressions.Regex.Replace(template, @"\{([^{}|]*)\|([^{}|]*)\}(\s*)(?=\{(\d)\})", m =>
+            {
+                int kk = m.Groups[4].Value[0] - '0';
+                string v = args.Length >= kk && kk > 0 ? args[kk - 1] : "";
+                bool one = v.Length > 0 && !v.Contains(", ") && !v.Contains(" e ");
+                return (one ? m.Groups[2].Value : m.Groups[1].Value) + m.Groups[3].Value;
+            });
             template = System.Text.RegularExpressions.Regex.Replace(template, @"\{([^{}|]*)\|([^{}|]*)\}",
                 m => count == 1 ? m.Groups[2].Value : m.Groups[1].Value);
             string t = template

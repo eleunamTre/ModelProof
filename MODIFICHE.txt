@@ -1248,3 +1248,6 @@ ModelProof – registro delle modifiche
      (es. {A}.{B}.{C}.{D}) si controlla ogni parte e si dicono tutti i problemi, separati da «; ». Nelle frasi della
      checklist {motivi} li elenca a parole: le righe della stessa regola con la frase che comincia con «+» sono i pezzi
      (con «contiene» = il problema, es. «manca la parte {X}», e {parte} = il testo che non va).
+
+241. Frasi della checklist: {plurale|singolare} scritto subito prima di {1} {2}… sceglie dal numero di valori di quella
+     parte del messaggio (es. «{mancano i numeri|manca il numero} {2}»: singolare con un numero solo).
