@@ -1031,3 +1031,6 @@ ModelProof – registro delle modifiche
 
 187. Frasi del file regole: nuovo segnaposto {categorie} (nomi italiani delle categorie delle righe, separati da
      virgole): righe di categorie diverse finiscono in un'annotazione sola (es. tutte le categorie senza abaco).
+
+188. Frasi del file regole: segnaposto {categorie_revit}, come {categorie} ma con i nomi delle categorie di Revit
+     (Casework, Doors…), in ordine alfabetico.
