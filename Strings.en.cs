@@ -443,6 +443,11 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["{0} annotazioni sono state corrette a mano nell'Excel:"] = "{0} annotations were corrected by hand in Excel:";
+            d["Aggiorno il testo nel plugin? Così resta collegato alla cella (colore, modifiche, Word)."] = "Update the text in the plugin? It then stays linked to the cell (colour, edits, Word).";
+            d["Aggiorna nel plugin"] = "Update in the plugin";
+            d["Lascia com'è"] = "Leave as is";
+            d["voce {0}: corretta a mano nell'Excel «{1}» → «{2}»"] = "item {0}: corrected by hand in Excel «{1}» → «{2}»";
             d["Colori presi dall'Excel per {0} annotazioni."] = "Colours taken from Excel for {0} annotations.";
             d["… e altre {0}"] = "… and {0} more";
             d["{0} annotazioni colorate (es. rosse = provvisorie) nell'Excel risultano di colore normale:"] = "{0} coloured annotations (e.g. red = provisional) are in normal colour in Excel:";

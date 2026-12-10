@@ -606,6 +606,33 @@ namespace ModelProof
         // ------------------------------------------------------------------ testo scritto a mano → annotazioni
 
         /// <summary>Pezzo di testo scritto a mano in una cella dei commenti, nella forma delle annotazioni.</summary>
+        /// <summary>Annotazione del plugin corretta a mano nell'Excel: il testo nuovo (con «^2» per le note).</summary>
+        internal sealed class HandFix
+        {
+            public NoteEntry Entry;
+            public string NewText = "";
+        }
+
+        /// <summary>
+        /// Prende le correzioni fatte a mano: il testo dell'annotazione diventa quello dell'Excel e anche il testo
+        /// ricordato come scritto dal plugin si aggiorna (così la cella torna a essere riconosciuta).
+        /// </summary>
+        public void AdoptFixes(IEnumerable<HandFix> fixes)
+        {
+            foreach (HandFix f in fixes)
+            {
+                string oldPlain = PlainText(f.Entry);
+                string newPlain = NoteEntry.RxMark.Replace(f.NewText, "$1");
+                string key = f.Entry.Voce + "|M";
+                string gen = GetGenerated(key);
+                if (gen.Length > 0 && gen.IndexOf(oldPlain, StringComparison.Ordinal) >= 0)
+                    SetGenerated(key, gen.Replace(oldPlain, newPlain));
+                Log.Write("Checklist", L.F("voce {0}: corretta a mano nell'Excel «{1}» → «{2}»", f.Entry.Voce, oldPlain, newPlain));
+                f.Entry.Text = f.NewText;
+                f.Entry.OldText = "";
+            }
+        }
+
         internal sealed class HandPart
         {
             public string Voce = "", File = "", Theme = "", Text = "", Color = "";
@@ -635,7 +662,7 @@ namespace ModelProof
         /// pezzi separati da «;» → «Tema (a; b)²» oppure frase. Numeri in apice → nota («^2» nel testo se sono in mezzo).
         /// Colore: quello del pezzo, se è tutto di un colore. Esclusi i pezzi che sono già annotazioni del plugin.
         /// </summary>
-        public List<HandPart> HandWritten(ChecklistXlsx x, IEnumerable<ChecklistItem> items)
+        public List<HandPart> HandWritten(ChecklistXlsx x, IEnumerable<ChecklistItem> items, List<HandFix> fixes = null)
         {
             var res = new List<HandPart>();
             foreach (ChecklistItem item in items)
@@ -657,6 +684,7 @@ namespace ModelProof
                 string cell = sb.ToString();
                 if (cell.Trim().Length == 0) continue;
                 var mine = Entries.Where(e => e.Voce == item.Id).Select(e => PlainText(e)).Where(t => t.Length > 0).ToList();
+                string cellPlain = NoteEntry.RxMark.Replace(cell, "$1");
                 int cursor = 0;
                 foreach (string rawLine in cell.Split('\n'))
                 {
@@ -687,7 +715,21 @@ namespace ModelProof
                             string plain = NoteEntry.RxMark.Replace(p.Item2, "$1").Trim();
                             if (plain.Length < 4) continue;
                             // già un'annotazione del plugin (uguale, contenuta o molto simile)
-                            if (mine.Any(m => m.Contains(plain) || plain.Contains(m) || Similarity(m, plain) >= 0.75)) continue;
+                            if (mine.Any(m => m.Contains(plain) || plain.Contains(m))) continue;
+                            if (mine.Any(m => Similarity(m, plain) >= 0.75))
+                            {
+                                // annotazione del plugin corretta a mano nell'Excel (es. un errore di battitura): il suo
+                                // testo non c'è più nella cella, al suo posto questo
+                                if (fixes != null)
+                                {
+                                    NoteEntry fe = Entries.Where(n => n.Voce == item.Id && n.Written && PlainText(n).Length > 0
+                                            && cellPlain.IndexOf(PlainText(n), StringComparison.Ordinal) < 0)
+                                        .OrderByDescending(n => Similarity(PlainText(n), plain)).FirstOrDefault();
+                                    if (fe != null && Similarity(PlainText(fe), plain) >= 0.75 && !fixes.Any(hf => hf.Entry == fe))
+                                        fixes.Add(new HandFix { Entry = fe, NewText = p.Item2.Trim().TrimEnd(';', ' ') });
+                                }
+                                continue;
+                            }
                             // colore del pezzo (dove si trova nella cella)
                             string color = "";
                             int at = cell.IndexOf(p.Item2, cursor, StringComparison.Ordinal);

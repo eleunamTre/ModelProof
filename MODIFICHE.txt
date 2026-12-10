@@ -1266,3 +1266,7 @@ ModelProof – registro delle modifiche
      colore normale, prima di scrivere si chiede «No, rimetti il colore» / «Sì, l'ho tolto io» (una scrittura
      interrotta lasciava il testo nero e il plugin lo prendeva per una modifica a mano).
      «Ricarica» (Reload) prende subito i colori messi a mano nell'Excel (anche aperto e non salvato) sul testo del plugin.
+
+245. Annotazioni del plugin corrette a mano nell'Excel (es. un errore di battitura): all'apertura e con «Ricarica»
+     (Reload) si elencano «vecchio → nuovo» e si chiede se aggiornare il testo nel plugin («Aggiorna nel plugin»),
+     così l'annotazione resta collegata alla cella; «Lascia com'è» non lo richiede più.
