@@ -1007,3 +1007,12 @@ ModelProof – registro delle modifiche
    - Pulsanti nei risultati: «⇤ Nelle annotazioni» li sposta nella barra, «⧉ In una finestra a parte» li riporta nella
      loro finestra. «Chiudi» con i risultati nella barra chiude la barra.
    - Con la barra aperta una nuova verifica si mostra lì. Il trascinamento delle righe nelle annotazioni funziona uguale.
+
+183. Risultati della verifica più adattivi e con la stessa grafica delle annotazioni.
+   - Pulsanti arrotondati come nelle annotazioni; pulsanti e caselle vanno su più righe se manca spazio; il titolo e le
+     note della verifica vanno a capo.
+   - Colonne alla larghezza dell'elenco: con spazio la colonna «Stato» (o «Note» per le regole) prende il resto; senza,
+     si stringono in proporzione e poi si nascondono le meno importanti («File», «Gravità», «Modello», «Campo»; per le
+     regole «Note»). Ingrandendo tornano.
+   - Barra nelle annotazioni: prende lo spazio libero dello schermo senza stringere le annotazioni e la checklist a
+     destra; se la finestra si restringe si stringe prima la barra (fino a un minimo). Margini più sottili.

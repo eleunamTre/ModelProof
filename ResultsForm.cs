@@ -35,7 +35,8 @@ namespace ModelProof
         private bool _splitSet;
         private bool _filling;
         private readonly TableLayoutPanel _root;      // tutto il contenuto: si sposta nella finestra delle annotazioni
-        private readonly Button _dockButton;
+        private readonly RoundButton _dockButton;
+        private FlowLayoutPanel _buttons, _bar;
         private static IntPtr _owner;                 // finestra di Revit (per la prima comparsa dopo la barra)
         private static Control _dockHost;             // barra della finestra delle annotazioni che lo ospita (null = qui)
         // ordinamento delle anomalie: colonne in ordine di importanza (colonna, crescente); vuoto = priorità e poi
@@ -105,7 +106,7 @@ namespace ModelProof
             var bottom = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
             bottom.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, Margin = new Padding(0, 6, 0, 2) };
+            var bar = _bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, WrapContents = true, Margin = new Padding(0, 6, 0, 2) };
             _onlyErrors = new CheckBox { Text = L.T("Solo errori"), AutoSize = true, Margin = new Padding(0, 4, 16, 0) };
             _onlyErrors.CheckedChanged += (s, e) => FillIssues();
             _follow = new CheckBox { Text = L.T("Seleziona nel modello"), AutoSize = true, Checked = true, Margin = new Padding(0, 4, 16, 0) };
@@ -260,30 +261,30 @@ namespace ModelProof
             _split.Panel2.Controls.Add(bottom);
             root.Controls.Add(_split, 0, 2);
 
-            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 8, 0, 0) };
-            var close = new Button { Text = L.T("Chiudi"), AutoSize = true };
+            var buttons = _buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, Margin = new Padding(0, 8, 0, 0) };
+            var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true };
             close.Click += (s, e) => { if (_dockHost != null) ChecklistNotesForm.HideResultsBar(); else Hide(); };
             // da finestra a barra nelle annotazioni e viceversa
-            _dockButton = new Button { AutoSize = true };
+            _dockButton = new RoundButton { AutoSize = true };
             _dockButton.Click += (s, e) =>
             {
                 if (_dockHost != null) { ChecklistNotesForm.HideResultsBar(); Undock(true); Settings.Current.ResultsInNotes = false; Settings.Current.Save(); }
                 else if (!ChecklistNotesForm.ShowResultsBar()) MessageBox.Show(DialogOwner, L.T("Apri prima la finestra delle annotazioni della checklist."), "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
             UpdateDockButton();
-            var excel = new Button { Text = L.T("Esporta Excel..."), AutoSize = true };
+            var excel = new RoundButton { Text = L.T("Esporta Excel..."), AutoSize = true };
             excel.Click += (s, e) => ExportExcel();
-            var csv = new Button { Text = L.T("CSV..."), AutoSize = true };
+            var csv = new RoundButton { Text = L.T("CSV..."), AutoSize = true };
             csv.Click += (s, e) => ExportCsv();
-            var reset = new Button { Text = L.T("Ripristina vista"), AutoSize = true };
+            var reset = new RoundButton { Text = L.T("Ripristina vista"), AutoSize = true };
             reset.Click += (s, e) => { if (_run != null) ShowElementHandler.Request(_run.DocumentKey, new long[0], ShowMode.Reset); };
-            var isolate = new Button { Text = L.T("Isola nella vista"), AutoSize = true };
+            var isolate = new RoundButton { Text = L.T("Isola nella vista"), AutoSize = true };
             isolate.Click += (s, e) => Send(SelectedOrVisible(), ShowMode.Isolate);
-            var zoom = new Button { Text = L.T("Inquadra"), AutoSize = true };
+            var zoom = new RoundButton { Text = L.T("Inquadra"), AutoSize = true };
             zoom.Click += (s, e) => Send(SelectedOrVisible(), ShowMode.Zoom);
-            var coords = new Button { Text = L.T("Coordinate..."), AutoSize = true };
+            var coords = new RoundButton { Text = L.T("Coordinate..."), AutoSize = true };
             coords.Click += (s, e) => { if (_run != null) using (var f = new CoordinatesForm(_run)) f.ShowDialog(DialogOwner); };
-            var select = new Button { Text = L.T("Seleziona tutte"), AutoSize = true };
+            var select = new RoundButton { Text = L.T("Seleziona tutte"), AutoSize = true };
             select.Click += (s, e) => Send(VisibleIssues(), ShowMode.Select);
             buttons.Controls.Add(close);
             buttons.Controls.Add(_dockButton);
@@ -297,6 +298,12 @@ namespace ModelProof
             root.Controls.Add(buttons, 0, 3);
             CancelButton = close;
 
+            // si adatta alla larghezza (finestra o barra nelle annotazioni): testi che vanno a capo, pulsanti su più
+            // righe, colonne che si stringono e, se non basta, si nascondono le meno importanti
+            root.Resize += (s, e) => FitWidth();
+            _rules.Resize += (s, e) => FitColumns(_rules, RuleCols, RuleMin, 5, new[] { 5 });
+            _issues.Resize += (s, e) => FitColumns(_issues, IssueCols, IssueMin, 7, new[] { 8, 0, 1, 5 });
+
             UiTheme.Apply(this);
         }
 
@@ -305,6 +312,55 @@ namespace ModelProof
             base.OnShown(e);
             // la divisione si imposta quando la finestra ha la sua altezza (prima darebbe errore)
             SetSplit();
+        }
+
+        // ------------------------------------------------------------------ adattamento alla larghezza
+
+        private static readonly int[] RuleCols = { 280, 110, 85, 70, 70, 450 }, RuleMin = { 150, 50, 62, 48, 52, 120 };
+        private static readonly int[] IssueCols = { 70, 60, 80, 140, 240, 120, 160, 380, 300 }, IssueMin = { 48, 44, 62, 90, 120, 80, 90, 180, 120 };
+        private bool _fitting;
+
+        private void FitWidth()
+        {
+            int w = _root.ClientSize.Width - _root.Padding.Horizontal - 4;
+            if (w < 100) return;
+            _summary.MaximumSize = new Size(w, 0);
+            _notes.MaximumSize = new Size(w, 0);
+            _buttons.MaximumSize = new Size(w, 0);
+            _bar.MaximumSize = new Size(w, 0);
+        }
+
+        /// <summary>
+        /// Colonne alla larghezza dell'elenco: con spazio la colonna <paramref name="fill"/> prende il resto; senza, si
+        /// stringono tutte in proporzione fino al minimo e poi si nascondono (larghezza 0) nell'ordine di <paramref name="drop"/>.
+        /// </summary>
+        private void FitColumns(ListView lv, int[] design, int[] min, int fill, int[] drop)
+        {
+            if (_fitting || lv.Columns.Count != design.Length) return;
+            int avail = lv.ClientSize.Width - 4;
+            if (avail < 100) return;
+            _fitting = true;
+            try
+            {
+                var shown = new bool[design.Length];
+                for (int i = 0; i < shown.Length; i++) shown[i] = true;
+                Func<int[], int> sum = a => { int t = 0; for (int i = 0; i < a.Length; i++) if (shown[i]) t += a[i]; return t; };
+                foreach (int d in drop) { if (sum(min) <= avail) break; shown[d] = false; }
+                var w = new int[design.Length];
+                int full = sum(design), least = sum(min);
+                for (int i = 0; i < w.Length; i++)
+                {
+                    if (!shown[i]) { w[i] = 0; continue; }
+                    w[i] = full <= avail ? design[i]
+                        : min[i] + (int)((design[i] - min[i]) * (double)Math.Max(0, avail - least) / Math.Max(1, full - least));
+                }
+                int used = 0; for (int i = 0; i < w.Length; i++) used += w[i];
+                if (used < avail && shown[fill]) w[fill] += avail - used;
+                lv.BeginUpdate();
+                for (int i = 0; i < w.Length; i++) if (lv.Columns[i].Width != w[i]) lv.Columns[i].Width = w[i];
+                lv.EndUpdate();
+            }
+            finally { _fitting = false; }
         }
 
         // ------------------------------------------------------------------ barra nella finestra delle annotazioni
@@ -319,6 +375,7 @@ namespace ModelProof
             ResultsForm f = _instance;
             if (_dockHost == host) return true;
             f.Hide();
+            f._root.Padding = new Padding(8, 8, 6, 8);
             host.Controls.Add(f._root);
             _dockHost = host;
             f.UpdateDockButton();
@@ -334,6 +391,7 @@ namespace ModelProof
             _dockHost = null;
             ResultsForm f = _instance;
             if (f == null || f.IsDisposed) return;
+            f._root.Padding = new Padding(10);
             f.Controls.Add(f._root);
             f.UpdateDockButton();
             if (show)

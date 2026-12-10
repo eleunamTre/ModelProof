@@ -521,7 +521,7 @@ namespace ModelProof
             _split.Panel2Collapsed = Settings.Current.ChecklistPaneHidden;
             Controls.Add(_split);
             // risultati della verifica come barra a sinistra, apribile con la freccia (la finestra dei risultati resta)
-            _resultsSplitter = new Splitter { Dock = DockStyle.Left, Width = 5, Visible = false, BackColor = UiTheme.Border, MinSize = 360 };
+            _resultsSplitter = new Splitter { Dock = DockStyle.Left, Width = 5, Visible = false, BackColor = UiTheme.Panel, MinSize = ResultsMin, MinExtra = 400 };
             _resultsSplitter.SplitterMoved += (s, e) => { Settings.Current.ResultsInNotesWidth = _resultsHost.Width; Settings.Current.Save(); };
             _resultsHost = new Panel { Dock = DockStyle.Left, Width = ResultsBarWidth, Visible = false, BackColor = UiTheme.Panel };
             _resultsStrip = new ResultsStrip { Dock = DockStyle.Left, Width = 22 };
@@ -531,6 +531,8 @@ namespace ModelProof
             Controls.Add(_resultsHost);
             Controls.Add(_resultsStrip);
             VisibleChanged += (s, e) => { if (!Visible && _resultsHost.Visible) CollapseResults(false); };
+            Resize += (s, e) => KeepNotesWidth();
+            _resultsSplitter.SplitterMoved += (s, e) => KeepNotesWidth();
             Load += (s, e) =>
             {
                 try
@@ -2005,7 +2007,21 @@ namespace ModelProof
         private Splitter _resultsSplitter;
         private ResultsStrip _resultsStrip;
 
-        private static int ResultsBarWidth { get { int w = Settings.Current.ResultsInNotesWidth; return w >= 360 ? w : 640; } }
+        private static int ResultsBarWidth { get { int w = Settings.Current.ResultsInNotesWidth; return w >= ResultsMin ? w : 640; } }
+        private const int ResultsMin = 320;
+
+        /// <summary>
+        /// Con la barra dei risultati aperta le annotazioni (e la checklist a destra, se aperta) tengono almeno la loro
+        /// larghezza minima: a stringersi è la barra, fino al suo minimo.
+        /// </summary>
+        private void KeepNotesWidth()
+        {
+            if (_resultsHost == null || !_resultsHost.Visible) return;
+            int notesMin = _split.Panel1MinSize + (_split.Panel2Collapsed ? 0 : _split.Panel2MinSize + _split.SplitterWidth) + 8;
+            int max = ClientSize.Width - _resultsStrip.Width - _resultsSplitter.Width - notesMin;
+            int w = Math.Max(ResultsMin, Math.Min(_resultsHost.Width, max));
+            if (w != _resultsHost.Width) _resultsHost.Width = w;
+        }
 
         /// <summary>Apre la barra dei risultati nella finestra delle annotazioni (se aperta e c'è una verifica).</summary>
         public static bool ShowResultsBar()
@@ -2031,8 +2047,10 @@ namespace ModelProof
         private bool ExpandResults()
         {
             if (!ResultsForm.DockInto(_resultsHost)) return false;
-            int add = _resultsHost.Width + _resultsSplitter.Width;
             Rectangle wa = Screen.FromControl(this).WorkingArea;
+            // la barra prende lo spazio libero dello schermo; le annotazioni non si stringono
+            _resultsHost.Width = Math.Max(ResultsMin, Math.Min(ResultsBarWidth, wa.Width - Width - _resultsSplitter.Width));
+            int add = _resultsHost.Width + _resultsSplitter.Width;
             int right = Right;
             int width = Math.Min(wa.Width, Width + add);
             int left = Math.Max(wa.Left, right - width);
@@ -2041,6 +2059,7 @@ namespace ModelProof
             Bounds = new Rectangle(left, Top, width, Height);
             _resultsHost.Visible = _resultsSplitter.Visible = true;
             ResumeLayout(true);
+            KeepNotesWidth();
             _resultsStrip.Open = true;
             Settings.Current.ResultsInNotes = true;
             Settings.Current.Save();
