@@ -2727,19 +2727,7 @@ namespace ModelProof
             try { parts = _notes.HandWritten(_xlsx, _xlsx.Items, fixes); }
             catch (Exception ex) { Log.Error("Testo scritto a mano", ex); return; }
             if (_notes.HandIgnored == null) _notes.HandIgnored = new List<string>();
-            // annotazioni del plugin corrette a mano nell'Excel: si dice e si chiede se aggiornarle nel plugin
-            fixes = fixes.Where(f => !_notes.HandIgnored.Contains(FixKey(f))).ToList();
-            if (fixes.Count > 0)
-            {
-                string list = string.Join("\n\n", fixes.Take(5).Select(f =>
-                    "• " + f.Entry.Voce + "  «" + Short(NoteEntry.RxMark.Replace((f.Entry.Text ?? "").TrimEnd(';', ' '), "$1")) + "»\n     → «" + Short(NoteEntry.RxMark.Replace(f.NewText, "$1")) + "»"))
-                    + (fixes.Count > 5 ? "\n" + L.F("… e altre {0}", fixes.Count - 5) : "");
-                int fc = Choice(L.F("{0} annotazioni sono state corrette a mano nell'Excel:", fixes.Count) + "\n\n" + list + "\n\n" +
-                    L.T("Aggiorno il testo nel plugin? Così resta collegato alla cella (colore, modifiche, Word)."),
-                    L.T("Aggiorna nel plugin"), L.T("Lascia com'è"), L.T("Più tardi"));
-                if (fc == 0) { _notes.AdoptFixes(fixes); Commit(); FillList(); RenderSheet(); }
-                else if (fc == 1) { foreach (var f in fixes) _notes.HandIgnored.Add(FixKey(f)); Commit(); }
-            }
+            if (!OfferFixes(fixes)) return;
             parts = parts.Where(p => !_notes.HandIgnored.Contains(HandKey(p))).ToList();
             if (parts.Count == 0) return;
             string voci = string.Join(", ", parts.Select(p => p.Voce).Distinct().Take(10));
@@ -2772,6 +2760,30 @@ namespace ModelProof
                 _status.Text = L.F("Colori presi dall'Excel per {0} annotazioni.", changed.Count);
             }
             catch (Exception ex) { Log.Error("Colori dall'Excel", ex); }
+        }
+
+        /// <summary>
+        /// Annotazioni del plugin corrette a mano nell'Excel: si elencano e si chiede se aggiornarle nel plugin.
+        /// false = finestra chiusa (si lascia perdere quello che si stava facendo).
+        /// </summary>
+        private bool OfferFixes(List<ChecklistNotes.HandFix> fixes)
+        {
+            // annotazioni del plugin corrette a mano nell'Excel: si dice e si chiede se aggiornarle nel plugin
+            if (_notes.HandIgnored == null) _notes.HandIgnored = new List<string>();
+            fixes = fixes.Where(f => !_notes.HandIgnored.Contains(FixKey(f))).ToList();
+            if (fixes.Count > 0)
+            {
+                string list = string.Join("\n\n", fixes.Take(5).Select(f =>
+                    "• " + f.Entry.Voce + "  «" + Short(NoteEntry.RxMark.Replace((f.Entry.Text ?? "").TrimEnd(';', ' '), "$1")) + "»\n     → «" + Short(NoteEntry.RxMark.Replace(f.NewText, "$1")) + "»"))
+                    + (fixes.Count > 5 ? "\n" + L.F("… e altre {0}", fixes.Count - 5) : "");
+                int fc = Choice(L.F("{0} annotazioni sono state corrette a mano nell'Excel:", fixes.Count) + "\n\n" + list + "\n\n" +
+                    L.T("Aggiorno il testo nel plugin? Così resta collegato alla cella (colore, modifiche, Word)."),
+                    L.T("Aggiorna nel plugin"), L.T("Lascia com'è"), L.T("Più tardi"));
+                if (fc < 0) return false;
+                if (fc == 0) { _notes.AdoptFixes(fixes); Commit(); FillList(); RenderSheet(); }
+                else if (fc == 1) { foreach (var f in fixes) _notes.HandIgnored.Add(FixKey(f)); Commit(); }
+            }
+            return true;
         }
 
         private static string FixKey(ChecklistNotes.HandFix f)
@@ -3386,6 +3398,14 @@ namespace ModelProof
                         foreach (NoteEntry e in missing) _notes.LeftOut.Add(e.Voce + "\t" + NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"));
                     }
                 }
+                // correzioni fatte a mano nell'Excel sul testo del plugin (es. un errore di battitura): si dice prima di scrivere
+                try
+                {
+                    var fixes = new List<ChecklistNotes.HandFix>();
+                    _notes.HandWritten(x, x.Items, fixes);
+                    if (!OfferFixes(fixes)) return;
+                }
+                catch (Exception ex) { Log.Error("Correzioni a mano", ex); }
                 // annotazioni colorate (es. rosse = provvisorie) che nell'Excel risultano normali: lo ha fatto l'utente o
                 // è rimasta a metà una scrittura? si chiede, invece di togliere il colore da soli
                 _notes.ApprovedUncolor = new HashSet<NoteEntry>();
