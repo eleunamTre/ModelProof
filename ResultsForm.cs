@@ -100,8 +100,13 @@ namespace ModelProof
             _rules.Columns.Add(L.T("Errori"), 70, HorizontalAlignment.Right);
             _rules.Columns.Add(L.T("Avvisi"), 70, HorizontalAlignment.Right);
             _rules.Columns.Add(L.T("Note"), 450);
-            _rules.SelectedIndexChanged += (s, e) =>
+            // cambiando regola la ListView manda due eventi (tolta la vecchia, scelta la nuova): senza attesa si riempiva
+            // l'elenco due volte, la prima con TUTTE le anomalie (lento). Si aspetta che la selezione sia ferma.
+            var rulesTimer = new Timer { Interval = 60 };
+            _rules.SelectedIndexChanged += (s, e) => { if (_filling) return; rulesTimer.Stop(); rulesTimer.Start(); };
+            rulesTimer.Tick += (s, e) =>
             {
+                rulesTimer.Stop();
                 if (_filling) return;
                 FillIssues();
                 // con le annotazioni aperte la voce della checklist segue la regola scelta ([CHECKLIST] del file regole)
@@ -346,12 +351,12 @@ namespace ModelProof
             int w;
             if (_contentWidth.TryGetValue(lv, out w)) return w;
             w = 0;
-            int n = 0;
+            // si misurano solo i testi diversi, dai più lunghi (i messaggi si ripetono: prima si misuravano migliaia di righe)
+            var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (ListViewItem it in lv.Items)
-            {
-                if (col < it.SubItems.Count) w = Math.Max(w, TextRenderer.MeasureText(it.SubItems[col].Text, lv.Font).Width + 14);
-                if (++n > 3000) break;
-            }
+                if (col < it.SubItems.Count) seen.Add(it.SubItems[col].Text ?? "");
+            foreach (string t in seen.OrderByDescending(x => x.Length).Take(40))
+                w = Math.Max(w, TextRenderer.MeasureText(t, lv.Font).Width + 14);
             w = Math.Min(w, 1400);
             _contentWidth[lv] = w;
             return w;

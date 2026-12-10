@@ -1213,3 +1213,7 @@ ModelProof – registro delle modifiche
      la checklist a destra non si ricalcola tutta né rilegge l'Excel se le annotazioni non sono cambiate e l'ultima
      lettura ha meno di 30 secondi: si spostano solo la voce evidenziata e la bozza. Dopo modifiche, scritture,
      «Ricarica» o 30 secondi si rifà tutto come prima.
+
+233. Risultati più veloci scegliendo una regola: l'elenco delle anomalie si riempie una volta sola (prima due, la prima
+     con tutte le anomalie, per i due eventi della selezione) e la larghezza della colonna dei messaggi si misura sui
+     testi diversi più lunghi invece che su migliaia di righe.
