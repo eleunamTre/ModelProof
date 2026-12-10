@@ -2488,7 +2488,7 @@ namespace ModelProof
         {
             if (!IsHandleCreated) return;
             SendMessage(Handle, 0x000B, on ? (IntPtr)1 : IntPtr.Zero, IntPtr.Zero);   // WM_SETREDRAW
-            if (on) RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0400);   // invalida, cancella, figli, cornice
+            if (on) RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0400 | 0x0100);   // invalida, cancella, figli, cornice, subito (niente nero in attesa)
         }
 
         private bool ExpandResults()

@@ -184,6 +184,9 @@ namespace ModelProof
         private bool OnSomeScreen()
         {
             if (WindowState != FormWindowState.Normal) return true;
+            // appena mostrata la finestra è ancora fuori schermo apposta (si sposta al suo posto in OnShown): non è persa.
+            // Prima qui la si spostava al centro e poi OnShown la rimetteva al suo posto (salto all'apertura)
+            if (_target != null && _target.Value != Point.Empty) return true;
             var title = new Rectangle(Left, Top, Width, 30);
             foreach (Screen sc in Screen.AllScreens)
             {

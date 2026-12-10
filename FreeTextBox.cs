@@ -46,7 +46,7 @@ namespace ModelProof
                     e.Handled = true;
                     if (ResultsDropped != null) ResultsDropped();
                 };
-                var host = new System.Windows.Forms.Integration.ElementHost { Dock = DockStyle.Fill, Child = _wpf };
+                var host = new System.Windows.Forms.Integration.ElementHost { Dock = DockStyle.Fill, Child = _wpf, BackColor = System.Drawing.Color.White };   // niente nero alla prima comparsa
                 Controls.Add(host);
             }
             catch (Exception ex)

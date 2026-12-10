@@ -1230,3 +1230,8 @@ ModelProof – registro delle modifiche
      sistemi di tubazioni/condotte, zone HVAC, fili, percorsi di passerelle e canaline, livelli, griglie, materiali,
      abachi, locali, spazi, aree, informazioni sul progetto, sistemi di travi, ringhiere e loro componenti, scale,
      rampe, toposolidi (con i singolari).
+
+237. Apertura della finestra delle annotazioni senza salto: subito dopo la creazione la finestra è fuori schermo apposta
+     (va al suo posto quando compare) e il controllo «finestra persa» la spostava al centro, poi tornava al suo posto.
+     Ora quel momento non conta. Riquadro del testo bianco (non nero) alla prima comparsa; dopo l'apertura della barra
+     dei risultati la finestra si ridisegna subito, senza restare nera in attesa.
