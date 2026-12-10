@@ -1049,8 +1049,10 @@ namespace ModelProof
             string msg = L.Italian(first.Message ?? "", out args);
             var els = rows.Where(i => i.ElementId >= 0).GroupBy(i => i.ElementId).Select(g => g.First())
                 .Select(i => new PickedElement { File = file, Category = i.Category, Id = i.ElementId }).ToList();
+            string items = els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "";
             string t = template
-                .Replace("{elementi}", els.Count > 0 ? ChecklistNaming.ItemText(els, _cfg) : "")
+                .Replace("{Elementi}", items.Length > 0 ? char.ToUpper(items[0], CultureInfo.CurrentCulture) + items.Substring(1) : "")   // con la maiuscola (a inizio frase)
+                .Replace("{elementi}", items)
                 .Replace("{ids}", els.Count > 0 ? "ID: " + string.Join(",", els.Select(e => e.Id.ToString(CultureInfo.InvariantCulture))) : "")
                 .Replace("{valori}", string.Join(", ", rows.Select(i => (i.Value ?? "").Length > 0 ? i.Value : i.Field ?? "").Where(v => v.Length > 0).Distinct()))
                 .Replace("{campo}", first.Field ?? "")

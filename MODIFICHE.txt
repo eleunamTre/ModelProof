@@ -1217,3 +1217,5 @@ ModelProof – registro delle modifiche
 233. Risultati più veloci scegliendo una regola: l'elenco delle anomalie si riempie una volta sola (prima due, la prima
      con tutte le anomalie, per i due eventi della selezione) e la larghezza della colonna dei messaggi si misura sui
      testi diversi più lunghi invece che su migliaia di righe.
+
+234. Frasi del file regole: {Elementi} come {elementi} ma con la maiuscola (a inizio frase: «Muri ID: …»).
