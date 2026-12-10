@@ -77,6 +77,7 @@ namespace ModelProof
             }
             else if (!_instance.Visible) _instance.Show();
             _instance._cfg = cfg;
+            ChecklistNotes.ReadNoFile(cfg);
             _instance._hostLabel = hostLabel ?? "";
             _instance.VoceChanged();   // temi dal file regole
             if (picked != null) _instance.SetSelection(picked);

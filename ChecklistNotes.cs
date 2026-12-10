@@ -922,6 +922,27 @@ namespace ModelProof
         /// muri ID: …)¹») e le frasi singole, separati da «; », in ordine di inserimento (un tema ricorrente si raccoglie
         /// dove compare la prima volta).
         /// </summary>
+        /// <summary>
+        /// Voci in cui non si scrive «File X - » davanti (es. voci già dedicate a un solo file): «senza_file = …» in
+        /// [CHECKLIST] del file regole. Messo dalla finestra quando legge il file regole.
+        /// </summary>
+        public static HashSet<string> NoFileVoci = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Voci senza «File X - » dal file regole («senza_file = 6.2 ; 6.4» in [CHECKLIST]).</summary>
+        public static void ReadNoFile(ProjectConfig cfg)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                ConfigSection s = cfg != null ? cfg.File.Find("CHECKLIST") : null;
+                if (s != null)
+                    foreach (string v in s.Get("senza_file", "").Split(';'))
+                        if (v.Trim().Length > 0 && v.Trim() != "-") set.Add(ChecklistXlsx.NormId(v.Trim()));
+            }
+            catch { }
+            NoFileVoci = set;
+        }
+
         public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null)
         {
             var runs = new List<TextRun>();
@@ -934,7 +955,7 @@ namespace ModelProof
             {
                 if (!firstBlock) runs.Add(new TextRun("\n\n"));
                 firstBlock = false;
-                if (byFile.Key.Length > 0) runs.Add(new TextRun(byFile.Key + " - "));
+                if (byFile.Key.Length > 0 && !NoFileVoci.Contains(voce)) runs.Add(new TextRun(byFile.Key + " - "));
                 bool firstPart = true;
                 // in ordine di inserimento: un tema ricorrente sta tutto insieme dove compare la prima volta,
                 // ogni frase senza tema resta al suo posto (es. dalla base dell'edificio in su)

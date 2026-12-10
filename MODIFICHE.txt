@@ -1162,3 +1162,6 @@ ModelProof – registro delle modifiche
 
 218. Frasi del file regole: nella colonna «il messaggio contiene» più parole unite da « + » devono esserci tutte
      (es. «gruppo X + categoria esclusa»).
+
+219. Voci senza «File X - » davanti alle annotazioni: «senza_file = …» in [CHECKLIST] del file regole (voci già
+     dedicate a un solo file).
