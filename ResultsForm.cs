@@ -375,7 +375,9 @@ namespace ModelProof
         private void FitColumns(ListView lv, int[] design, int[] min, int fill, int[] drop)
         {
             if (_fitting || lv.Columns.Count != design.Length) return;
-            int avail = lv.ClientSize.Width - 4;
+            // larghezza senza contare la barra di scorrimento verticale (c'è o non c'è a seconda delle righe): se dipendesse
+            // dalla barra, cambiare la colonna farebbe comparire o sparire le barre e così via, all'infinito (sfarfallio)
+            int avail = lv.Width - SystemInformation.VerticalScrollBarWidth - SystemInformation.Border3DSize.Width * 2 - 4;
             if (avail < 100) return;
             _fitting = true;
             try
@@ -383,9 +385,12 @@ namespace ModelProof
                 int others = 0;
                 for (int i = 0; i < design.Length; i++) if (i != fill) others += design[i];
                 int w = Math.Max(design[fill], Math.Max(ContentWidth(lv, fill), avail - others));
-                lv.BeginUpdate();
-                if (lv.Columns[fill].Width != w) lv.Columns[fill].Width = w;
-                lv.EndUpdate();
+                if (Math.Abs(lv.Columns[fill].Width - w) > 2)
+                {
+                    lv.BeginUpdate();
+                    lv.Columns[fill].Width = w;
+                    lv.EndUpdate();
+                }
             }
             finally { _fitting = false; }
         }

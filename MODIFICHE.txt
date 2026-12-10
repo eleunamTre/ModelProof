@@ -1132,3 +1132,8 @@ ModelProof – registro delle modifiche
      selezionati sta in tre righe (intero passando il mouse); dei valori da inserire si vedono i pulsanti degli ID, gli
      elenchi e i primi tre valori, gli altri con «＋ altri n»; l'elenco delle annotazioni della voce resta alto almeno
      170 pixel e, se non c'è posto, la colonna di sinistra scorre.
+
+210. Sfarfallio selezionando elementi: la colonna dei messaggi nei risultati si adattava alla larghezza contando la
+     barra di scorrimento, che a sua volta compariva e spariva al cambio della colonna (ciclo). Ora la larghezza non
+     dipende dalla barra e si cambia solo se differisce di più di 2 pixel. I pulsanti dei valori da inserire non si
+     rifanno se le righe selezionate sono le stesse, e si rifanno in un colpo solo.

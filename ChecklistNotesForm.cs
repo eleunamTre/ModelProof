@@ -1376,6 +1376,7 @@ namespace ModelProof
 
         private FlowLayoutPanel _chips;
         private readonly ToolTip _chipTip = new ToolTip();
+        private string _chipsSig;   // righe da cui vengono i pulsanti ora
         private bool _chipsAll;   // tutti i valori singoli (altrimenti i primi tre e «＋ altri n»)
 
         public static void ResultsSelectionChanged()
@@ -1398,6 +1399,10 @@ namespace ModelProof
         {
             if (_chips == null) return;
             List<Issue> rows = RowsForChips();
+            // stesse righe di prima: niente da rifare (rifare i pulsanti sposta tutta la colonna: sfarfallio)
+            string sig = (_chipsAll ? "1" : "0") + "|" + string.Join("|", rows.Select(i => i.ElementId + "#" + i.Message));
+            if (sig == _chipsSig) return;
+            _chipsSig = sig;
             var values = new List<string>();
             var count = new Dictionary<string, int>(StringComparer.Ordinal);
             Action<string> add = v =>
@@ -1437,6 +1442,8 @@ namespace ModelProof
                 add(i.Value);
                 add(i.Field);
             }
+            Control host = _chips.Parent;
+            if (host != null) host.SuspendLayout();
             _chips.SuspendLayout();
             foreach (Control c in _chips.Controls.Cast<Control>().ToList()) { _chips.Controls.Remove(c); c.Dispose(); }
             _chipTip.RemoveAll();
@@ -1499,6 +1506,7 @@ namespace ModelProof
             }
             _chips.Visible = _chips.Controls.Count > 0;
             _chips.ResumeLayout(true);
+            if (host != null) host.ResumeLayout(true);
         }
 
         /// <summary>Il messaggio con le parti variabili tolte (per riconoscere messaggi dello stesso tipo).</summary>
