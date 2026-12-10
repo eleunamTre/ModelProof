@@ -443,6 +443,13 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Colori presi dall'Excel per {0} annotazioni."] = "Colours taken from Excel for {0} annotations.";
+            d["… e altre {0}"] = "… and {0} more";
+            d["{0} annotazioni colorate (es. rosse = provvisorie) nell'Excel risultano di colore normale:"] = "{0} coloured annotations (e.g. red = provisional) are in normal colour in Excel:";
+            d["Il colore l'hai tolto tu (sono definitive)? Se no, può essere una scrittura precedente non finita: lo rimetto."] = "Did you remove the colour (they are final)? If not, a previous write may not have finished: I'll put it back.";
+            d["No, rimetti il colore"] = "No, put the colour back";
+            d["Sì, l'ho tolto io"] = "Yes, I removed it";
+            d["voce {0}: nell'Excel senza colore, ma il colore resta (non confermato) per «{1}»"] = "item {0}: no colour in Excel, but the colour stays (not confirmed) for «{1}»";
             d["la parte {0} è «{1}»: ammesso {2}"] = "part {0} is «{1}»: allowed {2}";
             d["testo in più alla fine: «{0}»"] = "extra text at the end: «{0}»";
             d["Copia «{0}» in colonna (uno per riga)"] = "Copy «{0}» as a column (one per line)";

@@ -1102,6 +1102,44 @@ namespace ModelProof
         /// in fondo alla cella così com'era, si sostituisce con quello nuovo (così un elemento aggiunto dopo entra nel
         /// suo gruppo); se l'utente l'ha modificato a mano, diventa testo suo e si aggiungono solo le annotazioni nuove.
         /// </summary>
+        /// <summary>Annotazioni a cui l'utente ha confermato di aver tolto il colore nell'Excel (vale per la prossima scrittura).</summary>
+        [IgnoreDataMember] public HashSet<NoteEntry> ApprovedUncolor = new HashSet<NoteEntry>();
+
+        /// <summary>
+        /// Prima di scrivere: annotazioni colorate (es. rosse = provvisorie) che nell'Excel risultano tornate normali.
+        /// Non si cambia niente: la decisione è dell'utente (può essere una scrittura precedente non finita).
+        /// </summary>
+        public List<NoteEntry> UncolorCandidates(ChecklistXlsx x)
+        {
+            var res = new List<NoteEntry>();
+            foreach (string voce in Voci())
+            {
+                ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == voce);
+                if (item == null || IsReplace(voce)) continue;
+                string existingText = Plain(x.GetRuns(item.Row, "M"));
+                string previous = GetGenerated(voce + "|M");
+                if (previous.Length == 0 || !existingText.EndsWith(previous, StringComparison.Ordinal)) continue;
+                AdoptColors(x, item.Row, existingText, existingText.Length - previous.Length, voce, res);
+            }
+            return res;
+        }
+
+        /// <summary>«Ricarica»: i colori messi a mano nell'Excel sul testo del plugin diventano quelli delle annotazioni.</summary>
+        public List<NoteEntry> AdoptExcelColors(ChecklistXlsx x)
+        {
+            var res = new List<NoteEntry>();
+            foreach (string voce in Voci())
+            {
+                ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == voce);
+                if (item == null || IsReplace(voce)) continue;
+                string existingText = Plain(x.GetRuns(item.Row, "M"));
+                string previous = GetGenerated(voce + "|M");
+                if (previous.Length == 0 || !existingText.EndsWith(previous, StringComparison.Ordinal)) continue;
+                AdoptColors(x, item.Row, existingText, existingText.Length - previous.Length, voce, null, res);
+            }
+            return res;
+        }
+
         public string WriteTo(ChecklistXlsx x, out int voci)
         {
             voci = 0;
@@ -1125,6 +1163,7 @@ namespace ModelProof
                 }
             }
             foreach (NoteEntry e in Entries) { e.Written = true; e.OldText = ""; e.Uncolor = false; }
+            if (ApprovedUncolor != null) ApprovedUncolor.Clear();
             Removed.Clear();
             Replace.Clear();   // la sostituzione vale una volta: dopo, il testo corretto a mano resta
             return log.ToString();
@@ -1286,7 +1325,7 @@ namespace ModelProof
         /// sicura della cella). Così alla
         /// riscrittura il colore resta e nel plugin si vede. Con l'Excel aperto solo se gli apici e i colori si sono letti.
         /// </summary>
-        private void AdoptColors(ChecklistXlsx x, int row, string existingText, int start, string voce)
+        private void AdoptColors(ChecklistXlsx x, int row, string existingText, int start, string voce, List<NoteEntry> uncolorOnly = null, List<NoteEntry> adopted = null)
         {
             if (x.Live != null && x.LiveRuns == null) return;   // Excel aperto ma colori non letti: non si tocca niente
             List<TextRun> rich = x.GetRunsRich(row, "M");
@@ -1317,10 +1356,27 @@ namespace ModelProof
                 if (seen.Count != 1) continue;
                 string found = seen.First();
                 string shortText = t.Length > 40 ? t.Substring(0, 40) + "…" : t;
+                if (uncolorOnly != null)
+                {
+                    // solo l'elenco di quelle tornate normali (per chiedere all'utente), senza cambiare niente
+                    if (found.Length == 0 && (e.Color ?? "").Length > 0 && sure) uncolorOnly.Add(e);
+                    continue;
+                }
+                if (adopted != null)
+                {
+                    // solo i colori messi a mano (alla «Ricarica»): togliere il colore si decide scrivendo
+                    if (found.Length == 6 && found != (e.Color ?? "")) { e.Color = found; e.Uncolor = false; adopted.Add(e); }
+                    continue;
+                }
                 if (found.Length == 6 && found != (e.Color ?? ""))
                 {
                     Log.Write("Checklist", L.F("voce {0}: colore {1} preso dall'Excel per «{2}»", voce, found, shortText));
                     e.Color = found;
+                }
+                else if (found.Length == 0 && (e.Color ?? "").Length > 0 && sure && (ApprovedUncolor == null || !ApprovedUncolor.Contains(e)))
+                {
+                    // non confermato dall'utente (es. scrittura precedente interrotta): il colore resta e si rimette
+                    Log.Write("Checklist", L.F("voce {0}: nell'Excel senza colore, ma il colore resta (non confermato) per «{1}»", voce, shortText));
                 }
                 else if (found.Length == 0 && (e.Color ?? "").Length > 0 && sure)
                 {

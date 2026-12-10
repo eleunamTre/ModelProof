@@ -1261,3 +1261,8 @@ ModelProof – registro delle modifiche
 243. Trascinando i risultati: se lo stesso elemento ha più problemi della stessa regola (es. due parti del codice
      diverse da quelle del livello) e nel file regole c'è una frase con «contiene» = «a + b», le sue righe diventano una
      e vanno in quella frase; nelle frasi dei singoli problemi restano solo gli elementi che hanno quello soltanto.
+
+244. Il colore delle annotazioni (es. rosso = provvisoria) non si toglie più da solo: se nell'Excel il testo risulta di
+     colore normale, prima di scrivere si chiede «No, rimetti il colore» / «Sì, l'ho tolto io» (una scrittura
+     interrotta lasciava il testo nero e il plugin lo prendeva per una modifica a mano).
+     «Ricarica» (Reload) prende subito i colori messi a mano nell'Excel (anche aperto e non salvato) sul testo del plugin.

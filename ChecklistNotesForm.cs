@@ -2710,6 +2710,7 @@ namespace ModelProof
             try { _xlsx = ChecklistXlsx.Read(_notes.ChecklistPath); _status.Text = L.T("Checklist ricaricata."); }
             catch (Exception ex) { Log.Error("Checklist", ex); _status.Text = L.F("Non riesco a leggere la checklist: {0}", ex.Message); }
             _lastSig = null;   // «Ricarica»: tutto da capo, Excel compreso
+            AdoptExcelColors();
             RenderSheet();
             OfferHandWritten();
         }
@@ -2737,6 +2738,26 @@ namespace ModelProof
                 foreach (var p in parts) _notes.HandIgnored.Add(HandKey(p));
                 Commit();
             }
+        }
+
+        /// <summary>
+        /// «Ricarica»: colori messi a mano nell'Excel (anche aperto e non salvato) sul testo del plugin → colore delle
+        /// annotazioni, così si vede subito nel plugin. Togliere il colore invece si conferma scrivendo.
+        /// </summary>
+        private void AdoptExcelColors()
+        {
+            if (_notes == null) return;
+            try
+            {
+                ChecklistXlsx x = ChecklistXlsx.Read(_notes.ChecklistPath);
+                if (ExcelLive.Responsive(_notes.ChecklistPath)) ExcelLive.FillLive(x);
+                List<NoteEntry> changed = _notes.AdoptExcelColors(x);
+                if (changed.Count == 0) return;
+                Commit();
+                FillList();
+                _status.Text = L.F("Colori presi dall'Excel per {0} annotazioni.", changed.Count);
+            }
+            catch (Exception ex) { Log.Error("Colori dall'Excel", ex); }
         }
 
         private static string HandKey(ChecklistNotes.HandPart p)
@@ -3339,6 +3360,25 @@ namespace ModelProof
                         if (_notes.LeftOut == null) _notes.LeftOut = new List<string>();
                         foreach (NoteEntry e in missing) _notes.LeftOut.Add(e.Voce + "\t" + NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"));
                     }
+                }
+                // annotazioni colorate (es. rosse = provvisorie) che nell'Excel risultano normali: lo ha fatto l'utente o
+                // è rimasta a metà una scrittura? si chiede, invece di togliere il colore da soli
+                _notes.ApprovedUncolor = new HashSet<NoteEntry>();
+                List<NoteEntry> uncolored = new List<NoteEntry>();
+                try { uncolored = _notes.UncolorCandidates(x); }
+                catch (Exception ex) { Log.Error("Colori nell'Excel", ex); }
+                if (uncolored.Count > 0)
+                {
+                    string list = string.Join("\n", uncolored.Take(6).Select(e =>
+                    {
+                        string t = NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1");
+                        return "• " + e.Voce + "  " + (t.Length > 70 ? t.Substring(0, 70) + "…" : t);
+                    })) + (uncolored.Count > 6 ? "\n" + L.F("… e altre {0}", uncolored.Count - 6) : "");
+                    int c = Choice(L.F("{0} annotazioni colorate (es. rosse = provvisorie) nell'Excel risultano di colore normale:", uncolored.Count) + "\n\n" + list + "\n\n" +
+                        L.T("Il colore l'hai tolto tu (sono definitive)? Se no, può essere una scrittura precedente non finita: lo rimetto."),
+                        L.T("No, rimetti il colore"), L.T("Sì, l'ho tolto io"), L.T("Annulla"));
+                    if (c < 0 || c == 2) return;
+                    if (c == 1) foreach (NoteEntry e in uncolored) _notes.ApprovedUncolor.Add(e);
                 }
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);
