@@ -890,6 +890,9 @@ namespace ModelProof
             d["－ meno"] = "－ less";
             d["Nella voce {0} c'è già un'annotazione uguale o quasi:"] = "Item {0} already has the same or an almost identical annotation:";
             d["Aggiungo comunque?"] = "Add it anyway?";
+            d["Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono. Ctrl+clic o tasto destro: solo il testo, senza gli elementi selezionati."] = "Creates an annotation with the elements selected in Revit (if any) and the text in the box (if any). IDs already written in the text are not repeated. Ctrl+click or right-click: text only, without the selected elements.";
+            d["＋ Solo il testo (senza gli elementi selezionati)"] = "＋ Text only (without the selected elements)";
+            d["Scrivi prima il testo del commento."] = "Write the comment text first.";
         }
     }
 }

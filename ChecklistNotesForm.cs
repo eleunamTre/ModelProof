@@ -303,8 +303,12 @@ namespace ModelProof
             ann.HandleCreated += fitChips;
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
-            new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono."));
-            add.Click += (s, e) => { if (_editing != null) SaveEdit(); else AddAnnotation(); };
+            new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono. Ctrl+clic o tasto destro: solo il testo, senza gli elementi selezionati."));
+            add.Click += (s, e) => { if (_editing != null) SaveEdit(); else AddAnnotation((ModifierKeys & Keys.Control) != 0); };
+            // solo il testo, anche con elementi selezionati in Revit (Ctrl+clic o tasto destro)
+            var addMenu = new ContextMenuStrip();
+            addMenu.Items.Add(L.T("＋ Solo il testo (senza gli elementi selezionati)"), null, (s, e) => { if (_editing == null) AddAnnotation(true); });
+            add.ContextMenuStrip = addMenu;
             _cancelEdit = new RoundButton { Text = L.T("✕ Annulla modifica"), AutoSize = true, Visible = false };
             _cancelEdit.Click += (s, e) => { EndEdit(); _status.Text = L.T("Modifica annullata."); };
             var insertSel = new RoundButton { Text = L.T("Inserisci ID nel testo"), AutoSize = true };
@@ -1120,10 +1124,11 @@ namespace ModelProof
         /// «Nuova annotazione»: elementi selezionati (o righe trascinate) + testo del riquadro; senza elementi, solo il
         /// testo. Se il testo contiene già gli ID degli elementi (scritti con «Inserisci ID nel testo»), non si ripetono.
         /// </summary>
-        private void AddAnnotation()
+        private void AddAnnotation(bool textOnly = false)
         {
             if (!Ready()) return;
-            bool hasElements = !_textFromDrop && (_dropped != null || _picked.Count > 0);
+            if (textOnly && _free.Text.Trim().Length == 0 && _drafts == null) { _status.Text = L.T("Scrivi prima il testo del commento."); return; }
+            bool hasElements = !textOnly && !_textFromDrop && (_dropped != null || _picked.Count > 0);
             _textFromDrop = false;
             int before = _notes.Entries.Count;
             if (_drafts != null) AddDrafts();

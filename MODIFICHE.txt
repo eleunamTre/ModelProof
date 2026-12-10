@@ -1185,3 +1185,6 @@ ModelProof – registro delle modifiche
 
 224. Colonna «file» delle frasi: «{entrambi}» = il file delle righe e l'altro file citato nel messaggio (confronti tra
      due modelli), es. «File ARC e MEP», ricavato dal messaggio invece che scritto a mano.
+
+225. Annotazione di solo testo anche con elementi selezionati in Revit: Ctrl+clic su «＋ Nuova annotazione», oppure
+     tasto destro → «＋ Solo il testo (senza gli elementi selezionati)».
