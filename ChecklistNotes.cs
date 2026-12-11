@@ -1407,7 +1407,11 @@ namespace ModelProof
                 if (adopted != null)
                 {
                     // solo i colori messi a mano (alla «Ricarica»): togliere il colore si decide scrivendo
-                    if (found.Length == 6 && found != (e.Color ?? "")) { e.Color = found; e.Uncolor = false; adopted.Add(e); }
+                    if (found.Length == 6 && found != (e.Color ?? ""))
+                    {
+                        Log.Write("Checklist", L.F("voce {0}: colore {1} preso dall'Excel per «{2}»", voce, found, shortText) + " (Ricarica)");
+                        e.Color = found; e.Uncolor = false; adopted.Add(e);
+                    }
                     continue;
                 }
                 if (found.Length == 6 && found != (e.Color ?? ""))

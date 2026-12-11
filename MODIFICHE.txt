@@ -1277,3 +1277,5 @@ ModelProof – registro delle modifiche
 247. Annotazioni nuove o modificate nel plugin senza colore: nell'Excel tutto il loro testo torna del colore normale
      (prima poteva restare il colore vecchio sulla parte rimasta uguale, es. il rosso di una provvisoria resa normale
      con testo aggiunto).
+
+248. Anche i colori presi dall'Excel con «Ricarica» si scrivono nel log («… preso dall'Excel … (Ricarica)»).
