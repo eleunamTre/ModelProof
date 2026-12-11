@@ -1013,7 +1013,7 @@ namespace ModelProof
                         foreach (NoteEntry e in byTheme)
                         {
                             if (!firstPart) runs.Add(new TextRun(" "));
-                            AddMarked(runs, e.Text.TrimEnd(';', ' '), e.Color, e.Uncolor);
+                            AddMarked(runs, e.Text.TrimEnd(';', ' '), e.Color, e.Uncolor || !e.Written);
                             if (e.Note > 0) runs.Add(new TextRun(e.Note.ToString(CultureInfo.InvariantCulture), true));   // la nota prima del «;»
                             runs.Add(new TextRun(";"));
                             firstPart = false;
@@ -1025,7 +1025,7 @@ namespace ModelProof
                     for (int i = 0; i < byTheme.Count; i++)
                     {
                         if (i > 0) runs.Add(new TextRun("; "));
-                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color, byTheme[i].Uncolor);
+                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color, byTheme[i].Uncolor || !byTheme[i].Written);
                     }
                     runs.Add(new TextRun(")"));
                     int note = byTheme.Max(e => e.Note);
@@ -1042,7 +1042,7 @@ namespace ModelProof
                     for (int i = 0; i < byTheme.Count; i++)
                     {
                         if (i > 0) runs.Add(new TextRun("; "));
-                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color, byTheme[i].Uncolor);
+                        AddMarked(runs, byTheme[i].Text.TrimEnd(';', ' '), byTheme[i].Color, byTheme[i].Uncolor || !byTheme[i].Written);
                     }
                     int gnote = byTheme.Max(e => e.Note);
                     if (gnote > 0) runs.Add(new TextRun(gnote.ToString(CultureInfo.InvariantCulture), true));
@@ -1444,7 +1444,7 @@ namespace ModelProof
                 int at = plain.IndexOf(oldT, StringComparison.Ordinal);
                 if (at < 0 || plain.IndexOf(oldT, at + 1, StringComparison.Ordinal) >= 0) continue;   // assente o ripetuto: in coda come prima
                 var newRuns = new List<TextRun>();
-                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '), e.Color, e.Uncolor);
+                AddMarked(newRuns, (e.Text ?? "").TrimEnd(';', ' '), e.Color, e.Uncolor || !e.Written);
                 foreach (TextRun t in newRuns) t.Generated = true;
                 runs = Splice(runs, at, oldT.Length, newRuns);
                 done.Add(e);

@@ -1273,3 +1273,7 @@ ModelProof – registro delle modifiche
 
 246. Le correzioni fatte a mano nell'Excel sul testo del plugin si elencano anche premendo «Scrivi», prima di scrivere
      (non serve più «Ricarica»).
+
+247. Annotazioni nuove o modificate nel plugin senza colore: nell'Excel tutto il loro testo torna del colore normale
+     (prima poteva restare il colore vecchio sulla parte rimasta uguale, es. il rosso di una provvisoria resa normale
+     con testo aggiunto).
