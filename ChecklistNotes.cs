@@ -1582,7 +1582,7 @@ namespace ModelProof
             { "Cable Tray Runs", "percorsi passerella portacavi" }, { "Conduit Runs", "percorsi canalina" },
             { "Levels", "livelli" }, { "Grids", "griglie" }, { "Materials", "materiali" }, { "Schedules", "abachi" },
             { "Rooms", "locali" }, { "Spaces", "spazi" }, { "Areas", "aree" }, { "Project Information", "informazioni sul progetto" },
-            { "Structural Beam Systems", "sistemi di travi strutturali" }, { "Railings", "ringhiere" }, { "Top Rails", "corrimano superiori" },
+            { "Structural Framing", "travi" }, { "Structural Beam Systems", "sistemi di travi strutturali" }, { "Railings", "ringhiere" }, { "Top Rails", "corrimano superiori" },
             { "Handrails", "corrimano" }, { "Balusters", "balaustre" }, { "Supports", "supporti" }, { "Landings", "pianerottoli" },
             { "Runs", "rampe" }, { "Stairs", "scale" }, { "Ramps", "rampe" }, { "Toposolid", "toposolidi" },
         };
