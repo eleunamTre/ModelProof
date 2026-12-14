@@ -3204,12 +3204,12 @@ namespace ModelProof
             foreach (string d in drafts) lines.Add(new SheetLine(SheetLineKind.Draft, "✎ " + ShortIdLists(d)) { DraftPart = true });
         }
 
-        private static readonly System.Text.RegularExpressions.Regex RxIdList = new System.Text.RegularExpressions.Regex(@"\d{4,9}(?:\s*,\s*\d{4,9}){30,}");
+        private static readonly System.Text.RegularExpressions.Regex RxLongIdList = new System.Text.RegularExpressions.Regex(@"\d{4,9}(?:\s*,\s*\d{4,9}){30,}");
 
         /// <summary>Anteprima: un elenco di più di 30 ID diventa i primi 30 e «… e altri N».</summary>
         private static string ShortIdLists(string text)
         {
-            return RxIdList.Replace(text ?? "", m =>
+            return RxLongIdList.Replace(text ?? "", m =>
             {
                 string[] ids = m.Value.Split(',');
                 return string.Join(",", ids.Take(30).Select(x => x.Trim())) + " " + L.F("… e altri {0}", ids.Length - 30);
