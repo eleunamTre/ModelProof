@@ -1090,6 +1090,19 @@ namespace ModelProof
         private void RedrawDraft()
         {
             if (_split.Panel2Collapsed) return;   // checklist a destra nascosta: niente da ridisegnare
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            try { RedrawDraftCore(); }
+            finally
+            {
+                // ridisegno lento = scrittura a scatti: nel registro, per capire con quanti elementi succede
+                if (watch.ElapsedMilliseconds > 150)
+                    Log.Write("Checklist", "bozza ridisegnata in " + watch.ElapsedMilliseconds + " ms (" + _picked.Count + " elementi selezionati, " +
+                        (_dropped != null ? _dropped.Count : 0) + " righe dei risultati)");
+            }
+        }
+
+        private void RedrawDraftCore()
+        {
             if (_lastBlocks != null && _lastBlocksVoce == CurrentVoce)
             {
                 SheetBlock b = _lastBlocks.Find(x => x.Id == _lastBlocksVoce);
@@ -3177,7 +3190,20 @@ namespace ModelProof
             }
             if (drafts.Count == 0) return;
             lines.Add(new SheetLine(SheetLineKind.Label, _editing != null ? L.T("Bozza della modifica") : L.T("Bozza (non ancora aggiunta)")) { DraftPart = true });
-            foreach (string d in drafts) lines.Add(new SheetLine(SheetLineKind.Draft, "✎ " + d) { DraftPart = true });
+            // elenchi di ID lunghi accorciati nella sola anteprima (con migliaia di ID impaginarla rallentava la scrittura)
+            foreach (string d in drafts) lines.Add(new SheetLine(SheetLineKind.Draft, "✎ " + ShortIdLists(d)) { DraftPart = true });
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxIdList = new System.Text.RegularExpressions.Regex(@"\d{4,9}(?:\s*,\s*\d{4,9}){30,}");
+
+        /// <summary>Anteprima: un elenco di più di 30 ID diventa i primi 30 e «… e altri N».</summary>
+        private static string ShortIdLists(string text)
+        {
+            return RxIdList.Replace(text ?? "", m =>
+            {
+                string[] ids = m.Value.Split(',');
+                return string.Join(",", ids.Take(30).Select(x => x.Trim())) + " " + L.F("… e altri {0}", ids.Length - 30);
+            });
         }
 
         private static string Sup(int note) { return note > 0 ? "\u0001" + note + "\u0002" : ""; }   // nota in apice, come nella cella

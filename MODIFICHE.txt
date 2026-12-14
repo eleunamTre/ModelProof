@@ -1306,3 +1306,7 @@ ModelProof – registro delle modifiche
      colonna è stretta, invece di sovrapporre i pulsanti alle caselle.
 
 254. Nome italiano di riserva per la categoria del telaio strutturale: «travi» (singolare «trave»).
+
+255. Bozza nella vista della checklist con molti elementi selezionati: gli elenchi di più di 30 ID si accorciano nella
+     sola anteprima («… e altri N»; l'annotazione resta intera). Se il ridisegno della bozza supera 150 ms si scrive
+     nel registro con il numero di elementi (per capire quando la casella di testo rallenta).
