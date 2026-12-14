@@ -1310,3 +1310,8 @@ ModelProof – registro delle modifiche
 255. Bozza nella vista della checklist con molti elementi selezionati: gli elenchi di più di 30 ID si accorciano nella
      sola anteprima («… e altri N»; l'annotazione resta intera). Se il ridisegno della bozza supera 150 ms si scrive
      nel registro con il numero di elementi (per capire quando la casella di testo rallenta).
+
+256. Sorveglianza dell'interfaccia (UiWatch): se la finestra resta ferma più di 150 ms, nel registro «ferma N ms; in
+     quel tempo: …» con le funzioni del plugin partite (RenderSheet, RedrawDraft, OnRevitSelection…) o «nessuna
+     funzione del plugin» se il tempo è passato fuori (Revit, Windows, Office). Per trovare la causa della casella
+     di testo lenta.

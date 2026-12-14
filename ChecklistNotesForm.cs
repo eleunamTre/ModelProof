@@ -137,6 +137,7 @@ namespace ModelProof
         /// <summary>Selezione cambiata in Revit (dal gestore dell'evento, già tradotta in elementi con file e categoria).</summary>
         public static void OnRevitSelection(List<PickedElement> picked)
         {
+            UiWatch.Mark("OnRevitSelection");
             if (!IsOpen) return;
             try { _instance.SetSelection(picked); } catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
         }
@@ -658,6 +659,7 @@ namespace ModelProof
             // menu a tendina con il bordo normale (quelli piatti, su fondo bianco, non si vedevano)
             foreach (ComboBox c in new[] { _voce, _theme, _file }) c.FlatStyle = FlatStyle.Standard;
             Shown += (s, e) => ActiveControl = _list;   // la voce non resta evidenziata in blu
+            HandleCreated += (s, e) => UiWatch.Start(this);   // registro dei blocchi dell'interfaccia (scrittura lenta)
             string last = Settings.Current.ChecklistPath;
             if (!string.IsNullOrEmpty(last) && File.Exists(last)) LoadChecklist(last);
             else _path.Text = L.T("scegli il file Excel della checklist");
@@ -1008,6 +1010,7 @@ namespace ModelProof
 
         private void VoceChanged()
         {
+            UiWatch.Mark("VoceChanged");
             string voce = CurrentVoce;
             try { UpdateChips(); } catch (Exception ex) { Log.Error("Valori dai risultati", ex); }
             _filling = true;
@@ -1103,6 +1106,7 @@ namespace ModelProof
 
         private void RedrawDraftCore()
         {
+            UiWatch.Mark("RedrawDraft");
             if (_lastBlocks != null && _lastBlocksVoce == CurrentVoce)
             {
                 SheetBlock b = _lastBlocks.Find(x => x.Id == _lastBlocksVoce);
@@ -1126,6 +1130,7 @@ namespace ModelProof
 
         private void UpdateSelectionLabel()
         {
+            UiWatch.Mark("UpdateSelectionLabel");
             if (_dropped != null)
             {
                 int msgs = _dropped.Select(i => i.Message).Distinct().Count();
@@ -1766,6 +1771,7 @@ namespace ModelProof
         /// <summary>Elementi delle annotazioni selezionate nell'elenco → selezione di Revit (per file).</summary>
         private void SelectInRevit()
         {
+            UiWatch.Mark("SelectInRevit");
             var sel = SelectedEntries();
             if (sel.Count == 0) return;
             // un file alla volta (Revit seleziona un insieme solo): quello della prima annotazione
@@ -1826,6 +1832,7 @@ namespace ModelProof
 
         public static void ResultsSelectionChanged()
         {
+            UiWatch.Mark("ResultsSelectionChanged");
             if (!IsOpen) return;
             try { _instance.UpdateChips(); } catch (Exception ex) { Log.Error("Valori dai risultati", ex); }
         }
@@ -1842,6 +1849,7 @@ namespace ModelProof
         /// </summary>
         private void UpdateChips()
         {
+            UiWatch.Mark("UpdateChips");
             if (_chips == null) return;
             List<Issue> rows = RowsForChips();
             // stesse righe di prima: niente da rifare (rifare i pulsanti sposta tutta la colonna: sfarfallio)
@@ -2272,6 +2280,7 @@ namespace ModelProof
 
         private void FillList()
         {
+            UiWatch.Mark("FillList");
             _list.BeginUpdate();
             _list.Items.Clear();
             string voce = CurrentVoce;
@@ -2310,6 +2319,7 @@ namespace ModelProof
 
         private void UpdatePreview()
         {
+            UiWatch.Mark("UpdatePreview");
             string voce = CurrentVoce;
             if (_notes == null || voce == null) { _preview.Text = ""; return; }
             string m = ChecklistNotes.Plain(_notes.Compose(voce));
@@ -3217,6 +3227,7 @@ namespace ModelProof
         /// </summary>
         private void RenderSheet()
         {
+            UiWatch.Mark("RenderSheet");
             if (_split == null || _split.Panel2Collapsed) return;
             bool wasFilling = _filling;
             _filling = true;
