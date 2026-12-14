@@ -166,6 +166,37 @@ namespace ModelProof
     /// del suo file («File ARC»…: il modello aperto o i collegamenti con quell'etichetta); se il file non si riconosce,
     /// si cercano nel modello aperto e poi nei collegamenti.
     /// </summary>
+    /// <summary>Toglie la selezione in Revit (come Esc), per «📌 Tieni la selezione»: con certi elementi selezionati
+    /// Revit rende lenta ogni battuta nella finestra delle annotazioni.</summary>
+    internal sealed class ChecklistDeselect : IExternalEventHandler
+    {
+        private static ExternalEvent _event;
+
+        public static void Init()
+        {
+            if (_event == null) _event = ExternalEvent.Create(new ChecklistDeselect());
+        }
+
+        public static bool Request()
+        {
+            if (_event == null) return false;
+            _event.Raise();
+            return true;
+        }
+
+        public void Execute(UIApplication app)
+        {
+            try
+            {
+                UIDocument uidoc = app.ActiveUIDocument;
+                if (uidoc != null) uidoc.Selection.SetElementIds(new List<ElementId>());
+            }
+            catch (Exception ex) { Log.Error("Togli la selezione", ex); }
+        }
+
+        public string GetName() { return "ModelProof – togli la selezione in Revit"; }
+    }
+
     internal sealed class ChecklistShow : IExternalEventHandler
     {
         private static ExternalEvent _event;
@@ -359,6 +390,7 @@ namespace ModelProof
                 ViewCapture.Init();
                 ChecklistLinkPick.Init();
                 ChecklistShow.Init();
+                ChecklistDeselect.Init();
                 CheckModel.Init();
                 ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null, doc.PathName);
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());

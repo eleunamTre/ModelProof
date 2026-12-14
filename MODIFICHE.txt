@@ -1341,3 +1341,6 @@ ModelProof – registro delle modifiche
      annotazioni: le stesse scelte dei menu col tasto destro, che restano), «Checklist aperta» (cartella delle copie
      di sicurezza e della copia .mpnotes della checklist aperta nella finestra delle annotazioni). «Opzioni
      geometria» resta a parte.
+
+263. «📌 Tieni la selezione» toglie anche la selezione in Revit (come Esc, con un evento esterno): non serve più passare
+     da Revit. «Inserisci ID nel testo» e la nuova annotazione usano gli elementi tenuti.

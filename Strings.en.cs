@@ -443,6 +443,8 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["📌 Selezione tenuta ({0} elementi) e tolta in Revit: scrivi pure, «Inserisci ID nel testo» e la nuova annotazione usano questi elementi."] = "📌 Selection kept ({0} elements) and cleared in Revit: type freely, «Insert IDs in the text» and the new annotation use these elements.";
+            d["Tieni la selezione: gli elementi scelti restano qui e in Revit la selezione si toglie (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."] = "Keep the selection: the chosen elements stay here and the selection in Revit is cleared (with some elements selected Revit makes typing slow). It turns off by itself after the annotation is added.";
             d["Generale"] = "General";
             d["Checklist aperta"] = "Open checklist";
             d["Lingua di finestre e messaggi"] = "Language of windows and messages";

@@ -309,7 +309,7 @@ namespace ModelProof
             // 📌 Tieni la selezione: gli elementi scelti restano anche togliendo la selezione in Revit (Esc). Con certi
             // elementi selezionati Revit rallenta ogni tasto: così si scrive con Revit senza selezione
             _pin = new RoundToggle { Text = "📌", AutoSize = false, Size = new Size(30, 24), TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(4, 2, 0, 0) };
-            new ToolTip().SetToolTip(_pin, L.T("Tieni la selezione: gli elementi scelti restano qui anche se in Revit premi Esc (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."));
+            new ToolTip().SetToolTip(_pin, L.T("Tieni la selezione: gli elementi scelti restano qui e in Revit la selezione si toglie (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."));
             _pin.CheckedChanged += (s, e) =>
             {
                 if (_filling) return;
@@ -322,7 +322,10 @@ namespace ModelProof
                 if (_pin.Checked)
                 {
                     _revitWhilePinned = null;
-                    _status.Text = L.F("📌 Selezione tenuta ({0} elementi): ora puoi premere Esc in Revit e scrivere.", _picked.Count);
+                    // la selezione in Revit si toglie da qui (come Esc): la casella torna veloce, gli elementi restano qui
+                    bool cleared = ChecklistDeselect.Request();
+                    _status.Text = cleared ? L.F("📌 Selezione tenuta ({0} elementi) e tolta in Revit: scrivi pure, «Inserisci ID nel testo» e la nuova annotazione usano questi elementi.", _picked.Count)
+                        : L.F("📌 Selezione tenuta ({0} elementi): ora puoi premere Esc in Revit e scrivere.", _picked.Count);
                 }
                 else Unpin(true);
                 UpdateSelectionLabel();
