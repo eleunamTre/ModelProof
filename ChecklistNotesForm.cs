@@ -135,11 +135,45 @@ namespace ModelProof
         }
 
         /// <summary>Selezione cambiata in Revit (dal gestore dell'evento, già tradotta in elementi con file e categoria).</summary>
-        public static void OnRevitSelection(List<PickedElement> picked)
+        /// <summary>Selezione arrivata da Revit. explicitPick = scelta apposta per la finestra (collegamenti, apertura):
+        /// vale anche con «📌 Tieni la selezione» acceso (che si spegne).</summary>
+        public static void OnRevitSelection(List<PickedElement> picked, bool explicitPick = false)
         {
             UiWatch.Mark("OnRevitSelection");
             if (!IsOpen) return;
-            try { _instance.SetSelection(picked); } catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+            try
+            {
+                if (_instance._pin != null && _instance._pin.Checked)
+                {
+                    if (!explicitPick)
+                    {
+                        // selezione tenuta: quella di Revit si ricorda e vale quando si toglie il 📌
+                        _instance._revitWhilePinned = picked ?? new List<PickedElement>();
+                        return;
+                    }
+                    _instance.Unpin(false);
+                }
+                _instance.SetSelection(picked);
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
+        }
+
+        private RoundToggle _pin;                          // 📌 Tieni la selezione
+        private List<PickedElement> _revitWhilePinned;     // selezione di Revit arrivata mentre era tenuta
+
+        /// <summary>Spegne «📌 Tieni la selezione»; applyRevit = si prende la selezione attuale di Revit.</summary>
+        private void Unpin(bool applyRevit)
+        {
+            if (_pin == null) return;
+            if (_pin.Checked)
+            {
+                _filling = true;
+                try { _pin.Checked = false; } finally { _filling = false; }
+            }
+            List<PickedElement> r = _revitWhilePinned;
+            _revitWhilePinned = null;
+            if (applyRevit && r != null) SetSelection(r);
+            UpdateSelectionLabel();
         }
 
         private ChecklistNotesForm()
@@ -268,10 +302,33 @@ namespace ModelProof
             var search = new RoundButton { Text = L.T("🔍 Cerca…"), AutoSize = true };
             new ToolTip().SetToolTip(search, L.T("Cerca gli ID selezionati (o un testo) nelle annotazioni di tutte le voci e nei commenti dell'Excel: dove sono già stati scritti e cosa (Ctrl+F)."));
             search.Click += (s, e) => SearchNotes();
+            // 📌 Tieni la selezione: gli elementi scelti restano anche togliendo la selezione in Revit (Esc). Con certi
+            // elementi selezionati Revit rallenta ogni tasto: così si scrive con Revit senza selezione
+            _pin = new RoundToggle { Text = "📌", AutoSize = false, Size = new Size(30, 24), TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(4, 2, 0, 0) };
+            new ToolTip().SetToolTip(_pin, L.T("Tieni la selezione: gli elementi scelti restano qui anche se in Revit premi Esc (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."));
+            _pin.CheckedChanged += (s, e) =>
+            {
+                if (_filling) return;
+                if (_pin.Checked && _picked.Count == 0)
+                {
+                    _filling = true; try { _pin.Checked = false; } finally { _filling = false; }
+                    _status.Text = L.T("Seleziona prima gli elementi in Revit, poi premi 📌.");
+                    return;
+                }
+                if (_pin.Checked)
+                {
+                    _revitWhilePinned = null;
+                    _status.Text = L.F("📌 Selezione tenuta ({0} elementi): ora puoi premere Esc in Revit e scrivere.", _picked.Count);
+                }
+                else Unpin(true);
+                UpdateSelectionLabel();
+            };
             var pickBox = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = Padding.Empty };
             pickLinks.Margin = new Padding(0, 0, 0, 2); search.Margin = new Padding(0, 2, 0, 0);
-            search.MinimumSize = new Size(pickLinks.PreferredSize.Width, 0);
-            pickBox.Controls.Add(pickLinks); pickBox.Controls.Add(search);
+            search.MinimumSize = new Size(Math.Max(40, pickLinks.PreferredSize.Width - _pin.Width - _pin.Margin.Left), 0);
+            var searchRow = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = Padding.Empty };
+            searchRow.Controls.Add(search); searchRow.Controls.Add(_pin);
+            pickBox.Controls.Add(pickLinks); pickBox.Controls.Add(searchRow);
             r3.Controls.Add(_selection); r3.Controls.Add(pickBox);
             WrapIn(_selection, ann, 150);
             ann.Controls.Add(r3);
@@ -308,7 +365,14 @@ namespace ModelProof
             var r5 = Flow();
             var add = _add = new RoundButton { Text = L.T("＋ Nuova annotazione"), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f) };
             new ToolTip().SetToolTip(add, L.T("Crea un'annotazione con gli elementi selezionati in Revit (se ci sono) e il testo del riquadro (se c'è). Se gli ID sono già scritti nel testo non si ripetono. Ctrl+clic o tasto destro: solo il testo, senza gli elementi selezionati."));
-            add.Click += (s, e) => { if (_editing != null) SaveEdit(); else AddAnnotation((ModifierKeys & Keys.Control) != 0); };
+            add.Click += (s, e) =>
+            {
+                if (_editing != null) { SaveEdit(); return; }
+                int before = _notes != null ? _notes.Entries.Count : 0;
+                AddAnnotation((ModifierKeys & Keys.Control) != 0);
+                // annotazione aggiunta: la selezione tenuta ha fatto il suo lavoro
+                if (_notes != null && _notes.Entries.Count > before && _pin.Checked) Unpin(true);
+            };
             // solo il testo, anche con elementi selezionati in Revit (Ctrl+clic o tasto destro)
             var addMenu = new ContextMenuStrip();
             addMenu.Items.Add(L.T("＋ Solo il testo (senza gli elementi selezionati)"), null, (s, e) => { if (_editing == null) AddAnnotation(true); });
@@ -1142,7 +1206,7 @@ namespace ModelProof
                 return;
             }
             if (_picked.Count == 0) { _selection.Text = L.T("Nessun elemento selezionato in Revit (o trascina qui righe dai risultati della verifica)."); return; }
-            _selection.Text = string.Join("\n", _picked.GroupBy(p => p.File).Select(g => g.Key + ": " + ChecklistNaming.ItemText(g, _cfg)));
+            _selection.Text = (_pin != null && _pin.Checked ? "📌 " : "") + string.Join("\n", _picked.GroupBy(p => p.File).Select(g => g.Key + ": " + ChecklistNaming.ItemText(g, _cfg)));
             if (_selection.Text.Length > 400) _selection.Text = _selection.Text.Substring(0, 400) + "…";
         }
 

@@ -443,6 +443,9 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Tieni la selezione: gli elementi scelti restano qui anche se in Revit premi Esc (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."] = "Keep the selection: the chosen elements stay here even if you press Esc in Revit (with some elements selected Revit makes typing slow). It turns off by itself after the annotation is added.";
+            d["Seleziona prima gli elementi in Revit, poi premi 📌."] = "Select the elements in Revit first, then press 📌.";
+            d["📌 Selezione tenuta ({0} elementi): ora puoi premere Esc in Revit e scrivere."] = "📌 Selection kept ({0} elements): you can now press Esc in Revit and type.";
             d["Testi delle note usate nella voce scelta: per tutte le voci o solo per questa (es. un rimando). Da lì «Tutte le note…» per la tabella completa."] = "Texts of the notes used in the chosen item: for all items or only for this one (e.g. a cross-reference). From there «All notes…» for the full table.";
             d["Note della voce {0}…"] = "Notes of item {0}…";
             d["Note della voce {0}"] = "Notes of item {0}";

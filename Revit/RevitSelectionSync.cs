@@ -152,7 +152,7 @@ namespace ModelProof
                 catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return; }
                 if (refs == null || refs.Count == 0) return;
                 try { uidoc.Selection.SetReferences(refs); } catch { }   // evidenziati in Revit
-                ChecklistNotesForm.OnRevitSelection(ChecklistSelection.Picked(uidoc.Document, refs, null));
+                ChecklistNotesForm.OnRevitSelection(ChecklistSelection.Picked(uidoc.Document, refs, null), true);
                 ChecklistNotesForm.BackAfterPick();
             }
             catch (Exception ex) { Log.Error("Elementi dei collegamenti", ex); }
@@ -362,7 +362,7 @@ namespace ModelProof
                 CheckModel.Init();
                 ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null, doc.PathName);
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());
-                ChecklistNotesForm.OnRevitSelection(picked);
+                ChecklistNotesForm.OnRevitSelection(picked, true);
                 return Autodesk.Revit.UI.Result.Succeeded;
             }
             catch (Exception ex)

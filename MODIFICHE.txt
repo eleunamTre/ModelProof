@@ -1321,3 +1321,8 @@ ModelProof – registro delle modifiche
 
 258. Cattura dell'immagine: nel registro la richiesta a Revit (Accepted / Pending…) e dopo quanto Revit la esegue, per
      capire perché con certi elementi selezionati la cattura non parte.
+
+259. «📌 Tieni la selezione» (accanto a «🔍 Cerca…»): gli elementi scelti restano nella finestra anche togliendo la
+     selezione in Revit (Esc) o cambiandola; con certi elementi selezionati Revit rende lenta ogni battuta, così si
+     scrive con Revit senza selezione. Si spegne da solo dopo «＋ Nuova annotazione» (poi vale la selezione attuale di
+     Revit) o a mano; «Dai collegamenti…» e la riapertura della finestra lo spengono.
