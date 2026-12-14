@@ -48,7 +48,7 @@ namespace ModelProof
             {
                 try
                 {
-                    Thread.Sleep(50);
+                    Thread.Sleep(250);   // non troppo spesso: ogni messaggio fa lavorare anche Revit
                     Control ui = _ui;
                     if (ui == null || ui.IsDisposed) { _thread = null; return; }
                     if (!ui.IsHandleCreated) continue;

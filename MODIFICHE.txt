@@ -1315,3 +1315,6 @@ ModelProof – registro delle modifiche
      quel tempo: …» con le funzioni del plugin partite (RenderSheet, RedrawDraft, OnRevitSelection…) o «nessuna
      funzione del plugin» se il tempo è passato fuori (Revit, Windows, Office). Per trovare la causa della casella
      di testo lenta.
+
+257. Sorveglianza dell'interfaccia spenta di base (si accende con «UiWatch»: true in settings.json) e ogni 250 ms:
+     i messaggi ogni 50 ms facevano lavorare Revit di continuo (ogni messaggio = un giro di aggiornamenti di Revit).

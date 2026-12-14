@@ -659,7 +659,9 @@ namespace ModelProof
             // menu a tendina con il bordo normale (quelli piatti, su fondo bianco, non si vedevano)
             foreach (ComboBox c in new[] { _voce, _theme, _file }) c.FlatStyle = FlatStyle.Standard;
             Shown += (s, e) => ActiveControl = _list;   // la voce non resta evidenziata in blu
-            HandleCreated += (s, e) => UiWatch.Start(this);   // registro dei blocchi dell'interfaccia (scrittura lenta)
+            // registro dei blocchi dell'interfaccia: solo se acceso a mano in settings.json («UiWatch»: true). Spento di base:
+            // i suoi messaggi ogni 50 ms fanno lavorare Revit di continuo e rallentano tutto
+            if (Settings.Current.UiWatch) HandleCreated += (s, e) => UiWatch.Start(this);
             string last = Settings.Current.ChecklistPath;
             if (!string.IsNullOrEmpty(last) && File.Exists(last)) LoadChecklist(last);
             else _path.Text = L.T("scegli il file Excel della checklist");

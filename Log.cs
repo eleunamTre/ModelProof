@@ -84,6 +84,8 @@ namespace ModelProof
         [DataMember] public double PerimeterAllowedM = 0.20;
         /// <summary>Ultima checklist Excel usata nella finestra «Annotazioni checklist».</summary>
         [DataMember] public string ChecklistPath;
+        /// <summary>Diagnosi: registro dei blocchi dell'interfaccia (UiWatch). Spento di base.</summary>
+        [DataMember] public bool UiWatch;
         /// <summary>Checklist usata con ogni modello («percorso modello\tpercorso checklist»).</summary>
         [DataMember] public List<string> ChecklistByModel = new List<string>();
         /// <summary>«Invia al Word» acceso nella finestra delle annotazioni.</summary>
