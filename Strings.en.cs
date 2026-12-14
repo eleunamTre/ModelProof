@@ -443,6 +443,17 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Testi delle note usate nella voce scelta: per tutte le voci o solo per questa (es. un rimando). Da lì «Tutte le note…» per la tabella completa."] = "Texts of the notes used in the chosen item: for all items or only for this one (e.g. a cross-reference). From there «All notes…» for the full table.";
+            d["Note della voce {0}…"] = "Notes of item {0}…";
+            d["Note della voce {0}"] = "Notes of item {0}";
+            d["In questa voce non ci sono note: scegli il numero nella casella «Nota» in alto, poi riapri."] = "This item has no notes: choose the number in the «Note» box above, then open again.";
+            d["Testo di ogni nota in questa voce. «Solo in questa voce»: un testo diverso dalle altre voci (es. «vedi voce 8.6»); le altre voci tengono il loro. Senza la spunta il testo vale per tutte le voci che usano la nota."] = "Text of each note in this item. «Only in this item»: a text different from the other items (e.g. «see item 8.6»); the other items keep theirs. Unticked, the text applies to all items using the note.";
+            d["Solo in questa voce"] = "Only in this item";
+            d["Nelle altre voci resta: «{0}»"] = "The other items keep: «{0}»";
+            d["Nelle altre voci la nota non ha testo."] = "In the other items the note has no text.";
+            d["Il testo vale anche per le voci {0}."] = "The text also applies to items {0}.";
+            d["Testo per tutte le voci (ora è usata solo qui)."] = "Text for all items (currently used only here).";
+            d["Tutte le note…"] = "All notes…";
             d["Copia automatica in un'altra cartella…"] = "Automatic copy in another folder…";
             d["Copia automatica accanto alla checklist"] = "Automatic copy next to the checklist";
             d["Copia automatica delle annotazioni: accanto alla checklist."] = "Automatic copy of the annotations: next to the checklist.";

@@ -221,7 +221,8 @@ namespace ModelProof
             _file = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 96 };
             _note = new NumericUpDown { Minimum = 0, Maximum = 30, Width = 44 };
             var notes = new RoundButton { Text = L.T("Note…"), AutoSize = true };
-            notes.Click += (s, e) => EditNotes();
+            notes.Click += (s, e) => { if (CurrentVoce != null) EditVoceNotes(CurrentVoce); else EditNotes(); };
+            new ToolTip().SetToolTip(notes, L.T("Testi delle note usate nella voce scelta: per tutte le voci o solo per questa (es. un rimando). Da lì «Tutte le note…» per la tabella completa."));
             var star = new RoundButton { Text = "★", Size = new Size(28, 24), AutoSize = false, Margin = new Padding(2, 2, 6, 0) };
             new ToolTip().SetToolTip(star, L.T("Salva il tema scritto (con la nota) per questa voce: lo ritrovi nell'elenco dei temi in ogni checklist. Tasto destro per toglierlo."));
             star.Click += (s, e) => SaveTheme();
@@ -581,6 +582,7 @@ namespace ModelProof
                 PickVoce(id);
                 var m = new ContextMenuStrip();
                 m.Items.Add(L.T("Acquisisci il testo scritto a mano…"), null, (s, e) => ImportHandWritten(false));
+                m.Items.Add(L.F("Note della voce {0}…", id), null, (s, e) => EditVoceNotes(id));
                 m.Items.Add(new ToolStripSeparator());
                 m.Items.Add(L.T("Riscrivi commenti e note"), null, (s, e) => Rewrite(id, "M", "N"));
                 m.Items.Add(L.T("Riscrivi solo i commenti"), null, (s, e) => Rewrite(id, "M"));
@@ -2520,6 +2522,101 @@ namespace ModelProof
         /// Note della colonna N in una tabella: numero, testo, voci dove sono usate. Le note usate nelle annotazioni ma
         /// senza testo compaiono già, evidenziate. Righe nuove in fondo, Canc per togliere.
         /// </summary>
+        /// <summary>
+        /// Note della voce: per ogni nota usata nella voce (e quella scelta in alto) il testo che avrà qui, con «Solo in
+        /// questa voce» per un testo diverso dalle altre voci (es. un rimando); senza, il testo vale per tutte le voci
+        /// e si dice dove altro cambia.
+        /// </summary>
+        private void EditVoceNotes(string voce)
+        {
+            if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            var numbers = _notes.Entries.Where(e => e.Voce == voce).SelectMany(e => e.AllNotes()).ToList();
+            if (_note.Value > 0 && voce == CurrentVoce) numbers.Add((int)_note.Value);
+            numbers = numbers.Distinct().OrderBy(n => n).ToList();
+            var usedIn = _notes.Entries.SelectMany(e => e.AllNotes().Distinct().Select(n => new { N = n, e.Voce })).GroupBy(x => x.N)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Voce).Distinct().ToList());
+            using (var f = new MpForm { Text = L.F("Note della voce {0}", voce), StartPosition = FormStartPosition.CenterParent, Size = new Size(760, 420), MinimumSize = new Size(520, 260), MinimizeBox = false, ShowInTaskbar = false })
+            {
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 4), MaximumSize = new Size(720, 0), ForeColor = UiTheme.Muted,
+                    Text = numbers.Count == 0
+                        ? L.T("In questa voce non ci sono note: scegli il numero nella casella «Nota» in alto, poi riapri.")
+                        : L.T("Testo di ogni nota in questa voce. «Solo in questa voce»: un testo diverso dalle altre voci (es. «vedi voce 8.6»); le altre voci tengono il loro. Senza la spunta il testo vale per tutte le voci che usano la nota.") };
+                var rowsPanel = new TableLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, ColumnCount = 3, Padding = new Padding(8, 4, 8, 4) };
+                rowsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                rowsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                rowsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                var rows = new List<Tuple<int, TextBox, CheckBox>>();
+                foreach (int n in numbers)
+                {
+                    bool specific = _notes.Notes.Any(x => x.Number == n && (x.Voce ?? "") == voce && (x.Text ?? "").Length > 0);
+                    string general = _notes.NoteText(n);
+                    List<string> others;
+                    usedIn.TryGetValue(n, out others);
+                    others = (others ?? new List<string>()).Where(v => v != voce && !_notes.Notes.Any(x => x.Number == n && (x.Voce ?? "") == v && (x.Text ?? "").Length > 0)).ToList();
+                    var num = new Label { Text = n.ToString(CultureInfo.InvariantCulture), AutoSize = true, Font = new Font(Font.FontFamily, 11f, FontStyle.Bold), Margin = new Padding(0, 6, 8, 0) };
+                    var box = new TextBox { Text = _notes.NoteText(n, voce), Multiline = true, Height = 52, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, Margin = new Padding(0, 3, 6, 0) };
+                    var only = new CheckBox { Text = L.T("Solo in questa voce"), AutoSize = true, Checked = specific, Margin = new Padding(0, 6, 0, 0) };
+                    var info = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 8), MaximumSize = new Size(560, 0) };
+                    Action showInfo = () =>
+                    {
+                        if (only.Checked)
+                            info.Text = general.Length > 0 ? L.F("Nelle altre voci resta: «{0}»", general) : L.T("Nelle altre voci la nota non ha testo.");
+                        else
+                            info.Text = others.Count > 0 ? L.F("Il testo vale anche per le voci {0}.", string.Join(", ", others)) : L.T("Testo per tutte le voci (ora è usata solo qui).");
+                    };
+                    only.CheckedChanged += (s, e) =>
+                    {
+                        // togliendo la spunta si torna al testo generale (quello scritto per la voce si perde all'OK)
+                        if (!only.Checked && specific) box.Text = general;
+                        showInfo();
+                    };
+                    showInfo();
+                    int r = rowsPanel.RowCount;
+                    rowsPanel.Controls.Add(num, 0, r);
+                    rowsPanel.Controls.Add(box, 1, r);
+                    rowsPanel.Controls.Add(only, 2, r);
+                    rowsPanel.Controls.Add(info, 1, r + 1);
+                    rowsPanel.RowCount = r + 2;
+                    rows.Add(Tuple.Create(n, box, only));
+                }
+                var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
+                var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
+                var all = new RoundButton { Text = L.T("Tutte le note…"), AutoSize = true };
+                bool openAll = false;
+                all.Click += (s, e) => { openAll = true; f.DialogResult = DialogResult.OK; };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
+                bar.Controls.Add(cancel); bar.Controls.Add(ok); bar.Controls.Add(all);
+                f.Controls.Add(rowsPanel); f.Controls.Add(help); f.Controls.Add(bar);
+                f.CancelButton = cancel;
+                UiTheme.Apply(f, ok);
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                foreach (var t in rows)
+                {
+                    int n = t.Item1;
+                    string text = t.Item2.Text.Trim().Replace("\r\n", " ").Replace("\n", " ");
+                    if (t.Item3.Checked)
+                    {
+                        _notes.Notes.RemoveAll(x => x.Number == n && (x.Voce ?? "") == voce);
+                        if (text.Length > 0) _notes.Notes.Add(new FootNote { Number = n, Voce = voce, Text = text });
+                    }
+                    else
+                    {
+                        _notes.Notes.RemoveAll(x => x.Number == n && (x.Voce ?? "") == voce);
+                        if (text.Length > 0)
+                        {
+                            _notes.Notes.RemoveAll(x => x.Number == n && string.IsNullOrEmpty(x.Voce));
+                            _notes.Notes.Add(new FootNote { Number = n, Voce = "", Text = text });
+                        }
+                    }
+                }
+                Commit();
+                UpdatePreview();
+                RenderSheet();
+                CheckNoteTexts();
+                if (openAll) EditNotes();
+            }
+        }
+
         private void EditNotes()
         {
             if (_notes == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
