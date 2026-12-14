@@ -262,12 +262,18 @@ namespace ModelProof
             if (_event == null) return false;
             _instance._hide = hide;
             _instance._done = done;
-            _event.Raise();
+            ExternalEventRequest r = _event.Raise();
+            _requested = DateTime.Now;
+            // quando Revit non esegue la cattura (es. con certi elementi selezionati): si vede se la richiesta è arrivata
+            Log.Write("Cattura", "richiesta a Revit: " + r);
             return true;
         }
 
+        private static DateTime _requested = DateTime.MinValue;
+
         public void Execute(UIApplication app)
         {
+            Log.Write("Cattura", "eseguita da Revit dopo " + Math.Round((DateTime.Now - _requested).TotalMilliseconds) + " ms");
             System.Drawing.Bitmap shot = null;
             System.Drawing.Rectangle view = System.Drawing.Rectangle.Empty;
             double opacity = 1;

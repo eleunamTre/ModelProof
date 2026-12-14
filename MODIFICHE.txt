@@ -1318,3 +1318,6 @@ ModelProof – registro delle modifiche
 
 257. Sorveglianza dell'interfaccia spenta di base (si accende con «UiWatch»: true in settings.json) e ogni 250 ms:
      i messaggi ogni 50 ms facevano lavorare Revit di continuo (ogni messaggio = un giro di aggiornamenti di Revit).
+
+258. Cattura dell'immagine: nel registro la richiesta a Revit (Accepted / Pending…) e dopo quanto Revit la esegue, per
+     capire perché con certi elementi selezionati la cattura non parte.
