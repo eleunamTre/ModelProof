@@ -84,7 +84,7 @@ namespace ModelProof
     /// si cancellano, così ci si lavora in più giorni e si riscrive la checklist quando si vuole.
     /// </summary>
     [DataContract]
-    internal sealed class ChecklistNotes
+    internal sealed partial class ChecklistNotes
     {
         [DataMember] public string ChecklistPath = "";
         [DataMember] public List<NoteEntry> Entries = new List<NoteEntry>();
@@ -367,6 +367,13 @@ namespace ModelProof
         }
 
         /// <summary>La checklist ha già annotazioni salvate dal plugin (per quel percorso).</summary>
+        /// <summary>Ultimo salvataggio delle annotazioni di questa checklist su questo PC (MinValue se non ce ne sono).</summary>
+        public static DateTime SavedUtc(string checklist)
+        {
+            string p = PathFor(checklist);
+            return File.Exists(p) ? File.GetLastWriteTimeUtc(p) : DateTime.MinValue;
+        }
+
         public static bool HasSaved(string checklist)
         {
             string p = PathFor(checklist);

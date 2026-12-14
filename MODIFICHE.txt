@@ -1284,3 +1284,11 @@ ModelProof – registro delle modifiche
      finestra delle annotazioni da un modello, carica quella. Se il modello non ne ha ancora una e quella caricata sta
      in un'altra cartella (non sotto la cartella che contiene quella del modello), chiede se sceglierne un'altra
      («Scegli la checklist…» / «Usa questa» / «Più tardi»).
+
+250. Esporta / importa le annotazioni: «Esporta / importa ▾» sopra la vista della checklist. Un file «.mpnotes» (zip)
+     con annotazioni, note numerate, colori, collegamenti e immagini, senza i percorsi di questo PC; importando si sceglie
+     «Aggiungi le mancanti» o «Sostituisci tutto» (Ctrl+Z torna a prima). Il Word si cerca accanto all'Excel.
+     Copia automatica accanto all'Excel («nome checklist.mpnotes»): si aggiorna dopo ogni scrittura e alla chiusura della
+     finestra, solo se il contenuto è cambiato. Aprendo una checklist: se su questo PC non ci sono annotazioni e la copia
+     c'è, si propone di caricarla; se la copia è più recente e diversa (es. aggiornata su un altro PC), si chiede
+     «Carica quelle (sostituisce)» / «Aggiungi le mancanti» / «Tieni le mie».

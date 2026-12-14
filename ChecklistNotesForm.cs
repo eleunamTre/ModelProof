@@ -557,7 +557,16 @@ namespace ModelProof
             var importHand = new RoundButton { Text = L.T("Acquisisci dall'Excel…"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
             new ToolTip().SetToolTip(importHand, L.T("Il testo scritto a mano nei commenti diventa annotazioni del plugin (già scritte: nell'Excel non cambia niente). Scegli tu quali pezzi."));
             importHand.Click += (s, e) => ImportHandWritten(false);
-            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
+            var package = new RoundButton { Text = L.T("Esporta / importa ▾"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
+            new ToolTip().SetToolTip(package, L.T("Le annotazioni di questa checklist in un file solo (con note, colori e immagini), per portarle su un altro PC. Una copia si aggiorna da sola accanto all'Excel («.mpnotes»)."));
+            package.Click += (s, e) =>
+            {
+                var m = new ContextMenuStrip();
+                m.Items.Add(L.T("Esporta annotazioni…"), null, (s2, e2) => ExportNotes());
+                m.Items.Add(L.T("Importa annotazioni…"), null, (s2, e2) => ImportNotes(null));
+                m.Show(package, new Point(0, package.Height));
+            };
+            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
             _sheet.VoceClicked += PickVoce;
@@ -618,7 +627,11 @@ namespace ModelProof
             };
             DragEnter += OnDragEnter; DragDrop += OnDragDrop;
             _list.DragEnter += OnDragEnter; _list.DragDrop += OnDragDrop;
-            FormClosing += (s, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } };
+            FormClosing += (s, e) =>
+            {
+                if (_notes != null) _notes.UpdateSidecar();   // copia accanto all'Excel aggiornata
+                if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); }
+            };
             // Ctrl+Z: nei campi di testo annulla la scrittura come sempre, altrove le modifiche alle annotazioni
             KeyPreview = true;
             KeyDown += (s, e) =>
@@ -754,6 +767,114 @@ namespace ModelProof
 
         // ------------------------------------------------------------------ checklist
 
+        // ------------------------------------------------------------------ esporta / importa le annotazioni
+
+        private void ExportNotes()
+        {
+            if (_notes == null) { _status.Text = L.T("Scegli prima la checklist."); return; }
+            using (var d = new SaveFileDialog
+            {
+                Filter = L.T("Annotazioni ModelProof") + " (*" + ChecklistNotes.PackageExtension + ")|*" + ChecklistNotes.PackageExtension,
+                Title = L.T("Esporta annotazioni"),
+                FileName = Path.GetFileNameWithoutExtension(_notes.ChecklistPath) + "_annotazioni" + ChecklistNotes.PackageExtension
+            })
+            {
+                if (File.Exists(_notes.ChecklistPath)) d.InitialDirectory = Path.GetDirectoryName(_notes.ChecklistPath);
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    _notes.ExportPackage(d.FileName);
+                    _status.Text = L.F("Annotazioni esportate: {0} ({1} annotazioni).", Path.GetFileName(d.FileName), _notes.Entries.Count);
+                    Log.Write("Checklist", "annotazioni esportate in " + d.FileName);
+                }
+                catch (Exception ex) { Log.Error("Esporta annotazioni", ex); _status.Text = L.F("Esportazione non riuscita: {0}", ex.Message); }
+            }
+        }
+
+        /// <summary>Importa un pacchetto (file scelto, o «package» dato): sostituisce le annotazioni o aggiunge le mancanti.</summary>
+        private void ImportNotes(string package, bool askMode = true)
+        {
+            if (_notes == null) { _status.Text = L.T("Scegli prima la checklist in cui importare le annotazioni."); return; }
+            if (package == null)
+                using (var d = new OpenFileDialog
+                {
+                    Filter = L.T("Annotazioni ModelProof") + " (*" + ChecklistNotes.PackageExtension + ")|*" + ChecklistNotes.PackageExtension,
+                    Title = L.T("Importa annotazioni")
+                })
+                {
+                    if (File.Exists(_notes.ChecklistPath)) d.InitialDirectory = Path.GetDirectoryName(_notes.ChecklistPath);
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    package = d.FileName;
+                }
+            try
+            {
+                ChecklistNotes imp = ChecklistNotes.ReadPackage(package, _notes.ChecklistPath);
+                bool replace = true;
+                if (askMode && _notes.Entries.Count > 0)
+                {
+                    int c = Choice(L.F("Il file contiene {0} annotazioni; questa checklist ne ha già {1}.", imp.Entries.Count, _notes.Entries.Count),
+                        L.T("Aggiungi le mancanti"), L.T("Sostituisci tutto"), L.T("Annulla"));
+                    if (c < 0 || c == 2) return;
+                    replace = c == 1;
+                }
+                if (replace)
+                {
+                    _notes = imp;
+                    Commit();   // Ctrl+Z torna alle annotazioni di prima
+                    _status.Text = L.F("Annotazioni caricate da {0}: {1}.", Path.GetFileName(package), imp.Entries.Count);
+                }
+                else
+                {
+                    int added = _notes.MergeFrom(imp);
+                    Commit();
+                    _status.Text = L.F("Aggiunte {0} annotazioni da {1} (da scrivere nell'Excel).", added, Path.GetFileName(package));
+                }
+                Log.Write("Checklist", "annotazioni importate da " + package + (replace ? " (sostituite)" : " (aggiunte le mancanti)"));
+                ShowWordTarget();
+                FillList();
+                _lastSig = null;
+                RenderSheet();
+            }
+            catch (Exception ex) { Log.Error("Importa annotazioni", ex); _status.Text = L.F("Importazione non riuscita: {0}", ex.Message); }
+        }
+
+        /// <summary>
+        /// Copia delle annotazioni accanto all'Excel («nome.mpnotes»): se su questo PC non ce ne sono, o se quella copia è
+        /// più recente e diversa (es. aggiornata su un altro PC), si chiede se caricarla. true = domanda fatta.
+        /// </summary>
+        private bool OfferSidecar(string checklist)
+        {
+            try
+            {
+                string side = ChecklistNotes.SidecarPath(checklist);
+                if (side.Length == 0 || !File.Exists(side)) return false;
+                DateTime saved; string hash;
+                ChecklistNotes.PackageInfo(side, out saved, out hash);
+                bool none = _notes.Entries.Count == 0;
+                if (!none)
+                {
+                    if (hash.Length == 0 || hash == _notes.ContentHash()) return false;
+                    if (saved <= ChecklistNotes.SavedUtc(checklist).AddMinutes(1)) return false;   // le mie sono più recenti
+                }
+                string when = saved > DateTime.MinValue ? saved.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : "?";
+                int c = none
+                    ? Choice(L.F("Accanto alla checklist c'è il file delle annotazioni «{0}» (salvato il {1}), ma su questo PC non ce ne sono. Lo carico?", Path.GetFileName(side), when),
+                        L.T("Carica le annotazioni"), L.T("No"))
+                    : Choice(L.F("Accanto alla checklist c'è il file delle annotazioni «{0}», salvato il {1}: è più recente e diverso da quelle di questo PC (forse aggiornato su un altro PC).", Path.GetFileName(side), when),
+                        L.T("Carica quelle (sostituisce)"), L.T("Aggiungi le mancanti"), L.T("Tieni le mie"));
+                if (c == 0) ImportNotes(side, false);
+                else if (c == 1 && !none)
+                {
+                    ChecklistNotes imp = ChecklistNotes.ReadPackage(side, checklist);
+                    int added = _notes.MergeFrom(imp);
+                    Commit();
+                    _status.Text = L.F("Aggiunte {0} annotazioni da {1} (da scrivere nell'Excel).", added, Path.GetFileName(side));
+                }
+                return true;
+            }
+            catch (Exception ex) { Log.Error("Annotazioni accanto all'Excel", ex); return false; }
+        }
+
         private string _modelPath = "";   // modello di Revit da cui si è aperta la finestra
 
         /// <summary>
@@ -833,7 +954,8 @@ namespace ModelProof
                 ChecklistXlsx x = ChecklistXlsx.Read(path);
                 _items = x.Items;
                 _notes = ChecklistNotes.Load(path);
-                if (!ChecklistNotes.HasSaved(path)) OfferSameName(path);
+                // con il file delle annotazioni accanto all'Excel si propone quello (dopo, a finestra aggiornata)
+                if (!ChecklistNotes.HasSaved(path) && !File.Exists(ChecklistNotes.SidecarPath(path))) OfferSameName(path);
                 ResetUndo();
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
@@ -850,8 +972,9 @@ namespace ModelProof
                 if (sel != null) _voce.SelectedItem = sel; else VoceChanged();
                 _status.Text = L.F("{0} voci lette dal foglio «{1}».", _items.Count, x.SheetName);
                 // dopo che la finestra si è aggiornata (all'avvio: quando compare)
-                if (IsHandleCreated) BeginInvoke((Action)OfferHandWritten);
-                else { EventHandler once = null; once = (s, e) => { Shown -= once; OfferHandWritten(); }; Shown += once; }
+                Action after = () => { if (_notes != null && string.Equals(_notes.ChecklistPath, path, StringComparison.OrdinalIgnoreCase)) OfferSidecar(path); OfferHandWritten(); };
+                if (IsHandleCreated) BeginInvoke(after);
+                else { EventHandler once = null; once = (s, e) => { Shown -= once; after(); }; Shown += once; }
             }
             catch (Exception ex)
             {
@@ -3525,6 +3648,7 @@ namespace ModelProof
                 catch (Exception ex) when (ex is InvalidDataException || ex is System.Xml.XmlException) { Log.Error("Report Word", ex); wordError = L.T("Il Word scelto non si riesce a leggere: è un .docx valido?"); }
                 catch (Exception ex) { Log.Error("Report Word", ex); wordError = L.F("Word: {0}", ex.Message); }
                 _notes.Save();
+                _notes.UpdateSidecar();   // copia delle annotazioni accanto all'Excel
                 ResetUndo();   // dopo la scrittura nei file non si torna indietro con Ctrl+Z
                 Log.Write("Checklist", L.F("scritte {0} voci in {1} (copia di sicurezza: {2})", voci, Path.GetFileName(_notes.ChecklistPath), backup));
                 if (manualCopy != null) Log.Write("Checklist", "copia delle modifiche a mano: " + manualCopy);
