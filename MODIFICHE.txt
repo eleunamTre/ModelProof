@@ -1279,3 +1279,8 @@ ModelProof – registro delle modifiche
      con testo aggiunto).
 
 248. Anche i colori presi dall'Excel con «Ricarica» si scrivono nel log («… preso dall'Excel … (Ricarica)»).
+
+249. Checklist legata al modello: il plugin ricorda quale checklist si usa con ogni modello di Revit e, aprendo la
+     finestra delle annotazioni da un modello, carica quella. Se il modello non ne ha ancora una e quella caricata sta
+     in un'altra cartella (non sotto la cartella che contiene quella del modello), chiede se sceglierne un'altra
+     («Scegli la checklist…» / «Usa questa» / «Più tardi»).

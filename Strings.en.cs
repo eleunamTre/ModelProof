@@ -443,6 +443,10 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Checklist di questo modello: {0}"] = "Checklist of this model: {0}";
+            d["La checklist caricata è in un'altra cartella rispetto al modello aperto:\n\nmodello: {0}\nchecklist: {1}\n\nLe annotazioni nuove andrebbero in questa checklist. Ne scegli un'altra per questo modello?"] = "The loaded checklist is in a different folder from the open model:\n\nmodel: {0}\nchecklist: {1}\n\nNew annotations would go into this checklist. Choose another one for this model?";
+            d["Scegli la checklist…"] = "Choose the checklist…";
+            d["Usa questa"] = "Use this one";
             d["{0} annotazioni sono state corrette a mano nell'Excel:"] = "{0} annotations were corrected by hand in Excel:";
             d["Aggiorno il testo nel plugin? Così resta collegato alla cella (colore, modifiche, Word)."] = "Update the text in the plugin? It then stays linked to the cell (colour, edits, Word).";
             d["Aggiorna nel plugin"] = "Update in the plugin";

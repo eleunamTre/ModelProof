@@ -354,7 +354,7 @@ namespace ModelProof
                 ChecklistLinkPick.Init();
                 ChecklistShow.Init();
                 CheckModel.Init();
-                ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null);
+                ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null, doc.PathName);
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());
                 ChecklistNotesForm.OnRevitSelection(picked);
                 return Autodesk.Revit.UI.Result.Succeeded;

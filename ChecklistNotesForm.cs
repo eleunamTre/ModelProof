@@ -69,7 +69,7 @@ namespace ModelProof
         private ChecklistXlsx _xlsx;                                         // checklist letta (per la vista a destra)
         private const int LeftWidth = 620, RightWidth = 560;
 
-        public static void ShowWindow(IntPtr owner, ProjectConfig cfg, string hostLabel, List<PickedElement> picked)
+        public static void ShowWindow(IntPtr owner, ProjectConfig cfg, string hostLabel, List<PickedElement> picked, string modelPath = null)
         {
             if (_instance == null || _instance.IsDisposed)
             {
@@ -91,6 +91,7 @@ namespace ModelProof
             _instance._hostLabel = hostLabel ?? "";
             _instance.VoceChanged();   // temi dal file regole
             if (picked != null) _instance.SetSelection(picked);
+            if (!string.IsNullOrEmpty(modelPath)) _instance.FollowModel(modelPath);
             // barra dei risultati com'era l'ultima volta
             if (Settings.Current.ResultsInNotes && !_instance._resultsHost.Visible && ResultsForm.HasRun)
                 _instance.ExpandResults();
@@ -753,6 +754,68 @@ namespace ModelProof
 
         // ------------------------------------------------------------------ checklist
 
+        private string _modelPath = "";   // modello di Revit da cui si è aperta la finestra
+
+        /// <summary>
+        /// Checklist del modello: quella usata l'ultima volta con questo modello; se non ce n'è una e quella caricata
+        /// sta in un'altra cartella (es. un altro edificio), si chiede se sceglierne un'altra, così le annotazioni del
+        /// nuovo modello non finiscono nella checklist di prima.
+        /// </summary>
+        private void FollowModel(string model)
+        {
+            if (string.Equals(model, _modelPath, StringComparison.OrdinalIgnoreCase)) return;
+            _modelPath = model;
+            try
+            {
+                string mapped = ChecklistFor(model);
+                string current = _notes != null ? _notes.ChecklistPath ?? "" : "";
+                if (mapped.Length > 0 && File.Exists(mapped))
+                {
+                    if (!string.Equals(mapped, current, StringComparison.OrdinalIgnoreCase))
+                    {
+                        LoadChecklist(mapped);
+                        _status.Text = L.F("Checklist di questo modello: {0}", Path.GetFileName(mapped));
+                    }
+                    return;
+                }
+                if (current.Length == 0 || !File.Exists(current)) return;
+                if (Related(model, current)) { RememberChecklist(model, current); return; }
+                int c = Choice(L.F("La checklist caricata è in un'altra cartella rispetto al modello aperto:\n\nmodello: {0}\nchecklist: {1}\n\nLe annotazioni nuove andrebbero in questa checklist. Ne scegli un'altra per questo modello?",
+                        model, current),
+                    L.T("Scegli la checklist…"), L.T("Usa questa"), L.T("Più tardi"));
+                if (c == 0) ChooseChecklist();
+                else if (c == 1) RememberChecklist(model, current);
+                else _modelPath = "";   // si richiede la prossima volta
+            }
+            catch (Exception ex) { Log.Error("Checklist del modello", ex); }
+        }
+
+        /// <summary>La checklist sta sotto la cartella che contiene quella del modello (stesso progetto o edificio).</summary>
+        private static bool Related(string model, string checklist)
+        {
+            string dir = Path.GetDirectoryName(model) ?? "";
+            string anchor = Path.GetDirectoryName(dir) ?? dir;
+            if (anchor.Length < 4) anchor = dir;
+            return checklist.StartsWith(anchor.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string ChecklistFor(string model)
+        {
+            var list = Settings.Current.ChecklistByModel ?? new List<string>();
+            string line = list.FirstOrDefault(l => l.StartsWith(model + "\t", StringComparison.OrdinalIgnoreCase));
+            return line == null ? "" : line.Substring(model.Length + 1);
+        }
+
+        private static void RememberChecklist(string model, string checklist)
+        {
+            if (string.IsNullOrEmpty(model) || string.IsNullOrEmpty(checklist)) return;
+            if (Settings.Current.ChecklistByModel == null) Settings.Current.ChecklistByModel = new List<string>();
+            Settings.Current.ChecklistByModel.RemoveAll(l => l.StartsWith(model + "\t", StringComparison.OrdinalIgnoreCase));
+            Settings.Current.ChecklistByModel.Add(model + "\t" + checklist);
+            while (Settings.Current.ChecklistByModel.Count > 200) Settings.Current.ChecklistByModel.RemoveAt(0);
+            Settings.Current.Save();
+        }
+
         private void ChooseChecklist()
         {
             using (var d = new OpenFileDialog { Filter = L.T("Excel") + " (*.xlsx)|*.xlsx", Title = L.T("Checklist da compilare") })
@@ -774,6 +837,7 @@ namespace ModelProof
                 ResetUndo();
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
+                if (_modelPath.Length > 0) RememberChecklist(_modelPath, path);
                 _path.Text = Path.GetFileName(path);
                 _xlsx = x;
                 ShowWordTarget();
