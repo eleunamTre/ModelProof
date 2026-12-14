@@ -1767,9 +1767,10 @@ namespace ModelProof
         private void ShowCaptureButton()
         {
             if (_capture == null) return;
-            // in attesa restano solo quelle che ci sono ancora, vanno nel Word e non hanno l'immagine
+            // in attesa restano solo quelle che ci sono ancora e vanno nel Word (l'immagine può già esserci: «Nuova
+            // immagine della vista» la rifà)
             if (_awaitCapture != null)
-                _awaitCapture = _awaitCapture.Where(x => _notes != null && _notes.Entries.Contains(x) && x.ToWord && !x.InWord && string.IsNullOrEmpty(x.Image)).ToList();
+                _awaitCapture = _awaitCapture.Where(x => _notes != null && _notes.Entries.Contains(x) && x.ToWord).ToList();
             bool waiting = _awaitCapture != null && _awaitCapture.Count > 0 || MissingImage().Count > 0;
             _capture.Text = waiting ? L.T("📷 Cattura ora") : L.T("📷 Cattura");
             UiTheme.StyleButton(_capture, waiting);   // evidenziato quando un'annotazione per il Word aspetta l'immagine

@@ -81,5 +81,7 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
     - Menu (tasto destro e a tendina) con un renderer unico (ToolStripProfessionalRenderer con la palette: fondo
       bianco, evidenziazione Hover, bordo Border, spunte in Accent), applicato da UiTheme a ogni ContextMenuStrip.
     - Elenchi (ListView, DataGridView) con le stesse intestazioni, altezza delle righe e colori di selezione.
+    - Anche le finestre e i menu interni di PointDeviation vanno ridisegnati nello stesso stile (di PointDeviation è
+      più avanzata solo la barra di Revit): un lavoro unico per i due plugin.
     - Prima di iniziare: confrontare con UiTheme.cs di PointDeviation (palette uguale: Accent 31,114,207 ecc.) e
       tenere un solo UiTheme di riferimento per i due plugin.

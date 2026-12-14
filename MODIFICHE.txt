@@ -1344,3 +1344,6 @@ ModelProof – registro delle modifiche
 
 263. «📌 Tieni la selezione» toglie anche la selezione in Revit (come Esc, con un evento esterno): non serve più passare
      da Revit. «Inserisci ID nel testo» e la nuova annotazione usano gli elementi tenuti.
+
+264. «Nuova immagine della vista» accende di nuovo «📷 Cattura ora»: dopo la 260 le annotazioni in attesa che avevano già
+     un'immagine (o erano già nel Word) venivano tolte subito dall'attesa. Ora restano finché esistono e vanno nel Word.
