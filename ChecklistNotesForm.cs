@@ -393,7 +393,23 @@ namespace ModelProof
             _toWord = new CheckBox { Text = L.T("Invia al Word"), AutoSize = true, Margin = new Padding(0, 6, 8, 0) };
             new ToolTip().SetToolTip(_toWord, L.T("Le annotazioni aggiunte vanno anche nel report Word, con l'immagine della vista di Revit come la vedi in quel momento (con la selezione evidenziata). Il Word si crea con «Scrivi nella checklist»."));
             _toWord.Checked = Settings.Current.ChecklistToWord;
-            _toWord.CheckedChanged += (s, e) => { if (_editing != null) return; Settings.Current.ChecklistToWord = _toWord.Checked; Settings.Current.Save(); };
+            _toWord.CheckedChanged += (s, e) =>
+            {
+                if (_editing != null) return;
+                Settings.Current.ChecklistToWord = _toWord.Checked;
+                Settings.Current.Save();
+                // tolto «Invia al Word» subito dopo l'aggiunta: le annotazioni appena fatte non vanno più nel Word e non
+                // aspettano più l'immagine
+                if (!_toWord.Checked && _awaitCapture != null && _awaitCapture.Count > 0 && _notes != null)
+                {
+                    foreach (NoteEntry x in _awaitCapture) x.ToWord = false;
+                    _awaitCapture = null;
+                    Commit();
+                    FillList();
+                    _status.Text = L.T("Le annotazioni appena aggiunte non vanno più nel Word: niente immagine da catturare.");
+                }
+                ShowCaptureButton();
+            };
             _wordFile = new RoundButton { Text = L.T("Word…"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
             _wordFile.Click += (s, e) => ChooseWord();
             var atCursor = new RoundButton { Text = L.T("Al cursore"), AutoSize = true, Margin = new Padding(0, 2, 4, 0) };
@@ -1743,6 +1759,9 @@ namespace ModelProof
         private void ShowCaptureButton()
         {
             if (_capture == null) return;
+            // in attesa restano solo quelle che ci sono ancora, vanno nel Word e non hanno l'immagine
+            if (_awaitCapture != null)
+                _awaitCapture = _awaitCapture.Where(x => _notes != null && _notes.Entries.Contains(x) && x.ToWord && !x.InWord && string.IsNullOrEmpty(x.Image)).ToList();
             bool waiting = _awaitCapture != null && _awaitCapture.Count > 0 || MissingImage().Count > 0;
             _capture.Text = waiting ? L.T("📷 Cattura ora") : L.T("📷 Cattura");
             UiTheme.StyleButton(_capture, waiting);   // evidenziato quando un'annotazione per il Word aspetta l'immagine

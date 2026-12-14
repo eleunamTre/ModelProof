@@ -1326,3 +1326,6 @@ ModelProof – registro delle modifiche
      selezione in Revit (Esc) o cambiandola; con certi elementi selezionati Revit rende lenta ogni battuta, così si
      scrive con Revit senza selezione. Si spegne da solo dopo «＋ Nuova annotazione» (poi vale la selezione attuale di
      Revit) o a mano; «Dai collegamenti…» e la riapertura della finestra lo spengono.
+
+260. «📷 Cattura ora» si spegne quando le annotazioni in attesa non vanno più nel Word (tolto «Invia al Word» subito
+     dopo l'aggiunta, o dall'annotazione) o sono state eliminate.
