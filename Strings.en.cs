@@ -443,6 +443,11 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Copia automatica in un'altra cartella…"] = "Automatic copy in another folder…";
+            d["Copia automatica accanto alla checklist"] = "Automatic copy next to the checklist";
+            d["Copia automatica delle annotazioni: accanto alla checklist."] = "Automatic copy of the annotations: next to the checklist.";
+            d["Cartella della copia automatica delle annotazioni (.mpnotes)"] = "Folder of the automatic copy of the annotations (.mpnotes)";
+            d["Copia automatica delle annotazioni in: {0}"] = "Automatic copy of the annotations in: {0}";
             d["Esporta / importa ▾"] = "Export / import ▾";
             d["Le annotazioni di questa checklist in un file solo (con note, colori e immagini), per portarle su un altro PC. Una copia si aggiorna da sola accanto all'Excel («.mpnotes»)."] = "This checklist's annotations in a single file (with notes, colours and images), to take them to another PC. A copy is kept up to date next to the Excel file («.mpnotes»).";
             d["Esporta annotazioni…"] = "Export annotations…";

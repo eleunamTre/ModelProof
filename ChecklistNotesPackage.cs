@@ -28,6 +28,14 @@ namespace ModelProof
                 System.IO.Path.GetFileNameWithoutExtension(checklist) + PackageExtension);
         }
 
+        /// <summary>Copia automatica: nella cartella scelta (se c'è su questo PC), altrimenti accanto all'Excel.</summary>
+        public string SidecarFile()
+        {
+            if (!string.IsNullOrEmpty(SidecarDir) && Directory.Exists(SidecarDir) && !string.IsNullOrEmpty(ChecklistPath))
+                return System.IO.Path.Combine(SidecarDir, System.IO.Path.GetFileNameWithoutExtension(ChecklistPath) + PackageExtension);
+            return SidecarPath(ChecklistPath);
+        }
+
         /// <summary>Contenuto da mettere nel pacchetto: copia senza i percorsi di questo PC, immagini come «immagini/nome».</summary>
         private string PortableJson(Dictionary<string, string> images)
         {
@@ -36,6 +44,7 @@ namespace ModelProof
             c.WordTarget = System.IO.Path.GetFileName(c.WordTarget ?? "");   // solo il nome: si cerca accanto all'Excel
             c.WordPath = System.IO.Path.GetFileName(c.WordPath ?? "");
             c.BackupDir = "";
+            c.SidecarDir = "";
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (images == null) images = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (NoteEntry e in c.Entries)
@@ -127,7 +136,7 @@ namespace ModelProof
         {
             try
             {
-                string p = SidecarPath(ChecklistPath);
+                string p = SidecarFile();
                 if (p.Length == 0 || !Directory.Exists(System.IO.Path.GetDirectoryName(p))) return;
                 if (Entries.Count == 0 && !File.Exists(p)) return;
                 if (File.Exists(p))
@@ -185,6 +194,7 @@ namespace ModelProof
             n.WordTarget = n.WordTarget.Length > 0 && File.Exists(near(n.WordTarget)) ? near(n.WordTarget) : "";
             n.WordPath = n.WordPath.Length > 0 && File.Exists(near(n.WordPath)) ? near(n.WordPath) : "";
             n.BackupDir = "";
+            n.SidecarDir = "";
             n.ChecklistPath = checklist ?? "";
             return n;
         }

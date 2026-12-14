@@ -564,6 +564,12 @@ namespace ModelProof
                 var m = new ContextMenuStrip();
                 m.Items.Add(L.T("Esporta annotazioni…"), null, (s2, e2) => ExportNotes());
                 m.Items.Add(L.T("Importa annotazioni…"), null, (s2, e2) => ImportNotes(null));
+                m.Items.Add(new ToolStripSeparator());
+                bool custom = _notes != null && !string.IsNullOrEmpty(_notes.SidecarDir);
+                m.Items.Add(L.T("Copia automatica in un'altra cartella…"), null, (s2, e2) => ChooseSidecarDir());
+                var here = new ToolStripMenuItem(L.T("Copia automatica accanto alla checklist")) { Checked = _notes != null && !custom, Enabled = custom };
+                here.Click += (s2, e2) => { _notes.SidecarDir = ""; Commit(false); _notes.UpdateSidecar(); _status.Text = L.T("Copia automatica delle annotazioni: accanto alla checklist."); };
+                m.Items.Add(here);
                 m.Show(package, new Point(0, package.Height));
             };
             bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
@@ -791,6 +797,20 @@ namespace ModelProof
             }
         }
 
+        private void ChooseSidecarDir()
+        {
+            if (_notes == null) { _status.Text = L.T("Scegli prima la checklist."); return; }
+            using (var d = new FolderBrowserDialog { Description = L.T("Cartella della copia automatica delle annotazioni (.mpnotes)") })
+            {
+                d.SelectedPath = !string.IsNullOrEmpty(_notes.SidecarDir) ? _notes.SidecarDir : Path.GetDirectoryName(_notes.ChecklistPath);
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                _notes.SidecarDir = d.SelectedPath;
+                Commit(false);
+                _notes.UpdateSidecar();
+                _status.Text = L.F("Copia automatica delle annotazioni in: {0}", d.SelectedPath);
+            }
+        }
+
         /// <summary>Importa un pacchetto (file scelto, o «package» dato): sostituisce le annotazioni o aggiunge le mancanti.</summary>
         private void ImportNotes(string package, bool askMode = true)
         {
@@ -846,7 +866,7 @@ namespace ModelProof
         {
             try
             {
-                string side = ChecklistNotes.SidecarPath(checklist);
+                string side = _notes.SidecarFile();
                 if (side.Length == 0 || !File.Exists(side)) return false;
                 DateTime saved; string hash;
                 ChecklistNotes.PackageInfo(side, out saved, out hash);
@@ -955,7 +975,7 @@ namespace ModelProof
                 _items = x.Items;
                 _notes = ChecklistNotes.Load(path);
                 // con il file delle annotazioni accanto all'Excel si propone quello (dopo, a finestra aggiornata)
-                if (!ChecklistNotes.HasSaved(path) && !File.Exists(ChecklistNotes.SidecarPath(path))) OfferSameName(path);
+                if (!ChecklistNotes.HasSaved(path) && !File.Exists(_notes.SidecarFile())) OfferSameName(path);
                 ResetUndo();
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();

@@ -114,6 +114,7 @@ namespace ModelProof
         }
         [DataMember] public string WordTarget = "";     // Word scelto dall'utente in cui aggiungere le annotazioni
         [DataMember] public string BackupDir = "";      // cartella delle copie di sicurezza (vuota = quella del plugin)
+        [DataMember] public string SidecarDir = "";     // cartella della copia automatica delle annotazioni (vuota = quella della checklist)
         [DataMember] public List<string> Replace = new List<string>();   // voci il cui contenuto si sostituisce alla prossima scrittura
 
         /// <summary>Testi già scritti che vanno tolti dalla cella della loro voce («voce\ttesto»): annotazioni spostate o eliminate.</summary>

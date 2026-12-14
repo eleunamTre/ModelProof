@@ -1292,3 +1292,7 @@ ModelProof – registro delle modifiche
      finestra, solo se il contenuto è cambiato. Aprendo una checklist: se su questo PC non ci sono annotazioni e la copia
      c'è, si propone di caricarla; se la copia è più recente e diversa (es. aggiornata su un altro PC), si chiede
      «Carica quelle (sostituisce)» / «Aggiungi le mancanti» / «Tieni le mie».
+
+251. «Esporta / importa ▾»: la copia automatica delle annotazioni si può tenere in un'altra cartella («Copia automatica
+     in un'altra cartella…», per checklist); se su un PC quella cartella non c'è, si usa quella della checklist.
+     ROADMAP 10: verifica dopo le annotazioni, con report per annotazione (immagine di allora e di adesso, esito).

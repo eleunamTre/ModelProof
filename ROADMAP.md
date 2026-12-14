@@ -57,3 +57,7 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
 9. Icone: rifinire tutte le icone della barra (16 e 32 px) nello stile di quelle di PointDeviation (stessa palette,
    tratto e impostazione), così si riconosce che i due plugin sono della stessa casa. Prima di disegnarle prendere
    come modello le icone di PointDeviation (cartella Resources della sua repository).
+10. Verifica dopo le annotazioni: quando il modello torna corretto, rifare in automatico i controlli sugli elementi
+    segnalati (dagli ID delle annotazioni) e generare un report per annotazione con l'immagine di allora e quella di
+    adesso (stessa vista o stessi elementi) e l'esito: risolto, ancora presente, elemento non più nel modello. Da lì
+    segnare le annotazioni risolte nella checklist.
