@@ -536,7 +536,8 @@ namespace ModelProof
             right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));   // una colonna larga quanto il contenitore
             right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var bar = Grid(6, 4);
+            // pulsanti e opzioni sopra la checklist: vanno a capo quando la colonna è stretta (niente sovrapposizioni)
+            var bar = Flow();
             bar.BackColor = UiTheme.Panel;
             var reload = new RoundButton { Text = L.T("Ricarica"), AutoSize = true };
             reload.Click += (s, e) => { ExcelLive.ClearRichCache(); ReloadSheet(); };
@@ -573,7 +574,7 @@ namespace ModelProof
                 m.Items.Add(here);
                 m.Show(package, new Point(0, package.Height));
             };
-            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(new Label { AutoSize = true }); bar.Controls.Add(_source);
+            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
             _sheet.VoceClicked += PickVoce;

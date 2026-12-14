@@ -1301,3 +1301,6 @@ ModelProof – registro delle modifiche
      Per ogni nota usata nella voce (e quella scelta in alto) il testo che avrà lì, con «Solo in questa voce» per un
      testo diverso dalle altre voci (es. un rimando): sotto si vede cosa resta nelle altre voci, oppure in quali altre
      voci cambia il testo. «Tutte le note…» apre la tabella completa di prima.
+
+253. Barra sopra la checklist (Ricarica, Riscrivi tutto, Acquisisci, Esporta / importa, opzioni): va a capo quando la
+     colonna è stretta, invece di sovrapporre i pulsanti alle caselle.
