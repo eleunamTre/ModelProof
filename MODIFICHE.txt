@@ -1321,3 +1321,7 @@ ModelProof – registro delle modifiche
 
 258. Cattura dell'immagine: nel registro la richiesta a Revit (Accepted / Pending…) e dopo quanto Revit la esegue, per
      capire perché con certi elementi selezionati la cattura non parte.
+
+259. Cattura dell'immagine anche quando Revit non esegue la richiesta (es. con certi elementi selezionati, mentre la
+     scrittura nell'Excel funziona): dopo 1,5 s si cattura direttamente, con il rettangolo della vista dell'ultima
+     cattura (o lo schermo della finestra di Revit). Se poi Revit esegue la richiesta in ritardo, non fa niente.
