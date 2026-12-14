@@ -262,74 +262,42 @@ namespace ModelProof
             if (_event == null) return false;
             _instance._hide = hide;
             _instance._done = done;
-            _served = false;
             ExternalEventRequest r = _event.Raise();
             _requested = DateTime.Now;
+            // quando Revit non esegue la cattura (es. con certi elementi selezionati): si vede se la richiesta è arrivata
             Log.Write("Cattura", "richiesta a Revit: " + r);
-            // Revit a volte non esegue la richiesta (es. con certi elementi selezionati) mentre il resto funziona: dopo
-            // 1,5 s si cattura direttamente, con il rettangolo della vista dell'ultima volta (lo schermo non è dell'API)
-            if (_fallback == null)
-            {
-                _fallback = new System.Windows.Forms.Timer { Interval = 1500 };
-                _fallback.Tick += (s, e) =>
-                {
-                    _fallback.Stop();
-                    if (_served) return;
-                    _served = true;
-                    Log.Write("Cattura", "Revit non l'ha eseguita entro 1,5 s: cattura diretta");
-                    IntPtr main = _mainHandle != IntPtr.Zero ? _mainHandle : System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;
-                    _instance.Capture(_lastView, main);
-                };
-            }
-            _fallback.Stop();
-            _fallback.Start();
             return true;
         }
 
         private static DateTime _requested = DateTime.MinValue;
-        private static System.Windows.Forms.Timer _fallback;
-        private static bool _served;
-        private static System.Drawing.Rectangle _lastView = System.Drawing.Rectangle.Empty;   // vista dell'ultima cattura (coordinate di Revit)
-        private static IntPtr _mainHandle = IntPtr.Zero;
 
         public void Execute(UIApplication app)
         {
-            if (_fallback != null) _fallback.Stop();
-            if (_served) { Log.Write("Cattura", "eseguita da Revit dopo la cattura diretta: niente da fare"); return; }
-            _served = true;
             Log.Write("Cattura", "eseguita da Revit dopo " + Math.Round((DateTime.Now - _requested).TotalMilliseconds) + " ms");
-            // solo lo schermo della vista di Revit: una cattura a cavallo di schermi con ridimensionamento diverso
-            // (es. 100% e 125%) veniva ingrandita da Windows («tutto zoomato»)
-            System.Drawing.Rectangle abs = System.Drawing.Rectangle.Empty;
-            try
-            {
-                _mainHandle = app.MainWindowHandle;
-                UIDocument ud = app.ActiveUIDocument;
-                View v = ud != null ? ud.ActiveView : null;
-                UIView uv = v != null ? ud.GetOpenUIViews().FirstOrDefault(x => x.ViewId == v.Id) : null;
-                if (uv != null)
-                {
-                    Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
-                    abs = new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
-                    _lastView = abs;
-                }
-            }
-            catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); }
-            Capture(abs, _mainHandle);
-        }
-
-        /// <summary>Cattura dello schermo della vista (abs = rettangolo della vista nelle coordinate di Revit, o vuoto).</summary>
-        private void Capture(System.Drawing.Rectangle abs, IntPtr mainHandle)
-        {
             System.Drawing.Bitmap shot = null;
             System.Drawing.Rectangle view = System.Drawing.Rectangle.Empty;
             double opacity = 1;
             try
             {
+                // solo lo schermo della vista di Revit: una cattura a cavallo di schermi con ridimensionamento diverso
+                // (es. 100% e 125%) veniva ingrandita da Windows («tutto zoomato»)
+                System.Drawing.Rectangle abs = System.Drawing.Rectangle.Empty;
+                try
+                {
+                    UIDocument ud = app.ActiveUIDocument;
+                    View v = ud != null ? ud.ActiveView : null;
+                    UIView uv = v != null ? ud.GetOpenUIViews().FirstOrDefault(x => x.ViewId == v.Id) : null;
+                    if (uv != null)
+                    {
+                        Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
+                        abs = new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+                    }
+                }
+                catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); }
                 // schermo della vista nelle coordinate di Revit, poi lo stesso schermo in pixel reali (DPI per schermo):
                 // con schermi a ridimensionamento diverso Revit vede coordinate «virtuali» e Windows ingrandiva la cattura
                 System.Windows.Forms.Screen screen = abs.Width > 0 ? System.Windows.Forms.Screen.FromRectangle(abs)
-                    : System.Windows.Forms.Screen.FromHandle(mainHandle);
+                    : System.Windows.Forms.Screen.FromHandle(app.MainWindowHandle);
                 System.Drawing.Rectangle logical = screen.Bounds;
                 IntPtr monitor = DpiScope.MonitorOf(abs.Width > 0 ? abs : logical);
                 System.Drawing.Rectangle lb = DpiScope.BoundsOf(monitor);
