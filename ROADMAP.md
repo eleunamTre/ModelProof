@@ -61,3 +61,10 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
     segnalati (dagli ID delle annotazioni) e generare un report per annotazione con l'immagine di allora e quella di
     adesso (stessa vista o stessi elementi) e l'esito: risolto, ancora presente, elemento non più nel modello. Da lì
     segnare le annotazioni risolte nella checklist.
+11. Possibilità: finestra delle annotazioni su un thread suo (non figlia né di proprietà di una finestra di Revit,
+    altrimenti Windows collega l'input dei due thread e torna ad aspettare Revit). Con certi elementi selezionati
+    Revit fa a ogni messaggio un giro di aggiornamenti lento (~0,2 s) e la casella di testo va a scatti: «📌 Tieni la
+    selezione» è il rimedio attuale. Le richieste a Revit passano già da ExternalEvent; da rifare: le chiamate da
+    Revit alla finestra (selezione, avanzamento della verifica, valori dai risultati) con BeginInvoke, la barra dei
+    risultati agganciata (oggi ResultsForm sul thread di Revit, da spostare con lei), primo piano e riduzione a icona
+    gestiti a parte. In alternativa più piccola: finestrina di scrittura separata su un thread suo.
