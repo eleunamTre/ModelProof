@@ -267,7 +267,7 @@ namespace ModelProof
             _requested = DateTime.Now;
             Log.Write("Cattura", "richiesta a Revit: " + r);
             // Revit a volte non esegue la richiesta (es. con certi elementi selezionati) mentre il resto funziona: dopo
-            // 1,5 s si cattura direttamente, con il rettangolo della vista dell'ultima volta (lo schermo non è dell'API)
+            // 1,5 s si cattura direttamente; la vista attiva si trova da Windows (finestra attiva dentro Revit)
             if (_fallback == null)
             {
                 _fallback = new System.Windows.Forms.Timer { Interval = 1500 };
@@ -278,7 +278,7 @@ namespace ModelProof
                     _served = true;
                     Log.Write("Cattura", "Revit non l'ha eseguita entro 1,5 s: cattura diretta");
                     IntPtr main = _mainHandle != IntPtr.Zero ? _mainHandle : System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;
-                    _instance.Capture(_lastView, main);
+                    _instance.Capture(ActiveViewRect(main), main);
                 };
             }
             _fallback.Stop();
@@ -289,8 +289,45 @@ namespace ModelProof
         private static DateTime _requested = DateTime.MinValue;
         private static System.Windows.Forms.Timer _fallback;
         private static bool _served;
-        private static System.Drawing.Rectangle _lastView = System.Drawing.Rectangle.Empty;   // vista dell'ultima cattura (coordinate di Revit)
         private static IntPtr _mainHandle = IntPtr.Zero;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hwnd, out WinRect r);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr l);
+        private delegate bool EnumProc(IntPtr hwnd, IntPtr l);
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct WinRect { public int Left, Top, Right, Bottom; }
+
+        /// <summary>
+        /// Rettangolo della vista attiva senza l'API di Revit: le viste sono finestre figlie dell'area «MDIClient» della
+        /// finestra principale; si prende quella attiva. Vuoto se non si trova (allora si cattura lo schermo di Revit).
+        /// </summary>
+        private static System.Drawing.Rectangle ActiveViewRect(IntPtr main)
+        {
+            try
+            {
+                IntPtr mdi = IntPtr.Zero;
+                EnumChildWindows(main, (h, l) =>
+                {
+                    var sb = new System.Text.StringBuilder(64);
+                    GetClassName(h, sb, sb.Capacity);
+                    if (sb.ToString() == "MDIClient") { mdi = h; return false; }
+                    return true;
+                }, IntPtr.Zero);
+                if (mdi == IntPtr.Zero) return System.Drawing.Rectangle.Empty;
+                IntPtr active = SendMessage(mdi, 0x0229, IntPtr.Zero, IntPtr.Zero);   // WM_MDIGETACTIVE
+                WinRect r;
+                if (active == IntPtr.Zero || !GetWindowRect(active, out r)) return System.Drawing.Rectangle.Empty;
+                return new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+            }
+            catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); return System.Drawing.Rectangle.Empty; }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
 
         public void Execute(UIApplication app)
         {
@@ -311,7 +348,6 @@ namespace ModelProof
                 {
                     Autodesk.Revit.DB.Rectangle r = uv.GetWindowRectangle();
                     abs = new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
-                    _lastView = abs;
                 }
             }
             catch (Exception ex) { Log.Debug("Immagine della vista", ex.Message); }

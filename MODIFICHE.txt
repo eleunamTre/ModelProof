@@ -1325,3 +1325,6 @@ ModelProof – registro delle modifiche
 259. Cattura dell'immagine anche quando Revit non esegue la richiesta (es. con certi elementi selezionati, mentre la
      scrittura nell'Excel funziona): dopo 1,5 s si cattura direttamente, con il rettangolo della vista dell'ultima
      cattura (o lo schermo della finestra di Revit). Se poi Revit esegue la richiesta in ritardo, non fa niente.
+
+260. Cattura diretta (259): lo schermo da catturare è quello della vista attiva ADESSO, trovata da Windows (finestra
+     attiva nell'area delle viste di Revit), non quella dell'ultima cattura; il ritaglio si sceglie come sempre.
