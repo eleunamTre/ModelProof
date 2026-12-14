@@ -68,3 +68,18 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
     Revit alla finestra (selezione, avanzamento della verifica, valori dai risultati) con BeginInvoke, la barra dei
     risultati agganciata (oggi ResultsForm sul thread di Revit, da spostare con lei), primo piano e riduzione a icona
     gestiti a parte. In alternativa più piccola: finestrina di scrittura separata su un thread suo.
+12. Interfaccia armonizzata (con la barra di PointDeviation e con lo stile della finestra delle annotazioni):
+    - Barra di Revit come quella di PointDeviation: gruppi separati da AddSeparator, comandi secondari impilati
+      piccoli (AddStackedItems: es. «Ultimi risultati», «Registro», «Impostazioni»), pulsanti a tendina o split
+      per le famiglie di comandi (es. i controlli di Geometria), suggerimenti con descrizione lunga; icone come
+      da punto 9.
+    - Finestre nello stile delle annotazioni (UiTheme: fondo Panel, riquadri bianchi CardPanel con titolo,
+      RoundButton/RoundToggle, pulsante principale in Accent, testi d'aiuto in grigio Muted, barra di stato in fondo):
+      ResultsForm (in parte già), SettingsForm (ora Button e TabControl standard), ConfigForm, CoordinatesForm,
+      GeometryOptionsForm (GroupBox → riquadri), GeometryResultsForm, LevelLegendForm, LinkQueryForm,
+      NotesManagerForm, SearchNotesForm, RoleChoiceForm, finestre di domanda (Choice) e di testo (Prompt).
+    - Menu (tasto destro e a tendina) con un renderer unico (ToolStripProfessionalRenderer con la palette: fondo
+      bianco, evidenziazione Hover, bordo Border, spunte in Accent), applicato da UiTheme a ogni ContextMenuStrip.
+    - Elenchi (ListView, DataGridView) con le stesse intestazioni, altezza delle righe e colori di selezione.
+    - Prima di iniziare: confrontare con UiTheme.cs di PointDeviation (palette uguale: Accent 31,114,207 ecc.) e
+      tenere un solo UiTheme di riferimento per i due plugin.
