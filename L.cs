@@ -109,6 +109,43 @@ namespace ModelProof
             return text;
         }
 
+        /// <summary>
+        /// Testo in italiano → inglese (per il report in inglese con il plugin in italiano): testi noti, modelli con i
+        /// valori («… {0} …»), messaggi composti (« – », «; »). Testo sconosciuto: com'è.
+        /// </summary>
+        public static string ToEnglish(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            string[] dummy;
+            Italian("·", out dummy);   // prepara gli elenchi
+            string res = EnglishPart(text, 0);
+            if (res != null) return res;
+            if (text.IndexOf(" – ", StringComparison.Ordinal) > 0)
+                return string.Join(" – ", text.Split(new[] { " – " }, StringSplitOptions.None).Select(p => EnglishPart(p, 0)
+                    ?? string.Join("; ", p.Split(new[] { "; " }, StringSplitOptions.None).Select(x => EnglishPart(x, 0) ?? x))));
+            return text;
+        }
+
+        private static string EnglishPart(string text, int depth)
+        {
+            string en;
+            if (En.TryGetValue(text, out en)) return en;
+            if (depth > 3 || _patterns == null) return null;
+            foreach (var p in _patterns)
+            {
+                System.Text.RegularExpressions.Match m = p.Item1.Match(text);
+                if (!m.Success) continue;
+                var list = new List<string>();
+                for (int i = 0; m.Groups["p" + i].Success; i++)
+                {
+                    string a = m.Groups["p" + i].Value;
+                    list.Add(EnglishPart(a, depth + 1) ?? a);
+                }
+                try { return string.Format(En[p.Item3], list.ToArray()); } catch (FormatException) { return text; }
+            }
+            return null;
+        }
+
         /// <summary>Traduzione all'indietro di un pezzo; null se non riconosciuto. Anche i valori inseriti si traducono.</summary>
         private static string ItalianPart(string text, out string[] args, int depth)
         {

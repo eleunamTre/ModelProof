@@ -25,7 +25,36 @@ namespace ModelProof
             return p == null ? null : (object)Math.Round(p[k], 3);
         }
 
+        /// <summary>
+        /// Report nella lingua scelta in Impostazioni («Lingua del report Excel»), anche diversa da quella del plugin:
+        /// intestazioni e testi fissi da L.T, messaggi tradotti (L.Italian / L.ToEnglish), categorie di Revit in italiano
+        /// dal file regole. I testi del file regole (regole, sezioni) restano come sono.
+        /// </summary>
         public static void WriteExcel(CheckRun run, string path)
+        {
+            bool ui = L.English;
+            string want = Settings.Current.ReportLanguage ?? "";
+            bool en = want == "en" ? true : want == "it" ? false : ui;
+            Func<string, string> msg = t =>
+            {
+                if (string.IsNullOrEmpty(t) || en == ui) return t;
+                bool keep = L.English;
+                L.English = ui;   // la traduzione parte dalla lingua in cui sono stati scritti
+                try { string[] a; return en ? L.ToEnglish(t) : L.Italian(t, out a); }
+                finally { L.English = keep; }
+            };
+            Func<string, string> cat = c =>
+            {
+                if (string.IsNullOrEmpty(c) || en || !ui) return c;   // categorie di Revit in inglese → nomi italiani
+                string it = ChecklistNaming.ItalianName(c, ChecklistNotesForm.Config, false);
+                return it.Length > 0 ? char.ToUpper(it[0]) + it.Substring(1) : c;
+            };
+            L.English = en;
+            try { Write(run, path, msg, cat); }
+            finally { L.English = ui; }
+        }
+
+        private static void Write(CheckRun run, string path, Func<string, string> msg, Func<string, string> cat)
         {
             var x = new XlsxWriter();
             ModelInfo m = run.Model;
@@ -41,14 +70,14 @@ namespace ModelProof
             x.AddRow(s, XlsxWriter.RowStyle.Normal, L.T("Regole"), run.ConfigPath ?? "");
             x.AddRow(s, run.Errors > 0 ? XlsxWriter.RowStyle.Error : XlsxWriter.RowStyle.Normal, L.T("Errori"), run.Errors);
             x.AddRow(s, run.Warnings > 0 ? XlsxWriter.RowStyle.Warning : XlsxWriter.RowStyle.Normal, L.T("Avvisi"), run.Warnings);
-            foreach (string note in run.Notes) x.AddRow(s, XlsxWriter.RowStyle.Warning, L.T("Nota"), note);
+            foreach (string note in run.Notes) x.AddRow(s, XlsxWriter.RowStyle.Warning, L.T("Nota"), msg(note));
             x.AddRow(s, XlsxWriter.RowStyle.Normal);
             x.AddRow(s, XlsxWriter.RowStyle.Header, L.T("Sezione"), L.T("Regola"), L.T("Esito"), L.T("Controllati"), L.T("Errori"), L.T("Avvisi"), L.T("Note"));
             foreach (RuleResult r in run.Results)
             {
                 XlsxWriter.RowStyle st = r.Errors > 0 ? XlsxWriter.RowStyle.Error : r.Warnings > 0 ? XlsxWriter.RowStyle.Warning : XlsxWriter.RowStyle.Normal;
                 x.AddRow(s, st, r.Rule.Chapter, r.Rule.Name, ResultsForm.OutcomeText(r, run.PartialThreshold),
-                    r.Skipped ? null : (object)r.Checked, r.Skipped ? null : (object)r.Errors, r.Skipped ? null : (object)r.Warnings, r.Note ?? "");
+                    r.Skipped ? null : (object)r.Checked, r.Skipped ? null : (object)r.Errors, r.Skipped ? null : (object)r.Warnings, msg(r.Note ?? ""));
             }
 
             // ---- dettaglio delle coordinate: il file verificato e i collegamenti
@@ -66,7 +95,7 @@ namespace ModelProof
                         r.SharedDefined ? L.T("sì") : L.T("no"),
                         r.LinkShared == null ? "" : r.LinkShared.Value ? L.T("sì") : L.T("no"),
                         r.Host ? null : (object)Math.Round(r.LinkOffsetMm, 1), r.Host ? null : (object)Math.Round(r.LinkRotDeg, 4),
-                        r.Problems.Count > 0 ? string.Join("; ", r.Problems) : L.T("Conforme"));
+                        r.Problems.Count > 0 ? string.Join("; ", r.Problems.Select(msg)) : L.T("Conforme"));
             }
 
             // ---- un foglio per sezione, nell'ordine delle regole
@@ -84,7 +113,7 @@ namespace ModelProof
                     foreach (Issue i in r.Issues.Where(i => !i.Ok).OrderBy(i => i.Priority))
                         x.AddRow(sh, i.Priority == 0 ? XlsxWriter.RowStyle.Error : i.Priority == 1 ? XlsxWriter.RowStyle.Unlisted : XlsxWriter.RowStyle.Warning,
                             i.Rule, i.LevelText, KindText(i.Kind), i.Role, i.File, i.ElementId >= 0 ? (object)i.ElementId : null,
-                            i.Category, i.FamilyType, i.Field, i.Value, i.Message);
+                            cat(i.Category), i.FamilyType, i.Field, i.Value, msg(i.Message));
             }
             x.Save(path);
         }

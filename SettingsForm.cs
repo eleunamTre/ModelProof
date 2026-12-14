@@ -33,6 +33,12 @@ namespace ModelProof
             language.SelectedIndex = Math.Max(0, Array.IndexOf(LanguageCodes, st.Language));
             grid.Controls.Add(language);
 
+            grid.Controls.Add(new Label { Text = L.T("Lingua del report Excel"), AutoSize = true, Margin = new Padding(0, 6, 12, 0) });
+            var reportLang = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+            reportLang.Items.AddRange(new object[] { L.T("Come i messaggi"), "Italiano", "English" });
+            reportLang.SelectedIndex = st.ReportLanguage == "it" ? 1 : st.ReportLanguage == "en" ? 2 : 0;
+            grid.Controls.Add(reportLang);
+
             grid.Controls.Add(new Label { Text = L.T("Dettaglio del registro"), AutoSize = true, Margin = new Padding(0, 6, 12, 0) });
             var log = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
             log.Items.AddRange(new object[] { L.T("Spento"), L.T("Solo errori"), L.T("Errori e avvisi"), L.T("Normale"), L.T("Diagnostica completa") });
@@ -65,6 +71,7 @@ namespace ModelProof
             ok.Click += (s, e) =>
             {
                 st.Language = LanguageCodes[Math.Max(0, language.SelectedIndex)];
+                st.ReportLanguage = reportLang.SelectedIndex == 1 ? "it" : reportLang.SelectedIndex == 2 ? "en" : "";
                 st.LogLevel = (LogLevel)Math.Max(0, log.SelectedIndex);
                 st.BackupMax = (int)backups.Value;
                 st.ChecklistSelectionWithOwnIds = withIds.Checked;

@@ -77,6 +77,8 @@ namespace ModelProof
         [DataMember] public string ConfigPath;
         /// <summary>Lingua di finestre, messaggi e report: auto (come Revit), it, en.</summary>
         [DataMember] public string Language = "auto";
+        /// <summary>Lingua del report Excel dei risultati: vuoto = come il plugin, «it», «en».</summary>
+        [DataMember] public string ReportLanguage = "";
         /// <summary>Soglie dei controlli geometrici (pannello «Geometria»).</summary>
         [DataMember] public double ContactTolMm = 10;
         [DataMember] public double JoinGapCm = 30;

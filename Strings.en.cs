@@ -443,6 +443,8 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Lingua del report Excel"] = "Excel report language";
+            d["Come i messaggi"] = "Same as messages";
             d["Le annotazioni appena aggiunte non vanno più nel Word: niente immagine da catturare."] = "The annotations just added no longer go to Word: no image to capture.";
             d["Tieni la selezione: gli elementi scelti restano qui anche se in Revit premi Esc (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."] = "Keep the selection: the chosen elements stay here even if you press Esc in Revit (with some elements selected Revit makes typing slow). It turns off by itself after the annotation is added.";
             d["Seleziona prima gli elementi in Revit, poi premi 📌."] = "Select the elements in Revit first, then press 📌.";
