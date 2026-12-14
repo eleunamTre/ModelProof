@@ -1334,3 +1334,10 @@ ModelProof – registro delle modifiche
      Italiano / English), anche diversa da quella del plugin: intestazioni e testi fissi nella lingua scelta, messaggi
      tradotti (all'indietro dall'inglese con L.Italian, in avanti con il nuovo L.ToEnglish), categorie di Revit in
      italiano dal file regole. I testi del file regole (regole, sezioni, descrizioni) restano come sono.
+
+262. Impostazioni in schede: «Generale» (lingua di finestre e messaggi, lingua del report Excel, registro, copie di
+     sicurezza per file, diagnostica dei blocchi delle finestre), «Annotazioni» (svuota tema e nota dopo l'aggiunta,
+     seleziona in Revit gli elementi dell'annotazione scelta, ID nel testo + selezione, risultati come barra nelle
+     annotazioni: le stesse scelte dei menu col tasto destro, che restano), «Checklist aperta» (cartella delle copie
+     di sicurezza e della copia .mpnotes della checklist aperta nella finestra delle annotazioni). «Opzioni
+     geometria» resta a parte.

@@ -31,6 +31,9 @@ namespace ModelProof
         }
 
         public static bool IsOpen { get { return _instance != null && !_instance.IsDisposed && _instance.Visible; } }
+
+        /// <summary>Annotazioni della checklist aperta nella finestra (per «Impostazioni» → «Checklist aperta»); null se nessuna.</summary>
+        internal static ChecklistNotes OpenNotes { get { return _instance != null && !_instance.IsDisposed ? _instance._notes : null; } }
         public static ProjectConfig Config { get { return _instance != null ? _instance._cfg : null; } }
 
         private ProjectConfig _cfg;
@@ -273,6 +276,7 @@ namespace ModelProof
             var always = new ToolStripMenuItem(L.T("Svuota tema e nota dopo ogni «Nuova annotazione»")) { CheckOnClick = true, Checked = Settings.Current.ChecklistClearAfterAdd };
             always.CheckedChanged += (s, e) => { Settings.Current.ChecklistClearAfterAdd = always.Checked; Settings.Current.Save(); };
             clearMenu.Items.Add(always);
+            clearMenu.Opening += (s, e) => { if (always.Checked != Settings.Current.ChecklistClearAfterAdd) always.Checked = Settings.Current.ChecklistClearAfterAdd; };   // cambiata in Impostazioni
             clear.ContextMenuStrip = clearMenu;
             r2.Controls.Add(Lbl(L.T("Tema"))); r2.Controls.Add(_theme); r2.Controls.Add(star); r2.Controls.Add(clear); r2.Controls.Add(Lbl(L.T("File"))); r2.Controls.Add(_file);
             // nota nel punto del testo dove si trova il cursore (es. solo dopo il primo muro) invece che in fondo
@@ -497,6 +501,7 @@ namespace ModelProof
             };
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(selInRevit);
+            menu.Opening += (s, e) => { if (selInRevit.Checked == Settings.Current.ChecklistNoSelectInRevit) selInRevit.Checked = !Settings.Current.ChecklistNoSelectInRevit; };   // cambiata in Impostazioni
             menu.Items.Add(L.T("Segna per il Word (senza nuova immagine)"), null, (s, e) =>
             {
                 ForSelected(x => x.ToWord = true);
