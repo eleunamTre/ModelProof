@@ -795,10 +795,14 @@ namespace ModelProof
 
         /// <summary>
         /// Formato con segnaposto: {NOME} = segnaposto (diventa un gruppo con quel nome), [ … ] = parte facoltativa,
-        /// tutto il resto è testo fisso.
+        /// tutto il resto è testo fisso. Più formati ammessi si uniscono con « oppure » (es. il formato completo oppure
+        /// una forma ridotta per un caso particolare).
         /// </summary>
         public string CompileFormat(string format, HashSet<string> stack)
         {
+            List<string> alts = SplitOutsideQuotes(format, " oppure ");
+            if (alts.Count > 1)
+                return "(?:" + string.Join("|", alts.Select(a => CompileFormat(a.Trim(), stack))) + ")";
             var sb = new StringBuilder();
             int depth = 0;
             for (int i = 0; i < format.Length; i++)
@@ -1046,6 +1050,9 @@ namespace ModelProof
             try
             {
                 if (string.IsNullOrEmpty(format) || value == null) return null;
+                // più formati ammessi: si spiega rispetto al primo (quello completo)
+                List<string> alts = SplitOutsideQuotes(format, " oppure ");
+                if (alts.Count > 1) format = alts[0].Trim();
                 string expanded = Expand(format, 0);
                 if (expanded == null) return null;
                 // parti facoltative [ … ] (non annidate): si provano tutte le combinazioni (con e senza) e si tiene la
