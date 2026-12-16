@@ -779,14 +779,21 @@ namespace ModelProof
                     {
                         Com.Call(sel, "TypeText", EntryText(e));
                         Bulleted(sel, true);    // annotazione: elenco puntato (anche dopo il titolo del file)
-                        if (e.Image.Length > 0 && File.Exists(e.Image)) KeepWithNext(doc, Com.Int(Com.Get(sel, "Start")) - 1);
+                        List<string> imgs = ChecklistNotes.Images(e);
+                        if (imgs.Count > 0) KeepWithNext(doc, Com.Int(Com.Get(sel, "Start")) - 1);
                         Com.Call(sel, "TypeParagraph");
-                        if (e.Image.Length > 0 && File.Exists(e.Image))
+                        if (imgs.Count == 1)
                         {
                             Bulleted(sel, false);   // il paragrafo dell'immagine senza punto
-                            object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", e.Image, false, true);
+                            object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", imgs[0], false, true);
                             TopAndBottom(shape);
                             Com.Call(sel, "TypeParagraph");
+                        }
+                        else if (imgs.Count == 2)
+                        {
+                            Bulleted(sel, false);
+                            int end = PicturePair(doc, Com.Int(Com.Get(sel, "Start")), imgs[0], imgs[1]);
+                            Com.Call(sel, "SetRange", end, end);   // dopo le immagini, nel paragrafo che segue
                         }
                     }
                 }
@@ -901,6 +908,37 @@ namespace ModelProof
             return Com.Int(Com.Get(Com.Get(Com.Call(Com.Get(Com.Call(doc, "Range", pos, pos), "Paragraphs"), "Item", 1), "Range"), "End"));
         }
 
+        /// <summary>
+        /// Due immagini affiancate e centrate in un paragrafo nuovo a «pos» (in linea, stessa altezza, ridotte insieme per
+        /// stare nella larghezza e in mezza pagina). Restituisce la fine del paragrafo delle immagini.
+        /// </summary>
+        private static int PicturePair(object doc, int pos, string file1, string file2)
+        {
+            object r = Com.Call(doc, "Range", pos, pos);
+            Com.Call(r, "InsertBefore", "\r");
+            object pr = Com.Get(Com.Call(Com.Get(Com.Call(doc, "Range", pos, pos), "Paragraphs"), "Item", 1), "Range");
+            Com.Set(pr, "Style", StyleNormal);
+            object lf = Com.Get(pr, "ListFormat");
+            if (Com.Int(Com.Get(lf, "ListType")) != 0) Com.Call(lf, "RemoveNumbers");
+            Com.Set(Com.Get(pr, "ParagraphFormat"), "Alignment", 1);   // centrato
+            object s1 = Com.Call(Com.Get(doc, "InlineShapes"), "AddPicture", file1, false, true, Com.Call(doc, "Range", pos, pos));
+            Com.Call(Com.Call(doc, "Range", pos + 1, pos + 1), "InsertAfter", "  ");
+            object s2 = Com.Call(Com.Get(doc, "InlineShapes"), "AddPicture", file2, false, true, Com.Call(doc, "Range", pos + 3, pos + 3));
+            try
+            {
+                Com.Set(s1, "LockAspectRatio", -1);
+                Com.Set(s2, "LockAspectRatio", -1);
+                float w1 = Convert.ToSingle(Com.Get(s1, "Width"), CultureInfo.InvariantCulture), h1 = Convert.ToSingle(Com.Get(s1, "Height"), CultureInfo.InvariantCulture);
+                float w2 = Convert.ToSingle(Com.Get(s2, "Width"), CultureInfo.InvariantCulture), h2 = Convert.ToSingle(Com.Get(s2, "Height"), CultureInfo.InvariantCulture);
+                double a1 = w1 / Math.Max(1f, h1), a2 = w2 / Math.Max(1f, h2);
+                double h = Math.Min(Math.Max(h1, h2), Math.Min(MaxHeightPt, (MaxWidthPt - 15) / (a1 + a2)));
+                Com.Set(s1, "Height", (float)h);
+                Com.Set(s2, "Height", (float)h);
+            }
+            catch (Exception ex) { Log.Error("Immagini affiancate nel Word", ex); }
+            return Com.Int(Com.Get(Com.Get(Com.Call(Com.Get(Com.Call(doc, "Range", pos, pos), "Paragraphs"), "Item", 1), "Range"), "End"));
+        }
+
         /// <summary>Fine della parte del file che inizia al titolo «h»: inizio del titolo di file successivo, altrimenti dopo l'ultimo contenuto.</summary>
         private static int FileEnd(object doc, List<Head> heads, Head h)
         {
@@ -953,11 +991,10 @@ namespace ModelProof
                     {
                         int start = pos;
                         pos = Para(doc, pos, EntryText(e), StyleListParagraph, true, null);
-                        if (e.Image.Length > 0 && File.Exists(e.Image))
-                        {
-                            KeepWithNext(doc, start);   // l'annotazione va nella pagina della sua immagine
-                            pos = Picture(doc, pos, e.Image);
-                        }
+                        List<string> imgs = ChecklistNotes.Images(e);
+                        if (imgs.Count > 0) KeepWithNext(doc, start);   // l'annotazione va nella pagina della sua immagine
+                        if (imgs.Count == 1) pos = Picture(doc, pos, imgs[0]);
+                        else if (imgs.Count == 2) pos = PicturePair(doc, pos, imgs[0], imgs[1]);
                     }
                 }
             }

@@ -24,6 +24,7 @@ namespace ModelProof
         [DataMember] public long Order;
         [DataMember] public bool ToWord;            // va anche nel report Word
         [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
+        [DataMember] public string Image2 = "";     // seconda immagine, affiancata alla prima nel Word
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
         [DataMember] public string OldText = "";    // testo com'era nell'Excel prima di una modifica (si corregge lì, al suo posto)
         [DataMember] public string Color = "";      // colore del testo nell'Excel («RRGGBB», es. rosso = provvisoria); vuoto = normale
@@ -188,6 +189,15 @@ namespace ModelProof
 
         public static bool HasImage(NoteEntry e) { return !string.IsNullOrEmpty(e.Image) && File.Exists(e.Image); }
 
+        /// <summary>Immagini dell'annotazione che esistono (la prima, poi la seconda affiancata).</summary>
+        public static List<string> Images(NoteEntry e)
+        {
+            var list = new List<string>();
+            if (!string.IsNullOrEmpty(e.Image) && File.Exists(e.Image)) list.Add(e.Image);
+            if (!string.IsNullOrEmpty(e.Image2) && File.Exists(e.Image2)) list.Add(e.Image2);
+            return list;
+        }
+
         /// <summary>Annotazioni che alla prossima scrittura andrebbero nel Word senza immagine.</summary>
         public List<NoteEntry> ForWordWithoutImage()
         {
@@ -266,7 +276,7 @@ namespace ModelProof
             foreach (string v in gone.Select(e => e.Voce).Distinct()) { SetGenerated(v + "|M", ""); SetGenerated(v + "|N", ""); }
             foreach (NoteEntry e in gone) Entries.Remove(e);
             Save();
-            DeleteImages(gone.Select(e => e.Image));   // dopo il salvataggio: le immagini tolte non risultano più usate
+            DeleteImages(gone.Select(e => e.Image).Concat(gone.Select(e => e.Image2)));   // dopo il salvataggio: le immagini tolte non risultano più usate
             return gone.Count;
         }
 
@@ -276,8 +286,8 @@ namespace ModelProof
         /// </summary>
         public int RemoveImages()
         {
-            var imgs = Entries.Where(e => !string.IsNullOrEmpty(e.Image)).Select(e => e.Image).Distinct().ToList();
-            foreach (NoteEntry e in Entries) e.Image = "";
+            var imgs = Entries.Select(e => e.Image).Concat(Entries.Select(e => e.Image2)).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+            foreach (NoteEntry e in Entries) { e.Image = ""; e.Image2 = ""; }
             Save();
             DeleteImages(imgs);
             return imgs.Count;
@@ -319,7 +329,7 @@ namespace ModelProof
                     var entries = c.Entries ?? new List<NoteEntry>();
                     info.Entries = entries.Count;
                     info.Written = entries.Count(e => e.Written);
-                    foreach (string img in entries.Select(e => e.Image).Where(x => !string.IsNullOrEmpty(x)).Distinct())
+                    foreach (string img in entries.Select(e => e.Image).Concat(entries.Select(e => e.Image2)).Where(x => !string.IsNullOrEmpty(x)).Distinct())
                         if (File.Exists(img)) { info.Images++; info.ImageBytes += new FileInfo(img).Length; }
                     list.Add(info);
                 }
@@ -337,7 +347,7 @@ namespace ModelProof
                 using (FileStream fs = File.OpenRead(info.NotesFile))
                 {
                     var c = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
-                    if (c != null && c.Entries != null) imgs.AddRange(c.Entries.Select(e => e.Image));
+                    if (c != null && c.Entries != null) { imgs.AddRange(c.Entries.Select(e => e.Image)); imgs.AddRange(c.Entries.Select(e => e.Image2)); }
                 }
             }
             catch { }
@@ -359,7 +369,12 @@ namespace ModelProof
                     using (FileStream fs = File.OpenRead(f))
                     {
                         var c = (ChecklistNotes)new DataContractJsonSerializer(typeof(ChecklistNotes)).ReadObject(fs);
-                        if (c != null && c.Entries != null) foreach (NoteEntry e in c.Entries) if (!string.IsNullOrEmpty(e.Image)) used.Add(e.Image);
+                        if (c != null && c.Entries != null)
+                            foreach (NoteEntry e in c.Entries)
+                            {
+                                if (!string.IsNullOrEmpty(e.Image)) used.Add(e.Image);
+                                if (!string.IsNullOrEmpty(e.Image2)) used.Add(e.Image2);
+                            }
                     }
                 }
                 catch { }
@@ -465,6 +480,7 @@ namespace ModelProof
             if (n.Replace == null) n.Replace = new List<string>();
             if (n.BackupDir == null) n.BackupDir = "";
             if (n.Removed == null) n.Removed = new List<string>();
+            foreach (NoteEntry x in n.Entries) if (x.Image2 == null) x.Image2 = "";   // campo nuovo: null nei file vecchi
             // checklist nuova: si parte dalle note salvate
             if (n.Notes.Count == 0 && n.Entries.Count == 0)
                 n.Notes = LoadLibrary().Select(x => new FootNote { Number = x.Number, Text = x.Text }).ToList();
@@ -494,6 +510,7 @@ namespace ModelProof
             if (n.Replace == null) n.Replace = new List<string>();
             if (n.BackupDir == null) n.BackupDir = "";
             if (n.Removed == null) n.Removed = new List<string>();
+            foreach (NoteEntry x in n.Entries) if (x.Image2 == null) x.Image2 = "";   // campo nuovo: null nei file vecchi
             return n;
         }
 

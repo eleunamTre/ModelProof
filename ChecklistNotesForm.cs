@@ -536,9 +536,31 @@ namespace ModelProof
                 foreach (NoteEntry x in sel) x.ToWord = true;
                 Commit();   // passo a sé: Ctrl+Z rimette l'immagine di prima
                 _awaitCapture = sel;
+                _captureSecond = false;
                 ShowCaptureButton();
                 _status.Text = L.T("Sistema la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura» per l'immagine del Word.");
                 FillList();
+            });
+            menu.Items.Add(L.T("Aggiungi una seconda immagine (affiancata)"), null, (s, e) =>
+            {
+                var sel = SelectedEntries().Where(x => !string.IsNullOrEmpty(x.Image)).ToList();
+                if (sel.Count == 0) { _status.Text = L.T("Prima serve la prima immagine: «Nuova immagine della vista»."); return; }
+                foreach (NoteEntry x in sel) x.ToWord = true;
+                Commit();   // passo a sé: Ctrl+Z toglie la seconda immagine
+                _awaitCapture = sel;
+                _captureSecond = true;
+                ShowCaptureButton();
+                _status.Text = L.T("Sistema la vista in Revit, poi «📷 Cattura» per la seconda immagine: nel Word va accanto alla prima, centrate.");
+                FillList();
+            });
+            menu.Items.Add(L.T("Togli la seconda immagine"), null, (s, e) =>
+            {
+                var sel = SelectedEntries().Where(x => !string.IsNullOrEmpty(x.Image2)).ToList();
+                if (sel.Count == 0) { _status.Text = L.T("Le annotazioni scelte non hanno una seconda immagine."); return; }
+                foreach (NoteEntry x in sel) x.Image2 = "";
+                Commit();
+                FillList();
+                _status.Text = L.F("Seconda immagine tolta da {0} annotazioni (nel Word dopo «Riscrivi nel Word»).", sel.Count);
             });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("Sposta su"), null, (s, e) => MoveEntry(-1));
@@ -1811,16 +1833,20 @@ namespace ModelProof
                 foreach (NoteEntry e in targets) e.ToWord = true;
                 Commit();   // passo a sé: Ctrl+Z rimette l'immagine di prima
             }
+            bool second = _captureSecond && ReferenceEquals(targets, _awaitCapture);
+            _captureSecond = false;
             _awaitCapture = null;
             ShowCaptureButton();
-            CaptureView(targets);
+            CaptureView(targets, second);
         }
 
-        private void CaptureView(List<NoteEntry> created)
+        private void CaptureView(List<NoteEntry> created, bool second = false)
         {
+            // annullata o non riuscita: aspettano ancora (anche la seconda immagine)
+            Action waiting = () => { if (second) _captureSecond = true; StillWaiting(created); };
             bool asked = ViewCapture.Request(this, (shot, view) =>
             {
-                if (shot == null) { StillWaiting(created); _status.Text = L.T("Immagine della vista non riuscita: riprova con «📷 Cattura ora»."); return; }
+                if (shot == null) { waiting(); _status.Text = L.T("Immagine della vista non riuscita: riprova con «📷 Cattura ora»."); return; }
                 // strumento di cattura dopo che Revit ha finito l'evento: si sceglie la parte da tenere
                 BeginInvoke(new Action(() =>
                 {
@@ -1830,23 +1856,31 @@ namespace ModelProof
                         using (shot)
                         using (System.Drawing.Bitmap part = SnipForm.Pick(shot, view))
                         {
-                            if (part == null) { StillWaiting(created); _status.Text = L.T("Cattura annullata: «📷 Cattura ora» resta attivo finché non fai l'immagine."); return; }
+                            if (part == null) { waiting(); _status.Text = L.T("Cattura annullata: «📷 Cattura ora» resta attivo finché non fai l'immagine."); return; }
                             Directory.CreateDirectory(ChecklistNotes.ImageFolder);
                             file = Path.Combine(ChecklistNotes.ImageFolder, DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", CultureInfo.InvariantCulture) + ".png");
                             part.Save(file, System.Drawing.Imaging.ImageFormat.Png);
                         }
                     }
-                    catch (Exception ex) { Log.Error("Cattura", ex); StillWaiting(created); _status.Text = L.F("Cattura non riuscita: {0}", ex.Message); return; }
-                    foreach (NoteEntry e in created) e.Image = file;
+                    catch (Exception ex) { Log.Error("Cattura", ex); waiting(); _status.Text = L.F("Cattura non riuscita: {0}", ex.Message); return; }
+                    foreach (NoteEntry e in created)
+                    {
+                        if (second && !string.IsNullOrEmpty(e.Image)) e.Image2 = file;   // affiancata alla prima
+                        else e.Image = file;
+                    }
                     Commit(false);
                     FillList();
-                    _status.Text = L.F("Immagine salvata per {0} annotazioni.", created.Count);
+                    _status.Text = second ? L.F("Seconda immagine salvata per {0} annotazioni: nel Word va accanto alla prima.", created.Count) +
+                            (created.Any(x => x.InWord) ? " " + L.T("Quelle già nel Word si aggiornano con «Riscrivi nel Word».") : "")
+                        : L.F("Immagine salvata per {0} annotazioni.", created.Count);
                 }));
             });
-            if (!asked) { StillWaiting(created); _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra."); }
+            if (!asked) { waiting(); _status.Text = L.T("Immagine della vista non disponibile: riapri la finestra dal pulsante della barra."); }
         }
 
         /// <summary>Cattura annullata o non riuscita: le annotazioni aspettano ancora l'immagine («📷 Cattura ora» resta attivo).</summary>
+        private bool _captureSecond;   // la cattura in attesa è la seconda immagine (affiancata)
+
         private void StillWaiting(List<NoteEntry> created)
         {
             if (created == null || created.Count == 0) return;
@@ -2407,8 +2441,8 @@ namespace ModelProof
                 foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce).OrderBy(x => x.Order))
                 {
                     bool waits = WaitsForWord(e);
-                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
-                        : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
+                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image2.Length > 0 ? L.T("da inserire, con 2 immagini") : e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
+                        : e.Image2.Length > 0 ? L.T("con 2 immagini") : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
                     var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, string.Join(",", e.AllNotes().Distinct()), e.Written ? L.T("sì") : L.T("da scrivere"), word }) { Tag = e };
                     // colori come nella vista a destra: blu = ancora da scrivere, verde = già nel file
                     it.UseItemStyleForSubItems = false;
@@ -2461,6 +2495,7 @@ namespace ModelProof
             first.Note = sel.Max(x => x.Note);
             first.Written = false;
             if (first.Image.Length == 0) first.Image = sel.Select(x => x.Image).FirstOrDefault(x => x.Length > 0) ?? "";
+            if (first.Image2.Length == 0) first.Image2 = sel.Select(x => x.Image2).FirstOrDefault(x => x.Length > 0) ?? "";
             first.ToWord = sel.Any(x => x.ToWord);
             foreach (NoteEntry x in sel.Skip(1)) _notes.Entries.Remove(x);
             Commit();

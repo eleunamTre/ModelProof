@@ -1379,3 +1379,8 @@ ModelProof – registro delle modifiche
 
 273. «Inserisci ID nel testo» dopo «elementi» / «elemento»: tutti gli ID insieme («ID: …»), senza dividerli per
      categoria.
+
+274. Due immagini per un'annotazione: tasto destro → «Aggiungi una seconda immagine (affiancata)» e «📷 Cattura»
+     («Togli la seconda immagine» per toglierla). Nel Word (file nuovo, file chiuso o aperto) le due immagini vanno
+     nello stesso paragrafo centrato, in linea, alla stessa altezza, ridotte insieme per stare nella larghezza della
+     pagina e in mezza pagina. Anche nell'esportazione .mpnotes e nella pulizia delle immagini non più usate.

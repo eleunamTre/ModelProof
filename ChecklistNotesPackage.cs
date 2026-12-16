@@ -47,20 +47,24 @@ namespace ModelProof
             c.SidecarDir = "";
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (images == null) images = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (NoteEntry e in c.Entries)
+            Func<string, string> portable = src =>
             {
-                if (string.IsNullOrEmpty(e.Image)) continue;
-                string src = e.Image;
+                if (string.IsNullOrEmpty(src)) return "";
                 string name;
-                if (images.TryGetValue(src, out name)) { e.Image = name; continue; }
-                if (!File.Exists(src)) { e.Image = ""; continue; }
+                if (images.TryGetValue(src, out name)) return name;
+                if (!File.Exists(src)) return "";
                 string file = System.IO.Path.GetFileName(src);
                 string stem = System.IO.Path.GetFileNameWithoutExtension(file), ext = System.IO.Path.GetExtension(file);
                 for (int k = 2; used.Contains(file); k++) file = stem + "_" + k + ext;
                 used.Add(file);
                 name = "immagini/" + file;
                 images[src] = name;
-                e.Image = name;
+                return name;
+            };
+            foreach (NoteEntry e in c.Entries)
+            {
+                e.Image = portable(e.Image);
+                e.Image2 = portable(e.Image2);
             }
             using (var ms = new MemoryStream())
             {
@@ -167,14 +171,14 @@ namespace ModelProof
                 using (var r = new StreamReader(j.Open(), Encoding.UTF8)) json = r.ReadToEnd();
                 n = FromSnapshot(json, checklist);
                 var copied = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (NoteEntry e in n.Entries)
+                Func<string, string> local = inZip =>
                 {
-                    if (string.IsNullOrEmpty(e.Image)) continue;
+                    if (string.IsNullOrEmpty(inZip)) return "";
                     string dest;
-                    if (copied.TryGetValue(e.Image, out dest)) { e.Image = dest; continue; }
-                    ZipArchiveEntry img = zip.GetEntry(e.Image);
-                    if (img == null) { e.Image = ""; continue; }
-                    string file = System.IO.Path.GetFileName(e.Image);
+                    if (copied.TryGetValue(inZip, out dest)) return dest;
+                    ZipArchiveEntry img = zip.GetEntry(inZip);
+                    if (img == null) return "";
+                    string file = System.IO.Path.GetFileName(inZip);
                     dest = System.IO.Path.Combine(ImageFolder, file);
                     // stesso nome: se è la stessa immagine si riusa, altrimenti un nome nuovo
                     if (File.Exists(dest) && new FileInfo(dest).Length != img.Length)
@@ -185,8 +189,13 @@ namespace ModelProof
                     if (!File.Exists(dest))
                         using (Stream src = img.Open())
                         using (FileStream o = File.Create(dest)) src.CopyTo(o);
-                    copied[e.Image] = dest;
-                    e.Image = dest;
+                    copied[inZip] = dest;
+                    return dest;
+                };
+                foreach (NoteEntry e in n.Entries)
+                {
+                    e.Image = local(e.Image);
+                    e.Image2 = local(e.Image2);
                 }
             }
             string dir = System.IO.Path.GetDirectoryName(checklist) ?? "";

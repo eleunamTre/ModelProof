@@ -55,12 +55,19 @@ namespace ModelProof
                 if (file.Key.Length > 0) body.Append(MarkedPara(file.Key, null, "_MPf" + Hash(file.Key), bm++));
                 foreach (NoteEntry e in file)
                 {
-                    bool img = e.Image.Length > 0 && File.Exists(e.Image);
-                    body.Append(Bullet(EntryText(e), "ListParagraph", 1, img));
-                    if (img)
+                    List<string> imgs = ChecklistNotes.Images(e);
+                    body.Append(Bullet(EntryText(e), "ListParagraph", 1, imgs.Count > 0));
+                    if (imgs.Count == 1)
                     {
-                        images.Add(e.Image);
-                        body.Append(Picture(e.Image, "rIdImg" + images.Count, docPr++));
+                        images.Add(imgs[0]);
+                        body.Append(Picture(imgs[0], "rIdImg" + images.Count, docPr++));
+                    }
+                    else if (imgs.Count == 2)
+                    {
+                        images.Add(imgs[0]); string r1 = "rIdImg" + images.Count;
+                        images.Add(imgs[1]); string r2 = "rIdImg" + images.Count;
+                        body.Append(PicturePair(imgs[0], r1, imgs[1], r2, docPr));
+                        docPr += 2;
                     }
                 }
             }
@@ -138,6 +145,47 @@ namespace ModelProof
             string id = bmId.ToString(CultureInfo.InvariantCulture);
             return "<w:p>" + (style != null ? "<w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr>" : "") + "<w:bookmarkStart w:id=\"" + id + "\" w:name=\"" + bookmark + "\"/>" +
                 Run(text) + "<w:bookmarkEnd w:id=\"" + id + "\"/></w:p>";
+        }
+
+        /// <summary>
+        /// Due immagini affiancate e centrate (in linea, stesso paragrafo): stessa altezza, ridotte insieme per stare nella
+        /// larghezza della pagina (con un piccolo spazio in mezzo) e nell'altezza di mezza pagina.
+        /// </summary>
+        private static string PicturePair(string file1, string rid1, string file2, string rid2, int id)
+        {
+            const long gap = 180000;   // circa 5 mm
+            double a1 = 4.0 / 3, a2 = 4.0 / 3, natH = MaxHeightEmu;
+            try
+            {
+                using (var i1 = System.Drawing.Image.FromFile(file1))
+                using (var i2 = System.Drawing.Image.FromFile(file2))
+                {
+                    a1 = (double)i1.Width / Math.Max(1, i1.Height);
+                    a2 = (double)i2.Width / Math.Max(1, i2.Height);
+                    natH = Math.Max(i1.Height, i2.Height) * 9525.0;   // a 96 dpi, mai ingrandite
+                }
+            }
+            catch { }
+            double h = Math.Min(natH, Math.Min(MaxHeightEmu, (MaxWidthEmu - gap) / (a1 + a2)));
+            long cy = (long)h, cx1 = (long)(h * a1), cx2 = (long)(h * a2);
+            return "<w:p><w:pPr><w:keepLines/><w:jc w:val=\"center\"/><w:spacing w:after=\"120\"/></w:pPr>" +
+                InlinePicture(rid1, id, cx1, cy) +
+                "<w:r><w:t xml:space=\"preserve\">  </w:t></w:r>" +
+                InlinePicture(rid2, id + 1, cx2, cy) + "</w:p>";
+        }
+
+        private static string InlinePicture(string rid, int id, long cx, long cy)
+        {
+            string name = "Immagine " + id.ToString(CultureInfo.InvariantCulture);
+            return "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
+                "<wp:extent cx=\"" + cx + "\" cy=\"" + cy + "\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>" +
+                "<wp:docPr id=\"" + id + "\" name=\"" + name + "\"/>" +
+                "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>" +
+                "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic>" +
+                "<pic:nvPicPr><pic:cNvPr id=\"" + id + "\" name=\"" + name + "\"/><pic:cNvPicPr/></pic:nvPicPr>" +
+                "<pic:blipFill><a:blip r:embed=\"" + rid + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
+                "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + cx + "\" cy=\"" + cy + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>" +
+                "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
         }
 
         private static string Picture(string file, string rid, int id)
@@ -223,10 +271,16 @@ namespace ModelProof
                         var paras = new List<XElement>();
                         foreach (NoteEntry e in file)
                         {
-                            bool img = e.Image.Length > 0 && File.Exists(e.Image);
-                            var xml = new StringBuilder(Bullet(EntryText(e), lp, numId, img));
-                            if (img)
-                                xml.Append(Picture(e.Image, AddImage(zip, rels, types, e.Image), ids.DocPr++));
+                            List<string> imgs = ChecklistNotes.Images(e);
+                            var xml = new StringBuilder(Bullet(EntryText(e), lp, numId, imgs.Count > 0));
+                            if (imgs.Count == 1)
+                                xml.Append(Picture(imgs[0], AddImage(zip, rels, types, imgs[0]), ids.DocPr++));
+                            else if (imgs.Count == 2)
+                            {
+                                string r1 = AddImage(zip, rels, types, imgs[0]), r2 = AddImage(zip, rels, types, imgs[1]);
+                                xml.Append(PicturePair(imgs[0], r1, imgs[1], r2, ids.DocPr));
+                                ids.DocPr += 2;
+                            }
                             paras.AddRange(Parse(xml.ToString()));
                         }
                         if (paras.Count == 0) continue;

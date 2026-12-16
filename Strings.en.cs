@@ -445,6 +445,16 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Aggiungi una seconda immagine (affiancata)"] = "Add a second image (side by side)";
+            d["Prima serve la prima immagine: «Nuova immagine della vista»."] = "The first image is needed first: «New view image».";
+            d["Sistema la vista in Revit, poi «📷 Cattura» per la seconda immagine: nel Word va accanto alla prima, centrate."] = "Set up the view in Revit, then «📷 Capture» for the second image: in Word it goes next to the first, centred.";
+            d["Togli la seconda immagine"] = "Remove the second image";
+            d["Le annotazioni scelte non hanno una seconda immagine."] = "The chosen annotations have no second image.";
+            d["Seconda immagine tolta da {0} annotazioni (nel Word dopo «Riscrivi nel Word»)."] = "Second image removed from {0} annotations (in Word after «Rewrite in Word»).";
+            d["Seconda immagine salvata per {0} annotazioni: nel Word va accanto alla prima."] = "Second image saved for {0} annotations: in Word it goes next to the first.";
+            d["Quelle già nel Word si aggiornano con «Riscrivi nel Word»."] = "Those already in Word are updated with «Rewrite in Word».";
+            d["da inserire, con 2 immagini"] = "to insert, with 2 images";
+            d["con 2 immagini"] = "with 2 images";
             d["📌 Selezione tenuta ({0} elementi) e tolta in Revit: scrivi pure, «Inserisci ID nel testo» e la nuova annotazione usano questi elementi."] = "📌 Selection kept ({0} elements) and cleared in Revit: type freely, «Insert IDs in the text» and the new annotation use these elements.";
             d["Tieni la selezione: gli elementi scelti restano qui e in Revit la selezione si toglie (con certi elementi selezionati Revit rende lenta la scrittura). Si spegne da solo dopo l'aggiunta dell'annotazione."] = "Keep the selection: the chosen elements stay here and the selection in Revit is cleared (with some elements selected Revit makes typing slow). It turns off by itself after the annotation is added.";
             d["Generale"] = "General";
