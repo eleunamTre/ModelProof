@@ -85,3 +85,14 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
       più avanzata solo la barra di Revit): un lavoro unico per i due plugin.
     - Prima di iniziare: confrontare con UiTheme.cs di PointDeviation (palette uguale: Accent 31,114,207 ecc.) e
       tenere un solo UiTheme di riferimento per i due plugin.
+13. Registro delle funzioni (fn) per categoria: per ogni coppia categoria + fn, quali famiglie e tipi la usano, in
+    quali modelli e progetti (file locale accanto al file regole o nella cartella del plugin, aggiornato a ogni
+    verifica; mai nel modello). Usi:
+    - elenco «fn usati» per categoria nel report (utile per la documentazione da consegnare);
+    - avviso «stessa fn per cose diverse»: stessa categoria e fn, ma descrizioni del nome lontane;
+    - avviso «stessa cosa con fn diverse»: stessa categoria, descrizioni quasi uguali, fn diverse;
+    - confronto con l'elenco delle funzioni del file regole (fn usate ma non documentate e viceversa).
+    Il punto difficile è capire dal solo nome se due elementi sono «la stessa cosa»: confronto della parte libera del
+    nome (famiglia e tipo) dopo averla normalizzata (minuscole, senza numeri e misure, parole ordinate) con una soglia
+    di somiglianza, e conferma dell'utente sui casi dubbi («stessa cosa» / «cose diverse») ricordata nel registro, così
+    la domanda non torna. Partire solo con l'elenco e gli avvisi a soglia alta; le conferme dopo.
