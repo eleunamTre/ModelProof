@@ -1376,3 +1376,6 @@ ModelProof – registro delle modifiche
 
 272. «Inserisci ID nel testo»: se prima del cursore c'è già il nome della categoria (singolare o plurale, es. «il
      muro»), si inserisce solo «ID: …» invece di ripetere «muro ID: …».
+
+273. «Inserisci ID nel testo» dopo «elementi» / «elemento»: tutti gli ID insieme («ID: …»), senza dividerli per
+     categoria.
