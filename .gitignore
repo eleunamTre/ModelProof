@@ -7,3 +7,5 @@ obj/
 *.cache
 packages/
 *.nupkg
+Tools/Icons/png/
+Tools/Icons/svg/

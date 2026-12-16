@@ -1363,3 +1363,6 @@ ModelProof – registro delle modifiche
      checklist» è il primo di «Strumenti»; «Contatto muri», «Raccordi muri» e «Perimetro solai» stanno in un pulsante
      diviso (un clic rilancia l'ultimo usato). Suggerimenti: la prima frase subito, il resto restando fermi col mouse.
      Comandi invariati.
+
+269. Icone della barra ridisegnate tutte nello stile di quelle di PointDeviation (linee sottili, riempimenti chiari,
+     accento blu). Si rigenerano con Tools/Icons/make_icons.py.
