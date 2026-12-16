@@ -198,7 +198,7 @@ namespace ModelProof
                     hit.Item.Focused = true;
                 }
             };
-            var issueMenu = new ContextMenuStrip();
+            var issueMenu = UiTheme.NewMenu();
             var copyCell = new ToolStripMenuItem();
             copyCell.Click += (s, e) => CopyColumn(_clickColumn, false);
             var copyInline = new ToolStripMenuItem();

@@ -165,7 +165,7 @@ namespace ModelProof
                 if (e.Control && e.KeyCode == Keys.C) { CopyChecked(); e.Handled = true; }
                 else if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem it in _list.Items) it.Selected = true; e.Handled = true; }
             };
-            var menu = new ContextMenuStrip();
+            var menu = UiTheme.NewMenu();
             menu.Items.Add(L.T("Escludi le righe selezionate"), null, (s, e) => SetChecked(_list.SelectedItems.Cast<ListViewItem>(), false));
             menu.Items.Add(L.T("Includi le righe selezionate"), null, (s, e) => SetChecked(_list.SelectedItems.Cast<ListViewItem>(), true));
             if (kind == KindWallContact)

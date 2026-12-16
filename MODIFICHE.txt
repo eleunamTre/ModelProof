@@ -1350,3 +1350,7 @@ ModelProof – registro delle modifiche
 
 265. Formato di una regola con più forme ammesse: «formato = A oppure B» (anche in formato_avviso e avviso_se). La
      spiegazione dell'errore si fa rispetto alla prima forma (quella completa).
+
+266. Interfaccia armonizzata, blocco 1 (menu): tutti i menu col tasto destro e a tendina hanno lo stesso aspetto
+     (fondo bianco, riga azzurra al passaggio del mouse, bordo e separatori leggeri, spunte blu), anche nei sottomenu.
+     Si creano tutti con UiTheme.NewMenu(). Voci e comportamento invariati.

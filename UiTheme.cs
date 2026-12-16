@@ -99,6 +99,33 @@ namespace ModelProof
             }
         }
 
+        /// <summary>
+        /// Menu (tasto destro e a tendina) con l'aspetto del plugin. Tutti i menu si creano da qui. Il disegno vale solo
+        /// per questi menu: non si tocca ToolStripManager, che cambierebbe anche quelli degli altri plug-in in Revit.
+        /// </summary>
+        public static ContextMenuStrip NewMenu()
+        {
+            var menu = new ContextMenuStrip { Renderer = Menus, BackColor = Surface, ForeColor = Ink };
+            // sottomenu: le voci si aggiungono dopo la creazione, quindi il disegno si passa a menu aperto
+            menu.Opened += (s, e) => StyleSubMenus(menu.Items);
+            return menu;
+        }
+
+        private static readonly MenuRenderer Menus = new MenuRenderer();
+
+        private static void StyleSubMenus(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                var sub = item as ToolStripDropDownItem;
+                if (sub == null || !sub.HasDropDownItems) continue;
+                sub.DropDown.Renderer = Menus;
+                sub.DropDown.BackColor = Surface;
+                sub.DropDown.ForeColor = Ink;
+                StyleSubMenus(sub.DropDownItems);
+            }
+        }
+
         /// <summary>Etichetta di sezione (titoletto) usata nelle finestre con più gruppi di opzioni.</summary>
         public static Label Section(string text)
         {
@@ -110,6 +137,72 @@ namespace ModelProof
                 ForeColor = Ink,
                 Margin = new Padding(0, 10, 0, 4)
             };
+        }
+    }
+
+    /// <summary>
+    /// Disegno dei menu: fondo bianco senza la striscia grigia a sinistra, riga azzurra al passaggio del mouse, bordo e
+    /// separatori leggeri, spunte nel colore d'accento (grigie se la voce è disattivata).
+    /// </summary>
+    internal sealed class MenuRenderer : ToolStripProfessionalRenderer
+    {
+        public MenuRenderer()
+        {
+            RoundedEdges = false;
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            e.Graphics.Clear(UiTheme.Surface);
+        }
+
+        protected override void OnRenderImageMargin(ToolStripRenderEventArgs e) { }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            using (var pen = new Pen(UiTheme.Border))
+                e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            if (!e.Item.Selected || !e.Item.Enabled) return;
+            using (var b = new SolidBrush(UiTheme.Hover))
+                e.Graphics.FillRectangle(b, 2, 0, e.Item.Width - 4, e.Item.Height);
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Enabled ? UiTheme.Ink : UiTheme.Muted;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = e.Item.Enabled ? UiTheme.Ink : UiTheme.Muted;
+            base.OnRenderArrow(e);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using (var pen = new Pen(UiTheme.Border))
+                e.Graphics.DrawLine(pen, 8, y, e.Item.Width - 8, y);
+        }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            Rectangle r = e.ImageRectangle;
+            var old = e.Graphics.SmoothingMode;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var pen = new Pen(e.Item.Enabled ? UiTheme.Accent : UiTheme.Muted, Math.Max(2f, r.Width / 8f)))
+                e.Graphics.DrawLines(pen, new[]
+                {
+                    new PointF(r.X + r.Width * 0.18f, r.Y + r.Height * 0.52f),
+                    new PointF(r.X + r.Width * 0.42f, r.Y + r.Height * 0.75f),
+                    new PointF(r.X + r.Width * 0.82f, r.Y + r.Height * 0.28f)
+                });
+            e.Graphics.SmoothingMode = old;
         }
     }
 

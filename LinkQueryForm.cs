@@ -135,7 +135,7 @@ namespace ModelProof
                 if (e.Control && e.KeyCode == Keys.C) { CopyIds(); e.Handled = true; }
                 else if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem it in _picks.Items) it.Selected = true; e.Handled = true; }
             };
-            var pickMenu = new ContextMenuStrip();
+            var pickMenu = UiTheme.NewMenu();
             pickMenu.Items.Add(L.T("Evidenzia nel modello"), null, (s, e) => Highlight(false));
             pickMenu.Items.Add(L.T("Inquadra nella vista"), null, (s, e) => Highlight(true));
             pickMenu.Items.Add(new ToolStripSeparator());
@@ -151,7 +151,7 @@ namespace ModelProof
             _params.Columns.Add(L.T("Parametro"), 260);
             _params.Columns.Add(L.T("Valore"), 420);
             _params.KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.C) { CopyParameters(false); e.Handled = true; } };
-            var paramMenu = new ContextMenuStrip();
+            var paramMenu = UiTheme.NewMenu();
             paramMenu.Items.Add(L.T("Copia valore"), null, (s, e) => CopyParameters(true));
             paramMenu.Items.Add(L.T("Copia valori in riga (separati da virgola)"), null, (s, e) => CopyParameterValuesInline());
             paramMenu.Items.Add(L.T("Copia parametro e valore"), null, (s, e) => CopyParameters(false));

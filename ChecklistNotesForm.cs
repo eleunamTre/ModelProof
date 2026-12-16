@@ -264,7 +264,7 @@ namespace ModelProof
             var star = new RoundButton { Text = "★", Size = new Size(28, 24), AutoSize = false, Margin = new Padding(2, 2, 6, 0) };
             new ToolTip().SetToolTip(star, L.T("Salva il tema scritto (con la nota) per questa voce: lo ritrovi nell'elenco dei temi in ogni checklist. Tasto destro per toglierlo."));
             star.Click += (s, e) => SaveTheme();
-            var starMenu = new ContextMenuStrip();
+            var starMenu = UiTheme.NewMenu();
             starMenu.Items.Add(L.T("Modifica il tema salvato…"), null, (s, e) => EditSavedTheme());
             starMenu.Items.Add(L.T("Togli il tema scritto dai temi salvati"), null, (s, e) => RemoveSavedTheme());
             star.ContextMenuStrip = starMenu;
@@ -272,7 +272,7 @@ namespace ModelProof
             var clear = new RoundButton { Text = "✕", Size = new Size(28, 24), AutoSize = false, Margin = new Padding(0, 2, 6, 0) };
             new ToolTip().SetToolTip(clear, L.T("Svuota tema e nota. Tasto destro: svuotali da soli dopo ogni «Nuova annotazione»."));
             clear.Click += (s, e) => ClearThemeAndNote();
-            var clearMenu = new ContextMenuStrip();
+            var clearMenu = UiTheme.NewMenu();
             var always = new ToolStripMenuItem(L.T("Svuota tema e nota dopo ogni «Nuova annotazione»")) { CheckOnClick = true, Checked = Settings.Current.ChecklistClearAfterAdd };
             always.CheckedChanged += (s, e) => { Settings.Current.ChecklistClearAfterAdd = always.Checked; Settings.Current.Save(); };
             clearMenu.Items.Add(always);
@@ -286,7 +286,7 @@ namespace ModelProof
             // colore del testo nell'Excel: rosso = provvisoria (da riprendere), o un colore per attirare l'attenzione
             _colorBtn = new RoundButton { Text = L.T("● Colore"), AutoSize = true };
             new ToolTip().SetToolTip(_colorBtn, L.T("Colore del testo dell'annotazione nell'Excel: rosso per segnarla come provvisoria (da riprendere), o un colore a scelta per attirare l'attenzione. Vale per le nuove annotazioni e per quella in modifica; per quelle già fatte: tasto destro nell'elenco, «Colore»."));
-            var colorMenu = new ContextMenuStrip();
+            var colorMenu = UiTheme.NewMenu();
             FillColorMenu(colorMenu.Items, c => SetColor(c));
             _colorBtn.Click += (s, e) => colorMenu.Show(_colorBtn, new Point(0, _colorBtn.Height));
             r2.Controls.Add(Lbl(L.T("Nota"))); r2.Controls.Add(_note); r2.Controls.Add(noteHere); r2.Controls.Add(notes); r2.Controls.Add(_colorBtn);
@@ -381,7 +381,7 @@ namespace ModelProof
                 if (_notes != null && _notes.Entries.Count > before && _pin.Checked) Unpin(true);
             };
             // solo il testo, anche con elementi selezionati in Revit (Ctrl+clic o tasto destro)
-            var addMenu = new ContextMenuStrip();
+            var addMenu = UiTheme.NewMenu();
             addMenu.Items.Add(L.T("＋ Solo il testo (senza gli elementi selezionati)"), null, (s, e) => { if (_editing == null) AddAnnotation(true); });
             add.ContextMenuStrip = addMenu;
             _cancelEdit = new RoundButton { Text = L.T("✕ Annulla modifica"), AutoSize = true, Visible = false };
@@ -477,7 +477,7 @@ namespace ModelProof
                 showTimer.Stop();
                 if (_list.SelectedItems.Count > 0) showTimer.Start();
             };
-            var menu = new ContextMenuStrip();
+            var menu = UiTheme.NewMenu();
             menu.Items.Add(L.T("Modifica annotazione…"), null, (s, e) => EditEntry());
             menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
             menu.Items.Add(L.T("Sposta nel tema scelto sopra"), null, (s, e) => ForSelected(x => { x.Theme = _theme.Text.Trim(); x.Written = false; }));
@@ -577,7 +577,7 @@ namespace ModelProof
             open.Click += (s, e) => { try { if (_notes != null && File.Exists(_notes.ChecklistPath)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_notes.ChecklistPath) { UseShellExecute = true }); } catch (Exception ex) { Log.Error("Apri checklist", ex); } };
             var copies = new RoundButton { Text = L.T("Copie di sicurezza ▾"), AutoSize = true };
             new ToolTip().SetToolTip(copies, L.T("Copie di Excel e Word fatte prima di ogni scrittura (data e ora nel nome): apri la cartella o scegline un'altra per questa checklist."));
-            var copiesMenu = new ContextMenuStrip();
+            var copiesMenu = UiTheme.NewMenu();
             copiesMenu.Items.Add(L.T("Apri la cartella delle copie"), null, (s, e) =>
             {
                 try
@@ -652,7 +652,7 @@ namespace ModelProof
             new ToolTip().SetToolTip(package, L.T("Le annotazioni di questa checklist in un file solo (con note, colori e immagini), per portarle su un altro PC. Una copia si aggiorna da sola accanto all'Excel («.mpnotes»)."));
             package.Click += (s, e) =>
             {
-                var m = new ContextMenuStrip();
+                var m = UiTheme.NewMenu();
                 m.Items.Add(L.T("Esporta annotazioni…"), null, (s2, e2) => ExportNotes());
                 m.Items.Add(L.T("Importa annotazioni…"), null, (s2, e2) => ImportNotes(null));
                 m.Items.Add(new ToolStripSeparator());
@@ -670,7 +670,7 @@ namespace ModelProof
             _sheet.VoceRightClicked += (id, pt) =>
             {
                 PickVoce(id);
-                var m = new ContextMenuStrip();
+                var m = UiTheme.NewMenu();
                 m.Items.Add(L.T("Acquisisci il testo scritto a mano…"), null, (s, e) => ImportHandWritten(false));
                 m.Items.Add(L.F("Note della voce {0}…", id), null, (s, e) => EditVoceNotes(id));
                 m.Items.Add(new ToolStripSeparator());
