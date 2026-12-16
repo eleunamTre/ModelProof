@@ -20,7 +20,7 @@ namespace ModelProof
             MinimumSize = new Size(700, 220);
             ShowInTaskbar = false;
 
-            var list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, ShowItemToolTips = true };
+            var list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, ShowItemToolTips = true, BorderStyle = BorderStyle.None };
             list.Columns.Add(L.T("Modello"), 60);
             list.Columns.Add(L.T("File"), 230);
             list.Columns.Add("Survey Point", 250);
@@ -44,12 +44,13 @@ namespace ModelProof
             }
             if (run.Coordinates.Count == 0) list.Items.Add(new ListViewItem(L.T("Coordinate non lette: vedere il registro.")));
 
-            var close = new Button { Text = L.T("Chiudi"), AutoSize = true, Dock = DockStyle.Right };
+            var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true, Dock = DockStyle.Right };
             close.Click += (s, e) => Close();
-            var bar = new Panel { Dock = DockStyle.Bottom, Height = 38, Padding = new Padding(0, 6, 0, 0) };
+            var bar = new Panel { Dock = DockStyle.Bottom, Height = 40, Padding = new Padding(0, 8, 0, 0) };
             bar.Controls.Add(close);
             Padding = new Padding(10);
-            Controls.Add(list);
+            BackColor = UiTheme.Panel;
+            Controls.Add(UiTheme.FillCard(list));
             Controls.Add(bar);
             CancelButton = close;
             UiTheme.Apply(this);

@@ -33,13 +33,15 @@ namespace ModelProof
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.Controls.Add(new Label
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var help = new Label
             {
                 Text = L.T("Dati che il plugin tiene per ogni checklist: annotazioni e immagini per il Word. Eliminarli non tocca l'Excel né il Word: quello che è già scritto lì resta."),
                 AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 8)
-            });
+            };
+            root.Controls.Add(help);
 
-            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, HideSelection = false, BorderStyle = BorderStyle.FixedSingle };
+            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, HideSelection = false, BorderStyle = BorderStyle.None };
             _list.SmallImageList = new ImageList { ImageSize = new Size(1, 22) };
             _list.Columns.Add(L.T("Checklist"), 220);
             _list.Columns.Add(L.T("Cartella"), 250);
@@ -47,7 +49,7 @@ namespace ModelProof
             _list.Columns.Add(L.T("Annotazioni"), 110);
             _list.Columns.Add(L.T("Immagini"), 90);
             _list.Columns.Add(L.T("Modificata"), 110);
-            root.Controls.Add(_list);
+            root.Controls.Add(UiTheme.FillCard(_list));
 
             var bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.Panel, Margin = new Padding(0, 8, 0, 0) };
             var removeWritten = new RoundButton { Text = L.T("Togli quelle già scritte"), AutoSize = true };
@@ -65,10 +67,13 @@ namespace ModelProof
                 catch (Exception ex) { Log.Error("Gestione annotazioni", ex); }
             };
             var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true, DialogResult = DialogResult.OK };
-            _total = new Label { AutoSize = true, Margin = new Padding(12, 8, 0, 0), ForeColor = UiTheme.Muted };
-            bar.Controls.Add(removeWritten); bar.Controls.Add(images); bar.Controls.Add(delete); bar.Controls.Add(folder); bar.Controls.Add(close); bar.Controls.Add(_total);
+            _total = new Label { AutoSize = true, Margin = new Padding(0, 6, 0, 0), ForeColor = UiTheme.Muted };   // barra di stato
+            bar.Controls.Add(removeWritten); bar.Controls.Add(images); bar.Controls.Add(delete); bar.Controls.Add(folder); bar.Controls.Add(close);
             root.Controls.Add(bar);
+            root.Controls.Add(_total);
             Controls.Add(root);
+            UiTheme.FitWidth(help, root);
+            UiTheme.FitWidth(bar, root);
             CancelButton = close;
             UiTheme.Apply(this, close);
             Fill();

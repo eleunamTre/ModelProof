@@ -1368,3 +1368,8 @@ ModelProof – registro delle modifiche
      accento blu). Si rigenerano con Tools/Icons/make_icons.py.
 
 270. Diagnostica: nel registro una riga «Apertura» per ogni passo dell'apertura delle annotazioni della checklist.
+
+271. Interfaccia armonizzata, blocco 3 (finestre semplici): Impostazioni (schede a pulsanti), «Che modello è?»,
+     «Cerca», «Annotazioni salvate», «Coordinate», finestre di domanda e di testo nello stile delle annotazioni (fondo
+     grigio chiaro, riquadri bianchi, pulsanti arrotondati, testi d'aiuto in grigio, conteggi in una riga in fondo).
+     Comandi e dati invariati.

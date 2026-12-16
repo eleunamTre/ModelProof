@@ -50,28 +50,34 @@ namespace ModelProof
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.Controls.Add(new Label
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var help = new Label
             {
                 Text = L.T("ID o testo da cercare in tutte le voci: annotazioni del plugin e commenti già nell'Excel. Più ID separati da spazio o virgola. Doppio clic: vai alla voce."),
                 AutoSize = true, MaximumSize = new Size(860, 0), ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6)
-            });
+            };
+            root.Controls.Add(help);
             _query = new TextBox { Dock = DockStyle.Fill, Text = initial ?? "", Font = new Font("Segoe UI", 10f), Margin = new Padding(0, 0, 0, 6) };
             root.Controls.Add(_query);
-            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false, ShowItemToolTips = true };
+            _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false, ShowItemToolTips = true, BorderStyle = BorderStyle.None };
             _list.Columns.Add(L.T("Voce"), 60);
             _list.Columns.Add(L.T("Dove"), 90);
             _list.Columns.Add(L.T("File"), 70);
             _list.Columns.Add(L.T("Tema"), 170);
             _list.Columns.Add(L.T("Testo"), 380);
             _list.Columns.Add(L.T("Scritta"), 70);
-            root.Controls.Add(_list);
-            var foot = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, 6, 0, 0) };
+            root.Controls.Add(UiTheme.FillCard(_list));
+            var foot = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, Margin = new Padding(0, 8, 0, 0) };
             var go = new RoundButton { Text = L.T("Vai alla voce"), AutoSize = true };
             var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true };
-            _count = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(10, 7, 0, 0) };
-            foot.Controls.Add(go); foot.Controls.Add(close); foot.Controls.Add(_count);
+            _count = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 6, 0, 0) };   // barra di stato
+            foot.Controls.Add(go); foot.Controls.Add(close);
             root.Controls.Add(foot);
+            root.Controls.Add(_count);
             Controls.Add(root);
+            UiTheme.FitWidth(help, root);
+            UiTheme.FitWidth(foot, root);
+            UiTheme.Apply(this, go);
 
             _query.TextChanged += (s, e) => Fill();
             _query.KeyDown += (s, e) =>
@@ -85,7 +91,7 @@ namespace ModelProof
             close.Click += (s, e) => Close();
             KeyPreview = true;
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
-            Resize += (s, e) => FitColumns();
+            _list.SizeChanged += (s, e) => FitColumns();
             Shown += (s, e) => { FitColumns(); _query.Focus(); _query.SelectAll(); };
             Fill();
         }

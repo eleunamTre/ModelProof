@@ -126,6 +126,42 @@ namespace ModelProof
             }
         }
 
+        /// <summary>
+        /// Riquadro bianco (con titolo, se c'è) alto e largo quanto il contenuto: per le finestre che si dimensionano da
+        /// sole. In una colonna di TableLayoutPanel con Anchor a sinistra e a destra si allarga come la colonna.
+        /// </summary>
+        public static CardPanel Card(string title, Control content)
+        {
+            var inner = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, BackColor = Surface, Location = new Point(12, 10), Margin = Padding.Empty };
+            if (!string.IsNullOrEmpty(title))
+                inner.Controls.Add(new Label { Text = title, AutoSize = true, Font = new Font("Segoe UI Semibold", 9f), ForeColor = Ink, Margin = new Padding(0, 0, 0, 4) });
+            inner.Controls.Add(content);
+            var card = new CardPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Panel, Padding = new Padding(12, 10, 12, 10), Margin = new Padding(0, 0, 0, 8) };
+            card.Controls.Add(inner);
+            return card;
+        }
+
+        /// <summary>Riquadro bianco che riempie lo spazio disponibile (elenchi, caselle di testo grandi).</summary>
+        public static CardPanel FillCard(Control content)
+        {
+            var card = new CardPanel { Dock = DockStyle.Fill, BackColor = Panel, Padding = new Padding(8), Margin = Padding.Empty };
+            content.Dock = DockStyle.Fill;
+            card.Controls.Add(content);
+            return card;
+        }
+
+        /// <summary>Testo o riga di pulsanti che va a capo alla larghezza del contenitore, anche ridimensionando.</summary>
+        public static void FitWidth(Control c, Control host)
+        {
+            EventHandler fit = (s, e) =>
+            {
+                int w = host.ClientSize.Width - host.Padding.Horizontal - c.Margin.Horizontal;
+                if (w > 80) c.MaximumSize = new Size(w, 0);
+            };
+            host.Resize += fit;
+            fit(host, EventArgs.Empty);
+        }
+
         /// <summary>Etichetta di sezione (titoletto) usata nelle finestre con più gruppi di opzioni.</summary>
         public static Label Section(string text)
         {

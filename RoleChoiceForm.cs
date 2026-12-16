@@ -36,7 +36,8 @@ namespace ModelProof
             ShowInTaskbar = false;
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            Padding = new Padding(14);
+            Padding = new Padding(12);
+            BackColor = UiTheme.Panel;
 
             var root = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
             root.Controls.Add(new Label
@@ -44,10 +45,11 @@ namespace ModelProof
                 AutoSize = true,
                 MaximumSize = new Size(760, 0),
                 Margin = new Padding(0, 0, 0, 10),
+                ForeColor = UiTheme.Muted,
                 Text = L.T("Per questi file il codice nel nome e la descrizione finale indicano modelli diversi. Scegli come verificarli: le regole si applicano secondo la tua scelta, e la regola sul nome del file segnala comunque l'incoerenza.")
             });
 
-            var grid = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Margin = new Padding(0, 0, 0, 10) };
+            var grid = new TableLayoutPanel { AutoSize = true, ColumnCount = 3, Margin = Padding.Empty };
             grid.Controls.Add(Header(L.T("File")));
             grid.Controls.Add(Header(L.T("Dal nome")));
             grid.Controls.Add(Header(L.T("Verifica come")));
@@ -69,11 +71,13 @@ namespace ModelProof
                 grid.Controls.Add(combo);
                 _rows.Add(Tuple.Create(m, combo));
             }
-            root.Controls.Add(grid);
+            CardPanel card = UiTheme.Card(null, grid);
+            card.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            root.Controls.Add(card);
 
             var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Fill };
-            var cancel = new Button { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
-            var ok = new Button { Text = L.T("Verifica"), AutoSize = true };
+            var cancel = new RoundButton { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
+            var ok = new RoundButton { Text = L.T("Verifica"), AutoSize = true };
             ok.Click += (s, e) =>
             {
                 Choices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -95,6 +99,7 @@ namespace ModelProof
             AcceptButton = ok;
             CancelButton = cancel;
             UiTheme.Apply(this, ok);
+            foreach (var r in _rows) r.Item2.FlatStyle = FlatStyle.Standard;   // piatti, su fondo bianco, non si vedono
         }
 
         private static Label Header(string text)

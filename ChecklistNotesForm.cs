@@ -1892,12 +1892,14 @@ namespace ModelProof
                 MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink })
             {
                 var root = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Padding = new Padding(14), WrapContents = false };
-                root.Controls.Add(new Label { Text = message, AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(0, 0, 0, 12) });
-                var bar = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false };
+                f.BackColor = root.BackColor = UiTheme.Panel;
+                var text = new Label { Text = message, AutoSize = true, MaximumSize = new Size(460, 0), MinimumSize = new Size(320, 0), Margin = Padding.Empty };
+                root.Controls.Add(UiTheme.Card(null, text));
+                var bar = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = true, MaximumSize = new Size(620, 0), Margin = new Padding(0, 4, 0, 0) };
                 for (int i = 0; i < buttons.Length; i++)
                 {
                     int idx = i;
-                    var b = new RoundButton { Text = buttons[i], AutoSize = true, Margin = new Padding(0, 0, 8, 0) };
+                    var b = new RoundButton { Text = buttons[i], AutoSize = true, Margin = new Padding(0, 0, 8, 4) };
                     b.Click += (s, e) => { result = idx; f.Close(); };
                     bar.Controls.Add(b);
                     if (i == 0) f.AcceptButton = b;
@@ -2886,13 +2888,15 @@ namespace ModelProof
         {
             using (var f = new MpForm { Text = title, StartPosition = FormStartPosition.CenterParent, Size = new Size(560, multi ? 320 : 170), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
             {
-                var box = new TextBox { Text = value, Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = multi };
+                f.BackColor = UiTheme.Panel;
+                f.MinimumSize = new Size(360, multi ? 220 : 160);
+                var box = new TextBox { Text = value, Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = multi, BorderStyle = BorderStyle.None };
                 var ok = new RoundButton { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
                 var cancel = new RoundButton { Text = L.T("Annulla"), DialogResult = DialogResult.Cancel, AutoSize = true };
                 var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(6) };
                 bar.Controls.Add(cancel); bar.Controls.Add(ok);
                 var pad = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
-                pad.Controls.Add(box);
+                pad.Controls.Add(UiTheme.FillCard(box));
                 f.Controls.Add(pad); f.Controls.Add(bar);
                 f.AcceptButton = multi ? null : ok; f.CancelButton = cancel;
                 UiTheme.Apply(f, ok);

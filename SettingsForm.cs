@@ -25,12 +25,15 @@ namespace ModelProof
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
             Padding = new Padding(10);
+            BackColor = UiTheme.Panel;
 
             Settings st = Settings.Current;
-            var tabs = new TabControl { Width = 600, Height = 330, Dock = DockStyle.Top };
+            // schede: una riga di pulsanti sopra un riquadro, si vede una pagina per volta
+            var tabs = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 6) };
+            var pages = new CardPanel { Size = new Size(600, 330), BackColor = UiTheme.Panel, Padding = new Padding(12, 8, 12, 8), Margin = Padding.Empty };
 
             // ---------------------------------------------------------------- Generale
-            var general = Page(tabs, L.T("Generale"));
+            var general = Page(tabs, pages, L.T("Generale"));
             var language = Combo(general, L.T("Lingua di finestre e messaggi"), L.T("Automatica (come Revit)"), "Italiano", "English");
             language.SelectedIndex = Math.Max(0, Array.IndexOf(LanguageCodes, st.Language));
             var reportLang = Combo(general, L.T("Lingua del report Excel"), L.T("Come i messaggi"), "Italiano", "English");
@@ -44,7 +47,7 @@ namespace ModelProof
             Note(general, L.T("La lingua vale per le finestre e i messaggi delle prossime verifiche; il report Excel può averne un'altra. I testi scritti nel file delle regole (descrizioni, elenchi) restano come sono. I pulsanti nella barra di Revit cambiano al prossimo avvio di Revit."));
 
             // ---------------------------------------------------------------- Annotazioni
-            var notes = Page(tabs, L.T("Annotazioni"));
+            var notes = Page(tabs, pages, L.T("Annotazioni"));
             var clearAfter = Check(notes, L.T("Svuota tema e nota dopo ogni «Nuova annotazione» (anche dal tasto destro su ✕)"), st.ChecklistClearAfterAdd);
             var selectInRevit = Check(notes, L.T("Selezionando un'annotazione, seleziona in Revit i suoi elementi (anche dal tasto destro nell'elenco)"), !st.ChecklistNoSelectInRevit);
             var withIds = Check(notes, L.T("Con «ID: …» scritti nel testo, aggiungi lo stesso davanti gli elementi selezionati in Revit"), st.ChecklistSelectionWithOwnIds);
@@ -52,7 +55,7 @@ namespace ModelProof
 
             // ---------------------------------------------------------------- Checklist aperta
             ChecklistNotes open = ChecklistNotesForm.OpenNotes;
-            var checklist = Page(tabs, L.T("Checklist aperta"));
+            var checklist = Page(tabs, pages, L.T("Checklist aperta"));
             string backupDir = open != null ? open.BackupDir ?? "" : "", sidecarDir = open != null ? open.SidecarDir ?? "" : "";
             if (open == null || string.IsNullOrEmpty(open.ChecklistPath))
                 Note(checklist, L.T("Nessuna checklist aperta nella finestra delle annotazioni: qui si impostano le cartelle della checklist aperta."));
@@ -71,9 +74,9 @@ namespace ModelProof
                     () => sidecarDir = "", L.T("Accanto alla checklist"));
             }
 
-            var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Top, Margin = new Padding(0, 8, 0, 0) };
-            var cancel = new Button { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
-            var ok = new Button { Text = "OK", AutoSize = true };
+            var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Top, Margin = new Padding(0, 10, 0, 0) };
+            var cancel = new RoundButton { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
+            var ok = new RoundButton { Text = "OK", AutoSize = true };
             ok.Click += (s, e) =>
             {
                 st.Language = LanguageCodes[Math.Max(0, language.SelectedIndex)];
@@ -104,19 +107,32 @@ namespace ModelProof
 
             var root = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
             root.Controls.Add(tabs);
+            root.Controls.Add(pages);
             root.Controls.Add(buttons);
             Controls.Add(root);
             AcceptButton = ok;
             CancelButton = cancel;
             UiTheme.Apply(this, ok);
+            foreach (ComboBox c in new[] { language, reportLang, log }) c.FlatStyle = FlatStyle.Standard;   // piatti, su fondo bianco, non si vedono
         }
 
-        private static FlowLayoutPanel Page(TabControl tabs, string title)
+        private static FlowLayoutPanel Page(FlowLayoutPanel tabs, Control host, string title)
         {
-            var page = new TabPage(title) { Padding = new Padding(10), BackColor = Color.White };
-            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = true };
-            page.Controls.Add(flow);
-            tabs.TabPages.Add(page);
+            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = true, BackColor = Color.White };
+            var tab = new RoundToggle { Text = title, AutoCheck = false, AutoSize = false, Margin = new Padding(0, 0, 6, 0), BackColor = Color.White };
+            tab.Size = new Size(TextRenderer.MeasureText(title, UiTheme.Base).Width + 28, 28);
+            tab.FlatAppearance.BorderColor = UiTheme.Border;
+            tab.FlatAppearance.CheckedBackColor = UiTheme.Accent;
+            tab.CheckedChanged += (s, e) =>
+            {
+                tab.ForeColor = tab.Checked ? Color.White : UiTheme.Ink;
+                flow.Visible = tab.Checked;
+            };
+            tab.Click += (s, e) => { foreach (RoundToggle t in tabs.Controls) t.Checked = t == tab; };
+            tab.Checked = tabs.Controls.Count == 0;   // si apre sulla prima
+            flow.Visible = tab.Checked;
+            tabs.Controls.Add(tab);
+            host.Controls.Add(flow);
             return flow;
         }
 
@@ -154,9 +170,9 @@ namespace ModelProof
             var value = new Label { Text = text(), AutoSize = true, MaximumSize = new Size(540, 0), ForeColor = UiTheme.Muted, Margin = new Padding(0, 4, 0, 0) };
             p.Controls.Add(value);
             p.SetFlowBreak(value, true);
-            var pick = new Button { Text = L.T("Scegli…"), AutoSize = true, Margin = new Padding(0, 4, 6, 0) };
+            var pick = new RoundButton { Text = L.T("Scegli…"), AutoSize = true, Margin = new Padding(0, 4, 6, 0) };
             pick.Click += (s, e) => { choose(); value.Text = text(); };
-            var def = new Button { Text = resetText, AutoSize = true, Margin = new Padding(0, 4, 0, 0) };
+            var def = new RoundButton { Text = resetText, AutoSize = true, Margin = new Padding(0, 4, 0, 0) };
             def.Click += (s, e) => { reset(); value.Text = text(); };
             p.Controls.Add(pick);
             p.Controls.Add(def);
