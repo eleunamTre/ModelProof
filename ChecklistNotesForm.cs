@@ -76,11 +76,13 @@ namespace ModelProof
         {
             if (_instance == null || _instance.IsDisposed)
             {
+                Log.Write("Apertura", "creazione della finestra");
                 _instance = new ChecklistNotesForm();
                 // barra dei risultati com'era l'ultima volta: aperta prima di mostrare la finestra (così compare già
                 // larga e al suo posto, senza aprirsi al centro e poi spostarsi)
                 if (Settings.Current.ResultsInNotes && ResultsForm.HasRun)
                     try { _instance.ExpandResults(); } catch (Exception ex) { Log.Error("Barra dei risultati", ex); }
+                Log.Write("Apertura", "finestra creata, ora si mostra");
                 if (owner != IntPtr.Zero) _instance.Show(new OwnerWindow(owner)); else _instance.Show();
             }
             else if (!_instance.Visible)
@@ -89,6 +91,7 @@ namespace ModelProof
                     try { _instance.ExpandResults(); } catch (Exception ex) { Log.Error("Barra dei risultati", ex); }
                 _instance.Show();
             }
+            Log.Write("Apertura", "finestra mostrata");
             _instance._cfg = cfg;
             ChecklistNotes.ReadNoFile(cfg);
             _instance._hostLabel = hostLabel ?? "";
@@ -98,6 +101,7 @@ namespace ModelProof
             // barra dei risultati com'era l'ultima volta
             if (Settings.Current.ResultsInNotes && !_instance._resultsHost.Visible && ResultsForm.HasRun)
                 _instance.ExpandResults();
+            Log.Write("Apertura", "portata in primo piano");
             _instance.BringBack();
         }
 
@@ -743,6 +747,7 @@ namespace ModelProof
                 else if (e.KeyCode == Keys.Escape && _editing != null) { EndEdit(); _status.Text = L.T("Modifica annullata."); e.Handled = e.SuppressKeyPress = true; }
             };
 
+            Log.Write("Apertura", "controlli creati, si applica il tema");
             UiTheme.Apply(this, write);
             // menu a tendina con il bordo normale (quelli piatti, su fondo bianco, non si vedevano)
             foreach (ComboBox c in new[] { _voce, _theme, _file }) c.FlatStyle = FlatStyle.Standard;
@@ -750,6 +755,7 @@ namespace ModelProof
             // registro dei blocchi dell'interfaccia: solo se acceso a mano in settings.json («UiWatch»: true). Spento di base:
             // i suoi messaggi ogni 50 ms fanno lavorare Revit di continuo e rallentano tutto
             if (Settings.Current.UiWatch) HandleCreated += (s, e) => UiWatch.Start(this);
+            Log.Write("Apertura", "tema applicato, si carica la checklist");
             string last = Settings.Current.ChecklistPath;
             if (!string.IsNullOrEmpty(last) && File.Exists(last)) LoadChecklist(last);
             else _path.Text = L.T("scegli il file Excel della checklist");
@@ -1066,8 +1072,10 @@ namespace ModelProof
         {
             try
             {
+                Log.Write("Apertura", "lettura della checklist");
                 ChecklistXlsx x = ChecklistXlsx.Read(path);
                 _items = x.Items;
+                Log.Write("Apertura", "checklist letta, si leggono le annotazioni");
                 _notes = ChecklistNotes.Load(path);
                 // con il file delle annotazioni accanto all'Excel si propone quello (dopo, a finestra aggiornata)
                 if (!ChecklistNotes.HasSaved(path) && !File.Exists(_notes.SidecarFile())) OfferSameName(path);
@@ -1076,6 +1084,7 @@ namespace ModelProof
                 Settings.Current.Save();
                 if (_modelPath.Length > 0) RememberChecklist(_modelPath, path);
                 _path.Text = Path.GetFileName(path);
+                Log.Write("Apertura", "annotazioni lette, si riempie la finestra");
                 _xlsx = x;
                 ShowWordTarget();
                 string keep = CurrentVoce;

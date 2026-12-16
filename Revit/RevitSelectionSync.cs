@@ -379,6 +379,7 @@ namespace ModelProof
         {
             try
             {
+                Log.Write("Apertura", "comando «Annotazioni checklist»");
                 IntPtr owner = IntPtr.Zero;
                 try { owner = commandData.Application.MainWindowHandle; } catch { }
                 ProjectConfig cfg = null;
@@ -393,8 +394,11 @@ namespace ModelProof
                 ChecklistDeselect.Init();
                 CheckModel.Init();
                 ChecklistNotesForm.ShowWindow(owner, cfg, ChecklistNaming.FileLabel(RevitUtil.FileName(doc), cfg), null, doc.PathName);
+                Log.Write("Apertura", "finestra pronta, si legge la selezione");
                 List<PickedElement> picked = ChecklistSelection.Picked(doc, ChecklistSelection.References(uidoc.Selection), uidoc.Selection.GetElementIds());
+                Log.Write("Apertura", "selezione letta");
                 ChecklistNotesForm.OnRevitSelection(picked, true);
+                Log.Write("Apertura", "fatto");
                 return Autodesk.Revit.UI.Result.Succeeded;
             }
             catch (Exception ex)

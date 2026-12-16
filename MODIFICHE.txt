@@ -1366,3 +1366,5 @@ ModelProof – registro delle modifiche
 
 269. Icone della barra ridisegnate tutte nello stile di quelle di PointDeviation (linee sottili, riempimenti chiari,
      accento blu). Si rigenerano con Tools/Icons/make_icons.py.
+
+270. Diagnostica: nel registro una riga «Apertura» per ogni passo dell'apertura delle annotazioni della checklist.
