@@ -1663,6 +1663,29 @@ namespace ModelProof
             return JoinItalian(parts);
         }
 
+        /// <summary>
+        /// Il testo prima del cursore finisce già con il nome della categoria (singolare o plurale, maiuscole a parte)?
+        /// Es. «… il muro» e si inserisce «muri ID: …»: il nome non va ripetuto.
+        /// </summary>
+        public static bool EndsWithCategory(string before, string name)
+        {
+            if (string.IsNullOrWhiteSpace(before) || string.IsNullOrWhiteSpace(name)) return false;
+            string b = before.TrimEnd().ToLowerInvariant();
+            var variants = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { name.Trim() };
+            string one;
+            if (Singular.TryGetValue(name.Trim(), out one)) variants.Add(one);
+            foreach (var kv in Singular)
+                if (string.Equals(kv.Value, name.Trim(), StringComparison.OrdinalIgnoreCase)) variants.Add(kv.Key);
+            foreach (string v in variants)
+            {
+                string w = v.ToLowerInvariant();
+                if (!b.EndsWith(w, StringComparison.Ordinal)) continue;
+                int at = b.Length - w.Length;
+                if (at == 0 || !char.IsLetterOrDigit(b[at - 1])) return true;   // parola intera
+            }
+            return false;
+        }
+
         /// <summary>Elenco all'italiana: «a», «a e b», «a, b e c».</summary>
         public static string JoinItalian(IList<string> parts)
         {

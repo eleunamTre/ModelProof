@@ -2091,6 +2091,13 @@ namespace ModelProof
             if (_picked.Count == 0) return;
             string t = ChecklistNaming.JoinItalian(_picked.GroupBy(p => p.File).Select(g => ChecklistNaming.ItemText(g, _cfg)).ToList());
             int at = _free.SelectionStart;
+            // categoria già scritta prima del cursore (es. «il muro» + «muro ID: …»): si inserisce solo da «ID:»
+            int idAt = t.IndexOf(" ID: ", StringComparison.Ordinal);
+            if (idAt > 0 && ChecklistNaming.EndsWithCategory(_free.Text.Substring(0, at), t.Substring(0, idAt)))
+            {
+                t = t.Substring(idAt + 1);
+                if (at > 0 && !char.IsWhiteSpace(_free.Text[at - 1])) t = " " + t;
+            }
             _free.Text = _free.Text.Insert(at, t);
             _free.SelectionStart = at + t.Length;
             _free.FocusText();

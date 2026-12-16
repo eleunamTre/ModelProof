@@ -1373,3 +1373,6 @@ ModelProof – registro delle modifiche
      «Cerca», «Annotazioni salvate», «Coordinate», finestre di domanda e di testo nello stile delle annotazioni (fondo
      grigio chiaro, riquadri bianchi, pulsanti arrotondati, testi d'aiuto in grigio, conteggi in una riga in fondo).
      Comandi e dati invariati.
+
+272. «Inserisci ID nel testo»: se prima del cursore c'è già il nome della categoria (singolare o plurale, es. «il
+     muro»), si inserisce solo «ID: …» invece di ripetere «muro ID: …».
