@@ -32,6 +32,7 @@ namespace ModelProof
             d["REGOLE"] = "RULES";
             d["Registro"] = "Log";
             d["Regole del\nprogetto"] = "Project\nrules";
+            d["Regole del progetto"] = "Project rules";
             d["Rileggi"] = "Reload";
             d["Rispetta il formato."] = "Matches the format.";
             d["Scegli il file di testo con le regole del progetto (resta sul tuo computer)."] = "Choose the text file with the project rules (it stays on your computer).";
@@ -116,6 +117,7 @@ namespace ModelProof
             d["Solo errori"] = "Errors only";
             d["Tipo"] = "Kind";
             d["Ultimi\nrisultati"] = "Last\nresults";
+            d["Ultimi risultati"] = "Last results";
             d["Valore"] = "Value";
             d["Verifica"] = "Check";
             d["Verifica\nmodello"] = "Check\nmodel";
@@ -588,6 +590,7 @@ namespace ModelProof
             d["Riapri l'ultima analisi"] = "Reopen the last analysis";
             d["In questo progetto l'analisi dei livelli non è ancora stata fatta: usa «Colora per livello»."] = "The level analysis has not been run in this project yet: use «Color by level».";
             d["Ultima analisi\nlivelli"] = "Last level\nanalysis";
+            d["Ultima analisi livelli"] = "Last level analysis";
             d["Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla."] = "Reopens the list of the last «Color by level» analysis of the active project, with your exclusions, without running it again.";
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
@@ -725,6 +728,8 @@ namespace ModelProof
             d["{0} anomalie, mostrate le prime {1} (tutte nell'Excel). Doppio clic: inquadra."] = "{0} issues, first {1} shown (all in the Excel file). Double click: zoom to.";
             d["{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte; Maiusc+clic su un'intestazione: ordina anche per quella colonna."] = "{0} issues. Double click: zoom to; Ctrl+A: all; Shift+click on a header: also sort by that column.";
             d["Opzioni\ngeometria"] = "Geometry\noptions";
+            d["Controlli\ngeometrici"] = "Geometry\nchecks";
+            d["Opzioni geometria"] = "Geometry options";
             d["Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici."] = "Project wall types with the exclusion for «Wall contact» (top, base or both: e.g. finishes that do not reach the floor above) and thresholds of the geometry checks.";
             d["ModelProof – Opzioni geometria"] = "ModelProof – Geometry options";
             d["Contatto muri: per ogni tipo di muro scegli cosa non controllare. Esempio: un rivestimento in ceramica che non arriva al solaio sopra → «Escludi sommità»."] = "Wall contact: for each wall type choose what not to check. Example: a ceramic tile finish that does not reach the floor above → «Exclude top».";

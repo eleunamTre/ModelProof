@@ -1357,3 +1357,9 @@ ModelProof – registro delle modifiche
 
 267. Nomi italiani di riserva per altre categorie di Revit: grondaie (grondaia), fasce (fascia), intradossi del tetto
      (intradosso del tetto), bordi solaio.
+
+268. Interfaccia armonizzata, blocco 2 (barra di Revit): «Ultimi risultati» e «Regole del progetto», «Ultima analisi
+     livelli» e «Opzioni geometria», «Impostazioni» e «Registro» sono pulsanti piccoli impilati; «Annotazioni
+     checklist» è il primo di «Strumenti»; «Contatto muri», «Raccordi muri» e «Perimetro solai» stanno in un pulsante
+     diviso (un clic rilancia l'ultimo usato). Suggerimenti: la prima frase subito, il resto restando fermi col mouse.
+     Comandi invariati.

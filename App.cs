@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
 using Autodesk.Revit.UI;
 
@@ -42,16 +43,20 @@ namespace ModelProof
             pCheck.AddItem(Push("Check", "Verifica\nmodello", asm, typeof(CheckModelCommand), "check",
                 "Controlla il modello aperto con le regole del file di configurazione: riconosce il modello dal nome del file, confronta livelli e coordinate con l'URS collegato, controlla codifiche e parametri. Il modello non viene modificato.",
                 typeof(ProjectAvailability)));
-            pCheck.AddItem(Push("Results", "Ultimi\nrisultati", asm, typeof(LastResultsCommand), "results",
-                "Riapre i risultati dell'ultima verifica del progetto attivo, senza rifarla.",
-                typeof(ProjectAvailability)));
-            // regole accanto alla verifica (prima avevano un pannello «Configurazione» a parte, lontano)
             pCheck.AddSeparator();
-            pCheck.AddItem(Push("Config", "Regole del\nprogetto", asm, typeof(ConfigCommand), "config",
+            pCheck.AddStackedItems(
+                Push("Results", "Ultimi risultati", asm, typeof(LastResultsCommand), "results",
+                "Riapre i risultati dell'ultima verifica del progetto attivo, senza rifarla.",
+                typeof(ProjectAvailability)),
+                Push("Config", "Regole del progetto", asm, typeof(ConfigCommand), "config",
                 "Sceglie il file di configurazione del progetto (regole, codifiche, elenchi, collegamento alla checklist), lo controlla e permette di provare un valore con una regola.",
                 typeof(AlwaysAvailable)));
 
             RibbonPanel pTools = app.CreateRibbonPanel(tabName, L.T("Strumenti"));
+            pTools.AddItem(Push("ChecklistNotes", "Annotazioni\nchecklist", asm, typeof(ChecklistNotesCommand), "checklistnotes",
+                "Finestra flottante per compilare la checklist Excel mentre si lavora nel modello: si sceglie la voce (es. 8.6), il tema e il file; gli elementi selezionati in Revit, anche nei collegamenti, o le righe trascinate dai risultati della verifica diventano annotazioni («muri ID: …») raggruppate per file e tema, oppure si scrive un testo libero. «Scrivi nella checklist» le aggiunge in coda alle celle: il testo scritto a mano resta.",
+                typeof(ProjectAvailability)));
+            pTools.AddSeparator();
             pTools.AddItem(Push("LinkQuery", "Interroga\ncollegamento", asm, typeof(LinkQueryCommand), "pick",
                 "Apre una finestra da cui scegliere in Revit elementi dei modelli collegati, a clic uno alla volta o con un riquadro: mostra ID, file, categoria, famiglia e tipo, livello e tutti i parametri, senza aprire il modello originale. Le righe selezionate si evidenziano nel modello e si possono inquadrare; gli ID si copiano (doppio clic, Ctrl+C o clic destro) per «Select by ID» nel file originale.",
                 typeof(ProjectAvailability)));
@@ -59,38 +64,37 @@ namespace ModelProof
                 "Crea nel modello gli abachi di controllo descritti nel file delle regole (sezioni [ABACO nome]), per verificare a mano parametri, IFC, materiali e locali. Disponibile solo se il file delle regole contiene abachi. Si sceglie se aggiornare quelli esistenti o creare solo i mancanti; si annulla con Ctrl+Z.",
                 typeof(ScheduleAvailability)));
 
-            pTools.AddItem(Push("ChecklistNotes", "Annotazioni\nchecklist", asm, typeof(ChecklistNotesCommand), "checklistnotes",
-                "Finestra flottante per compilare la checklist Excel mentre si lavora nel modello: si sceglie la voce (es. 8.6), il tema e il file; gli elementi selezionati in Revit, anche nei collegamenti, o le righe trascinate dai risultati della verifica diventano annotazioni («muri ID: …») raggruppate per file e tema, oppure si scrive un testo libero. «Scrivi nella checklist» le aggiunge in coda alle celle: il testo scritto a mano resta.",
-                typeof(ProjectAvailability)));
-
             RibbonPanel pGeo = app.CreateRibbonPanel(tabName, L.T("Geometria"));
             pGeo.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
                 "Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z.",
                 typeof(ProjectAvailability)));
-            pGeo.AddItem(Push("LevelResults", "Ultima analisi\nlivelli", asm, typeof(LastLevelAnalysisCommand), "levelresults",
-                "Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla.",
-                typeof(ProjectAvailability)));
             pGeo.AddSeparator();
-            pGeo.AddItem(Push("WallContact", "Contatto\nmuri", asm, typeof(WallContactCommand), "wallcontact",
+            // pulsante diviso: un clic rilancia l'ultimo controllo usato, la freccia apre gli altri
+            var checks = (SplitButton)pGeo.AddItem(new SplitButtonData("GeometryChecks", L.T("Controlli\ngeometrici")));
+            checks.AddPushButton(Push("WallContact", "Contatto\nmuri", asm, typeof(WallContactCommand), "wallcontact",
                 "Elenca i muri la cui base non appoggia sul solaio sotto o la cui sommità non arriva al solaio, al controsoffitto o al tetto sopra (distacco oltre 1 cm, raggi verticali nella vista {3D}). Le compenetrazioni non contano. Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
-            pGeo.AddItem(Push("WallJoins", "Raccordi\nmuri", asm, typeof(WallJoinsCommand), "walljoins",
+            checks.AddPushButton(Push("WallJoins", "Raccordi\nmuri", asm, typeof(WallJoinsCommand), "walljoins",
                 "Elenca i muri con un'estremità non raccordata ma vicina a un altro muro: tocca o entra nel muro senza raccordo, ne è staccata fino a 30 cm, oppure il raccordo è disattivato. Le estremità libere lontane da altri muri non contano. Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
-            pGeo.AddItem(Push("Perimeter", "Perimetro\nsolai", asm, typeof(PerimeterCommand), "perimeter",
+            checks.AddPushButton(Push("Perimeter", "Perimetro\nsolai", asm, typeof(PerimeterCommand), "perimeter",
                 "Elenca i solai e i controsoffitti il cui bordo non corre lungo i muri per più di 20 cm (ogni punto del bordo deve stare dentro lo spessore di un muro, con 2 cm di tolleranza). Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
-
             pGeo.AddSeparator();
-            pGeo.AddItem(Push("GeometryOptions", "Opzioni\ngeometria", asm, typeof(GeometryOptionsCommand), "geooptions",
+            pGeo.AddStackedItems(
+                Push("LevelResults", "Ultima analisi livelli", asm, typeof(LastLevelAnalysisCommand), "levelresults",
+                "Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla.",
+                typeof(ProjectAvailability)),
+                Push("GeometryOptions", "Opzioni geometria", asm, typeof(GeometryOptionsCommand), "geooptions",
                 "Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici.",
                 typeof(ProjectAvailability)));
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
-            pSettings.AddItem(Push("Settings", "Impostazioni", asm, typeof(SettingsCommand), "settings",
+            pSettings.AddStackedItems(
+                Push("Settings", "Impostazioni", asm, typeof(SettingsCommand), "settings",
                 "Impostazioni del plugin su questo computer: lingua di finestre, messaggi e report (automatica come Revit, italiano o inglese) e dettaglio del registro.",
-                typeof(AlwaysAvailable)));
-            pSettings.AddItem(Push("Log", "Registro", asm, typeof(OpenLogCommand), "log",
+                typeof(AlwaysAvailable)),
+                Push("Log", "Registro", asm, typeof(OpenLogCommand), "log",
                 "Apre la cartella del registro di diagnostica (ModelProof.log), da allegare quando si segnala un problema.",
                 typeof(AlwaysAvailable)));
         }
@@ -99,7 +103,11 @@ namespace ModelProof
         {
             var d = new PushButtonData(name, L.T(text), assembly, command.FullName);
             d.AvailabilityClassName = availability.FullName;
-            d.ToolTip = L.T(tooltip);
+            // suggerimento: la prima frase subito, il resto se il mouse resta fermo
+            string tip = L.T(tooltip);
+            Match end = Regex.Match(tip, @"\. (?=\p{Lu}|«)");
+            d.ToolTip = end.Success ? tip.Substring(0, end.Index + 1) : tip;
+            if (end.Success) d.LongDescription = tip.Substring(end.Index + 2);
             d.LargeImage = Icon(icon, 32);
             d.Image = Icon(icon, 16);
             return d;
