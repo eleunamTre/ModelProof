@@ -1354,3 +1354,6 @@ ModelProof – registro delle modifiche
 266. Interfaccia armonizzata, blocco 1 (menu): tutti i menu col tasto destro e a tendina hanno lo stesso aspetto
      (fondo bianco, riga azzurra al passaggio del mouse, bordo e separatori leggeri, spunte blu), anche nei sottomenu.
      Si creano tutti con UiTheme.NewMenu(). Voci e comportamento invariati.
+
+266. Nomi italiani di riserva per altre categorie di Revit: grondaie (grondaia), fasce (fascia), intradossi del tetto
+     (intradosso del tetto), bordi solaio.

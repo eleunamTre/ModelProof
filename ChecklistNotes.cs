@@ -1582,7 +1582,7 @@ namespace ModelProof
             { "Cable Tray Runs", "percorsi passerella portacavi" }, { "Conduit Runs", "percorsi canalina" },
             { "Levels", "livelli" }, { "Grids", "griglie" }, { "Materials", "materiali" }, { "Schedules", "abachi" },
             { "Rooms", "locali" }, { "Spaces", "spazi" }, { "Areas", "aree" }, { "Project Information", "informazioni sul progetto" },
-            { "Structural Framing", "travi" }, { "Structural Beam Systems", "sistemi di travi strutturali" }, { "Railings", "ringhiere" }, { "Top Rails", "corrimano superiori" },
+            { "Structural Framing", "travi" }, { "Gutters", "grondaie" }, { "Fascias", "fasce" }, { "Roof Soffits", "intradossi del tetto" }, { "Slab Edges", "bordi solaio" }, { "Structural Beam Systems", "sistemi di travi strutturali" }, { "Railings", "ringhiere" }, { "Top Rails", "corrimano superiori" },
             { "Handrails", "corrimano" }, { "Balusters", "balaustre" }, { "Supports", "supporti" }, { "Landings", "pianerottoli" },
             { "Runs", "rampe" }, { "Stairs", "scale" }, { "Ramps", "rampe" }, { "Toposolid", "toposolidi" },
         };
@@ -1590,7 +1590,7 @@ namespace ModelProof
         private static readonly Dictionary<string, string> Singular = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "muri", "muro" }, { "pavimenti", "pavimento" }, { "porte", "porta" }, { "finestre", "finestra" }, { "tetti", "tetto" },
-            { "controsoffitti", "controsoffitto" }, { "scale", "scala" }, { "travi", "trave" }, { "pilastri", "pilastro" },
+            { "controsoffitti", "controsoffitto" }, { "scale", "scala" }, { "travi", "trave" }, { "grondaie", "grondaia" }, { "fasce", "fascia" }, { "intradossi del tetto", "intradosso del tetto" }, { "pilastri", "pilastro" },
             { "pilastri strutturali", "pilastro strutturale" }, { "telaio strutturale", "trave" }, { "colonne", "colonna" },
             { "ringhiere", "ringhiera" }, { "arredi", "arredo" }, { "arredi fissi", "arredo fisso" }, { "locali", "locale" },
             { "modelli generici", "modello generico" }, { "fondazioni strutturali", "fondazione" }, { "facciate continue", "facciata continua" },
