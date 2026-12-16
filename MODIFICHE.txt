@@ -1355,5 +1355,5 @@ ModelProof – registro delle modifiche
      (fondo bianco, riga azzurra al passaggio del mouse, bordo e separatori leggeri, spunte blu), anche nei sottomenu.
      Si creano tutti con UiTheme.NewMenu(). Voci e comportamento invariati.
 
-266. Nomi italiani di riserva per altre categorie di Revit: grondaie (grondaia), fasce (fascia), intradossi del tetto
+267. Nomi italiani di riserva per altre categorie di Revit: grondaie (grondaia), fasce (fascia), intradossi del tetto
      (intradosso del tetto), bordi solaio.
