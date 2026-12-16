@@ -25,6 +25,7 @@ namespace ModelProof
         [DataMember] public bool ToWord;            // va anche nel report Word
         [DataMember] public string Image = "";      // immagine della vista di Revit al momento dell'annotazione
         [DataMember] public string Image2 = "";     // seconda immagine, affiancata alla prima nel Word
+        [DataMember] public bool ImagesStacked;     // le due immagini una sotto l'altra invece che affiancate
         [DataMember] public bool InWord;            // già scritta nel Word scelto dall'utente
         [DataMember] public string OldText = "";    // testo com'era nell'Excel prima di una modifica (si corregge lì, al suo posto)
         [DataMember] public string Color = "";      // colore del testo nell'Excel («RRGGBB», es. rosso = provvisoria); vuoto = normale

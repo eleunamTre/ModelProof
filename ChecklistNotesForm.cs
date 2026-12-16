@@ -541,17 +541,33 @@ namespace ModelProof
                 _status.Text = L.T("Sistema la vista in Revit (selezione, rotazione, zoom), poi «📷 Cattura» per l'immagine del Word.");
                 FillList();
             });
-            menu.Items.Add(L.T("Aggiungi una seconda immagine (affiancata)"), null, (s, e) =>
+            Action<bool> addSecond = stacked =>
             {
                 var sel = SelectedEntries().Where(x => !string.IsNullOrEmpty(x.Image)).ToList();
                 if (sel.Count == 0) { _status.Text = L.T("Prima serve la prima immagine: «Nuova immagine della vista»."); return; }
-                foreach (NoteEntry x in sel) x.ToWord = true;
+                foreach (NoteEntry x in sel) { x.ToWord = true; x.ImagesStacked = stacked; }
                 Commit();   // passo a sé: Ctrl+Z toglie la seconda immagine
                 _awaitCapture = sel;
                 _captureSecond = true;
                 ShowCaptureButton();
-                _status.Text = L.T("Sistema la vista in Revit, poi «📷 Cattura» per la seconda immagine: nel Word va accanto alla prima, centrate.");
+                _status.Text = stacked
+                    ? L.T("Sistema la vista in Revit, poi «📷 Cattura» per la seconda immagine: nel Word va sotto la prima.")
+                    : L.T("Sistema la vista in Revit, poi «📷 Cattura» per la seconda immagine: nel Word va accanto alla prima, centrate.");
                 FillList();
+            };
+            menu.Items.Add(L.T("Aggiungi una seconda immagine (affiancata)"), null, (s, e) => addSecond(false));
+            menu.Items.Add(L.T("Aggiungi una seconda immagine (sotto la prima)"), null, (s, e) => addSecond(true));
+            menu.Items.Add(L.T("Due immagini: affiancate ↔ una sotto l'altra"), null, (s, e) =>
+            {
+                var sel = SelectedEntries().Where(x => !string.IsNullOrEmpty(x.Image2)).ToList();
+                if (sel.Count == 0) { _status.Text = L.T("Le annotazioni scelte non hanno una seconda immagine."); return; }
+                bool stacked = !sel.All(x => x.ImagesStacked);   // se miste, tutte una sotto l'altra
+                foreach (NoteEntry x in sel) x.ImagesStacked = stacked;
+                Commit();
+                FillList();
+                _status.Text = (stacked ? L.F("Immagini una sotto l'altra per {0} annotazioni.", sel.Count)
+                    : L.F("Immagini affiancate per {0} annotazioni.", sel.Count)) +
+                    (sel.Any(x => x.InWord) ? " " + L.T("Quelle già nel Word si aggiornano con «Riscrivi nel Word».") : "");
             });
             menu.Items.Add(L.T("Togli la seconda immagine"), null, (s, e) =>
             {
@@ -1870,7 +1886,8 @@ namespace ModelProof
                     }
                     Commit(false);
                     FillList();
-                    _status.Text = second ? L.F("Seconda immagine salvata per {0} annotazioni: nel Word va accanto alla prima.", created.Count) +
+                    _status.Text = second ? (created.Any(x => x.ImagesStacked) ? L.F("Seconda immagine salvata per {0} annotazioni: nel Word va sotto la prima.", created.Count)
+                            : L.F("Seconda immagine salvata per {0} annotazioni: nel Word va accanto alla prima.", created.Count)) +
                             (created.Any(x => x.InWord) ? " " + L.T("Quelle già nel Word si aggiornano con «Riscrivi nel Word».") : "")
                         : L.F("Immagine salvata per {0} annotazioni.", created.Count);
                 }));
@@ -2441,8 +2458,8 @@ namespace ModelProof
                 foreach (NoteEntry e in _notes.Entries.Where(x => x.Voce == voce).OrderBy(x => x.Order))
                 {
                     bool waits = WaitsForWord(e);
-                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image2.Length > 0 ? L.T("da inserire, con 2 immagini") : e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
-                        : e.Image2.Length > 0 ? L.T("con 2 immagini") : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
+                    string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image2.Length > 0 ? (e.ImagesStacked ? L.T("da inserire, con 2 immagini una sotto l'altra") : L.T("da inserire, con 2 immagini affiancate")) : e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
+                        : e.Image2.Length > 0 ? (e.ImagesStacked ? L.T("con 2 immagini una sotto l'altra") : L.T("con 2 immagini affiancate")) : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
                     var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, string.Join(",", e.AllNotes().Distinct()), e.Written ? L.T("sì") : L.T("da scrivere"), word }) { Tag = e };
                     // colori come nella vista a destra: blu = ancora da scrivere, verde = già nel file
                     it.UseItemStyleForSubItems = false;
@@ -2495,7 +2512,7 @@ namespace ModelProof
             first.Note = sel.Max(x => x.Note);
             first.Written = false;
             if (first.Image.Length == 0) first.Image = sel.Select(x => x.Image).FirstOrDefault(x => x.Length > 0) ?? "";
-            if (first.Image2.Length == 0) first.Image2 = sel.Select(x => x.Image2).FirstOrDefault(x => x.Length > 0) ?? "";
+            if (first.Image2.Length == 0) { first.Image2 = sel.Select(x => x.Image2).FirstOrDefault(x => x.Length > 0) ?? ""; first.ImagesStacked = sel.Any(x => x.Image2.Length > 0 && x.ImagesStacked); }
             first.ToWord = sel.Any(x => x.ToWord);
             foreach (NoteEntry x in sel.Skip(1)) _notes.Entries.Remove(x);
             Commit();

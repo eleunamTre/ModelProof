@@ -782,12 +782,15 @@ namespace ModelProof
                         List<string> imgs = ChecklistNotes.Images(e);
                         if (imgs.Count > 0) KeepWithNext(doc, Com.Int(Com.Get(sel, "Start")) - 1);
                         Com.Call(sel, "TypeParagraph");
-                        if (imgs.Count == 1)
+                        if (imgs.Count == 1 || (imgs.Count == 2 && e.ImagesStacked))   // una o due, una sotto l'altra
                         {
-                            Bulleted(sel, false);   // il paragrafo dell'immagine senza punto
-                            object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", imgs[0], false, true);
-                            TopAndBottom(shape);
-                            Com.Call(sel, "TypeParagraph");
+                            foreach (string img in imgs)
+                            {
+                                Bulleted(sel, false);   // il paragrafo dell'immagine senza punto
+                                object shape = Com.Call(Com.Get(sel, "InlineShapes"), "AddPicture", img, false, true);
+                                TopAndBottom(shape);
+                                Com.Call(sel, "TypeParagraph");
+                            }
                         }
                         else if (imgs.Count == 2)
                         {
@@ -993,7 +996,7 @@ namespace ModelProof
                         pos = Para(doc, pos, EntryText(e), StyleListParagraph, true, null);
                         List<string> imgs = ChecklistNotes.Images(e);
                         if (imgs.Count > 0) KeepWithNext(doc, start);   // l'annotazione va nella pagina della sua immagine
-                        if (imgs.Count == 1) pos = Picture(doc, pos, imgs[0]);
+                        if (imgs.Count == 1 || (imgs.Count == 2 && e.ImagesStacked)) foreach (string img in imgs) pos = Picture(doc, pos, img);
                         else if (imgs.Count == 2) pos = PicturePair(doc, pos, imgs[0], imgs[1]);
                     }
                 }

@@ -1384,3 +1384,7 @@ ModelProof – registro delle modifiche
      («Togli la seconda immagine» per toglierla). Nel Word (file nuovo, file chiuso o aperto) le due immagini vanno
      nello stesso paragrafo centrato, in linea, alla stessa altezza, ridotte insieme per stare nella larghezza della
      pagina e in mezza pagina. Anche nell'esportazione .mpnotes e nella pulizia delle immagini non più usate.
+
+275. Due immagini anche una sotto l'altra: tasto destro → «Aggiungi una seconda immagine (sotto la prima)», oppure
+     «Due immagini: affiancate ↔ una sotto l'altra» per cambiare quelle che le hanno già. Una sotto l'altra ognuna
+     resta grande come un'immagine singola (fino a mezza pagina). L'elenco dice quale delle due disposizioni.

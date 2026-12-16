@@ -62,6 +62,13 @@ namespace ModelProof
                         images.Add(imgs[0]);
                         body.Append(Picture(imgs[0], "rIdImg" + images.Count, docPr++));
                     }
+                    else if (imgs.Count == 2 && e.ImagesStacked)   // una sotto l'altra, come due immagini singole
+                    {
+                        images.Add(imgs[0]);
+                        body.Append(Picture(imgs[0], "rIdImg" + images.Count, docPr++));
+                        images.Add(imgs[1]);
+                        body.Append(Picture(imgs[1], "rIdImg" + images.Count, docPr++));
+                    }
                     else if (imgs.Count == 2)
                     {
                         images.Add(imgs[0]); string r1 = "rIdImg" + images.Count;
@@ -275,6 +282,11 @@ namespace ModelProof
                             var xml = new StringBuilder(Bullet(EntryText(e), lp, numId, imgs.Count > 0));
                             if (imgs.Count == 1)
                                 xml.Append(Picture(imgs[0], AddImage(zip, rels, types, imgs[0]), ids.DocPr++));
+                            else if (imgs.Count == 2 && e.ImagesStacked)
+                            {
+                                xml.Append(Picture(imgs[0], AddImage(zip, rels, types, imgs[0]), ids.DocPr++));
+                                xml.Append(Picture(imgs[1], AddImage(zip, rels, types, imgs[1]), ids.DocPr++));
+                            }
                             else if (imgs.Count == 2)
                             {
                                 string r1 = AddImage(zip, rels, types, imgs[0]), r2 = AddImage(zip, rels, types, imgs[1]);
