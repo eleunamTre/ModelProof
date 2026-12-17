@@ -38,6 +38,17 @@ namespace ModelProof
                     e.Effects = System.Windows.DragDropEffects.Copy;
                     e.Handled = true;
                 };
+                // rotellina: se il testo del campo non ha da scorrere (o è già in cima/in fondo), scorre la finestra
+                // (la casella WPF altrimenti se la tiene e la colonna resta ferma)
+                _wpf.PreviewMouseWheel += (s, e) =>
+                {
+                    bool canScroll = e.Delta > 0
+                        ? _wpf.VerticalOffset > 0.5
+                        : _wpf.VerticalOffset + _wpf.ViewportHeight < _wpf.ExtentHeight - 0.5;
+                    if (canScroll) return;
+                    e.Handled = true;
+                    if (WheelOut != null) WheelOut(e.Delta);
+                };
                 _wpf.PreviewDragEnter += over;
                 _wpf.PreviewDragOver += over;
                 _wpf.PreviewDrop += (s, e) =>
@@ -60,6 +71,9 @@ namespace ModelProof
                 Controls.Add(_plain);
             }
         }
+
+        /// <summary>Rotellina che il campo non usa (niente da scorrere al suo interno): la passa a chi lo contiene.</summary>
+        public event Action<int> WheelOut;
 
         /// <summary>Righe dei risultati lasciate sul campo (si leggono da ChecklistNotesForm.LastDrag).</summary>
         public event Action ResultsDropped;

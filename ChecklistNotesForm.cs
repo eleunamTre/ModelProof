@@ -596,6 +596,15 @@ namespace ModelProof
             listCard.MinimumSize = new Size(0, 170);   // l'elenco resta leggibile: se non c'è posto la colonna scorre
             root.Controls.Add(listCard);
             root.AutoScroll = true;
+            // rotellina sopra il campo del testo (che non ha da scorrere): scorre la colonna
+            TableLayoutPanel leftColumn = root;
+            _free.WheelOut += delta =>
+            {
+                if (!leftColumn.VerticalScroll.Visible) return;
+                int step = Math.Max(1, SystemInformation.MouseWheelScrollLines) * 16 * Math.Sign(delta) * Math.Max(1, Math.Abs(delta) / 120);
+                int y = Math.Max(0, -leftColumn.AutoScrollPosition.Y - step);
+                leftColumn.AutoScrollPosition = new Point(0, y);
+            };
             // la riga dell'elenco è «il resto dello spazio»: da sola non tiene l'altezza minima. Si dà alla colonna
             // un'altezza minima (tutto il resto + 170 per l'elenco), così se la finestra è bassa compare la barra per
             // scorrere invece di schiacciare l'elenco a una riga

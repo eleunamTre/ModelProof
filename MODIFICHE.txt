@@ -1451,3 +1451,6 @@ ModelProof – registro delle modifiche
      («Una sola annotazione per elementi di più file», con la spunta): nella riga, con la finestra stretta, andava a
      capo e tagliava il riquadro dell'annotazione. Con elementi di più file selezionati la riga della selezione dice
      se si farà un'annotazione sola o una per file.
+
+288. Rotellina del mouse sopra il campo del testo dell'annotazione: se il testo non ha da scorrere (o è già in cima o in
+     fondo) scorre la colonna di sinistra, invece di fermarsi lì (la casella con il controllo ortografico se la teneva).
