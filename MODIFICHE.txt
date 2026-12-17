@@ -1507,3 +1507,11 @@ ModelProof – registro delle modifiche
 298. (293/297) Porte, finestre e pannelli di facciata continua: la distanza a cui cercare i locali dai due lati usa lo
      spessore del muro (o della facciata) che li ospita, non la geometria della famiglia: verificato su un modello,
      per un pannello misurava 3,7 m e per una porta 1,4 m (anta aperta), e i punti finivano oltre il muro esterno.
+
+299. Nuovo controllo pronto «locali che sbordano» (controllo = locali che sbordano):
+     - due locali della stessa fase che occupano in parte lo stesso spazio (punti a griglia dentro ciascuno, a tre
+       altezze, provati negli altri il cui ingombro si sovrappone): Revit non lo impedisce tra livelli diversi;
+     - scale (rampe e pianerottoli) dentro un locale che non è un vano scala (nome con «scal», o «nomi_vano_scala =
+       … ; …» nella regola): avviso, es. un bagno disegnato in pianta oltre la scala, per cui gli elementi lì
+       prendono il suo numero. I casi giusti (soppalchi…) si segnano come falsi positivi.
+     Gli avvisi citano i locali («Copia/Seleziona i locali citati»).

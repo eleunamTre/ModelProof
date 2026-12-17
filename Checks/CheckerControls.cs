@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
@@ -903,6 +904,161 @@ namespace ModelProof
         /// «nome_come_tipo = si»: il nome del sistema deve essere il nome del suo tipo, eventualmente seguito da uno
         /// spazio e altro (es. tipo AA_1: «AA_1», «AA_1 2» vanno bene, «Meccanico AA_1» no).
         /// </summary>
+        /// <summary>
+        /// Locali che sbordano: (1) due locali della stessa fase che occupano in parte lo stesso spazio (es. un'area esterna
+        /// che scende dentro un locale interrato, o un locale che in altezza arriva nel piano sopra): Revit non lo
+        /// impedisce tra livelli diversi; (2) scale (rampe e pianerottoli) dentro un locale che non è un vano scala (es. un
+        /// bagno disegnato in pianta oltre la scala): avviso da controllare, perché gli elementi lì prendono quel locale e
+        /// così si codificano. Vani scala riconosciuti dal nome («nomi_vano_scala = …», di base «scal»).
+        /// </summary>
+        private void CheckOverlappingRooms(Rule rule, RuleResult rr)
+        {
+            bool error = rule.Severity == "errore";
+            var rooms = new List<Tuple<Room, BoundingBoxXYZ, long>>();
+            foreach (Room r in new FilteredElementCollector(_doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>())
+            {
+                try
+                {
+                    if (r.Area <= 0 || r.Location == null) continue;
+                    BoundingBoxXYZ bb = r.get_BoundingBox(null);
+                    if (bb == null) continue;
+                    Parameter ph = r.get_Parameter(BuiltInParameter.ROOM_PHASE);
+                    rooms.Add(Tuple.Create(r, bb, ph != null ? ph.AsElementId().Value : -1L));
+                }
+                catch { }
+            }
+            rr.Checked = rooms.Count;
+
+            // (1) locali sovrapposti: punti a griglia dentro ciascuno, provati negli altri il cui ingombro si sovrappone
+            const double tol = 0.05;   // ~1,5 cm: ingombri che si toccano soltanto non contano
+            var samples = new Dictionary<int, List<XYZ>>();
+            Func<int, List<XYZ>> pts = k =>
+            {
+                List<XYZ> l;
+                if (!samples.TryGetValue(k, out l)) samples[k] = l = RoomGrid(rooms[k].Item1, rooms[k].Item2);
+                return l;
+            };
+            for (int i = 0; i < rooms.Count; i++)
+                for (int j = i + 1; j < rooms.Count; j++)
+                {
+                    var a = rooms[i]; var b = rooms[j];
+                    if (a.Item3 != b.Item3) continue;
+                    BoundingBoxXYZ ba = a.Item2, bb2 = b.Item2;
+                    if (ba.Max.X - tol <= bb2.Min.X || bb2.Max.X - tol <= ba.Min.X || ba.Max.Y - tol <= bb2.Min.Y || bb2.Max.Y - tol <= ba.Min.Y
+                        || ba.Max.Z - tol <= bb2.Min.Z || bb2.Max.Z - tol <= ba.Min.Z) continue;
+                    XYZ where = null;
+                    try
+                    {
+                        where = pts(i).FirstOrDefault(p => b.Item1.IsPointInRoom(p)) ?? pts(j).FirstOrDefault(p => a.Item1.IsPointInRoom(p));
+                    }
+                    catch { continue; }
+                    if (where == null) continue;
+                    string z = Math.Round(UnitUtils.ConvertFromInternalUnits(where.Z, UnitTypeId.Meters), 2).ToString(CultureInfo.InvariantCulture);
+                    Issue issue = ControlIssue(rule, error, L.T("locale"), a.Item1.Number + " / " + b.Item1.Number,
+                        L.F("i locali «{0}» e «{1}» occupano in parte lo stesso spazio (a quota {2} m): uno dei due sborda, in pianta o in altezza; gli elementi lì prendono il locale sbagliato", a.Item1.Number, b.Item1.Number, z), a.Item1);
+                    issue.RoomIds = new List<long> { a.Item1.Id.Value, b.Item1.Id.Value };
+                    rr.Issues.Add(issue);
+                }
+
+            // (2) scale dentro locali che non sono vani scala
+            var stairNames = rule.Get("nomi_vano_scala", "scal").Split(';').Select(t => t.Trim().ToLowerInvariant()).Where(t => t.Length > 0).ToList();
+            List<Phase> phases = RoomPhases();
+            foreach (Element st in new FilteredElementCollector(_doc).OfCategory(BuiltInCategory.OST_Stairs).WhereElementIsNotElementType())
+            {
+                if (!(st is Stairs)) continue;
+                var count = new Dictionary<long, int>();
+                var byId = new Dictionary<long, Room>();
+                int total = 0;
+                foreach (XYZ p in TopPoints(st))
+                {
+                    total++;
+                    XYZ q = new XYZ(p.X, p.Y, p.Z + 1.0);   // 30 cm sopra il gradino o il pianerottolo
+                    Room r = null;
+                    try
+                    {
+                        if (phases.Count == 0) r = _doc.GetRoomAtPoint(q);
+                        else foreach (Phase ph in phases) { r = _doc.GetRoomAtPoint(q, ph); if (r != null) break; }
+                    }
+                    catch { }
+                    if (r == null) continue;
+                    byId[r.Id.Value] = r;
+                    int c;
+                    count[r.Id.Value] = count.TryGetValue(r.Id.Value, out c) ? c + 1 : 1;
+                }
+                foreach (var kv in count)
+                {
+                    Room r = byId[kv.Key];
+                    if (kv.Value < 5 && kv.Value * 10 < total) continue;   // solo un bordo che tocca il locale accanto
+                    string name = "";
+                    try { name = r.get_Parameter(BuiltInParameter.ROOM_NAME).AsString() ?? ""; } catch { }
+                    if (stairNames.Any(t => name.ToLowerInvariant().Contains(t))) continue;
+                    Issue issue = ControlIssue(rule, false, L.T("locale"), r.Number + " " + name,
+                        L.F("scala dentro il locale «{0} {1}», che non è un vano scala: il locale sborda oltre la scala? (se è giusto, es. un soppalco, segnalo come falso positivo)", r.Number, name), st);
+                    issue.RoomIds = new List<long> { r.Id.Value };
+                    rr.Issues.Add(issue);
+                }
+            }
+        }
+
+        /// <summary>Punti a griglia dentro un locale (al più ~400 in pianta, almeno ogni 30 cm), a tre altezze.</summary>
+        private static List<XYZ> RoomGrid(Room r, BoundingBoxXYZ bb)
+        {
+            var pts = new List<XYZ>();
+            double h = bb.Max.Z - bb.Min.Z, dx = bb.Max.X - bb.Min.X, dy = bb.Max.Y - bb.Min.Y;
+            double step = Math.Max(1.0, Math.Sqrt(dx * dy) / 20.0);
+            int nx = (int)(dx / step), ny = (int)(dy / step);
+            double[] zs = { bb.Min.Z + Math.Min(0.5, h / 4), (bb.Min.Z + bb.Max.Z) / 2.0, bb.Max.Z - Math.Min(0.5, h / 4) };
+            try
+            {
+                for (int ix = 0; ix <= nx; ix++)
+                    for (int iy = 0; iy <= ny; iy++)
+                        foreach (double z in zs)
+                        {
+                            var p = new XYZ(bb.Min.X + (ix + 0.5) * dx / (nx + 1), bb.Min.Y + (iy + 0.5) * dy / (ny + 1), z);
+                            if (r.IsPointInRoom(p)) pts.Add(p);
+                        }
+            }
+            catch { }
+            return pts;
+        }
+
+        /// <summary>Baricentri dei triangoli delle facce rivolte in alto (gradini, pianerottoli…), anche nelle sottoparti.</summary>
+        private static List<XYZ> TopPoints(Element e)
+        {
+            var pts = new List<XYZ>();
+            try
+            {
+                GeometryElement ge = e.get_Geometry(new Options { ComputeReferences = false });
+                if (ge == null) return pts;
+                Action<GeometryElement> scan = null;
+                scan = g =>
+                {
+                    foreach (GeometryObject o in g)
+                    {
+                        var gi = o as GeometryInstance;
+                        if (gi != null) { scan(gi.GetInstanceGeometry()); continue; }
+                        var solid = o as Solid;
+                        if (solid == null) continue;
+                        foreach (Face f in solid.Faces)
+                        {
+                            var pf = f as PlanarFace;
+                            if (pf == null || pf.FaceNormal.Z < 0.7) continue;
+                            Mesh m = pf.Triangulate();
+                            if (m == null) continue;
+                            for (int i = 0; i < m.NumTriangles; i++)
+                            {
+                                MeshTriangle t = m.get_Triangle(i);
+                                pts.Add((t.get_Vertex(0) + t.get_Vertex(1) + t.get_Vertex(2)) / 3.0);
+                            }
+                        }
+                    }
+                };
+                scan(ge);
+            }
+            catch { }
+            return pts;
+        }
+
         private void CheckMepSystems(Rule rule, RuleResult rr)
         {
             bool error = rule.Severity == "errore";

@@ -901,6 +901,7 @@ namespace ModelProof
                 case "abachi per categoria": CheckCategorySchedules(rule, rr); break;
                 case "coerenza nomi": CheckNameConsistency(rule, rr); break;
                 case "sistemi impiantistici": CheckMepSystems(rule, rr); break;
+                case "locali che sbordano": CheckOverlappingRooms(rule, rr); break;
                 default: rr.Note = L.T("controllo non ancora disponibile in questa versione del plugin"); break;
             }
         }
