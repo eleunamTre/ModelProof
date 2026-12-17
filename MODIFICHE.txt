@@ -1494,3 +1494,8 @@ ModelProof – registro delle modifiche
      riquadro: per una forma irregolare (es. pavimentazione esterna intorno agli edifici) il centro cadeva fuori
      dall'elemento, dentro gli edifici, e si trovavano i loro locali.
      Risultati: i falsi positivi stanno dopo le anomalie e prima delle righe OK.
+
+296. Coerenza con il locale, famiglie con due lati che non sono porte, finestre o pannelli (es. rivestimenti,
+     elementi lineari): il lato sottile è la direzione in pianta in cui l'elemento è davvero più sottile (misurata
+     sulla sua geometria), non per forza l'orientamento della famiglia. Prima, per una famiglia modellata «di lungo»,
+     i punti finivano oltre le sue estremità, anche fuori dal muro esterno, e si trovavano altri locali.

@@ -1549,6 +1549,15 @@ namespace ModelProof
                     // riquadro allineato agli assi le fa sembrare spesse) o non ospitate in un muro
                     if (TwoSided(fi)) return f;
                     double depth = fi != null ? LocalDepth(fi, f) : -1;
+                    if (fi != null && depth > 0)
+                    {
+                        // l'orientamento della famiglia non è per forza il lato sottile (es. un rivestimento o un elemento
+                        // lineare modellato «di lungo»): si prende la direzione in pianta in cui l'elemento è più sottile.
+                        // Prima i punti finivano oltre le sue estremità, anche fuori dal muro, in altri locali
+                        XYZ perp = new XYZ(-f.Y, f.X, 0);
+                        double across = LocalDepth(fi, perp);
+                        if (across > 0 && across < depth) { f = perp; depth = across; }
+                    }
                     if (depth < 0) depth = Math.Abs(f.X) * (bb.Max.X - bb.Min.X) + Math.Abs(f.Y) * (bb.Max.Y - bb.Min.Y);
                     if (w != null || depth < 2.0) return f;
                 }
