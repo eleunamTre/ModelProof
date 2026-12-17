@@ -3940,6 +3940,23 @@ namespace ModelProof
                     if (c < 0 || c == 2) return;
                     if (c == 1) foreach (NoteEntry e in uncolored) _notes.ApprovedUncolor.Add(e);
                 }
+                // note già nella cella delle note con lo stesso numero ma un testo diverso: si chiede se sostituirle
+                _notes.ApprovedNoteReplace = new HashSet<string>();
+                List<ChecklistNotes.NoteConflict> conflicts = new List<ChecklistNotes.NoteConflict>();
+                try { conflicts = _notes.NoteConflicts(x); }
+                catch (Exception ex) { Log.Error("Note nell'Excel", ex); }
+                if (conflicts.Count > 0)
+                {
+                    Func<string, string> cut = t => t.Length > 90 ? t.Substring(0, 90) + "…" : t;
+                    string list = string.Join("\n\n", conflicts.Take(5).Select(k =>
+                        L.F("Voce {0}, nota {1}", k.Voce, k.Number) + "\n   " + L.T("nell'Excel:") + " " + cut(k.InCell) + "\n   " + L.T("nel plugin:") + " " + cut(k.Ours)))
+                        + (conflicts.Count > 5 ? "\n\n" + L.F("… e altre {0}", conflicts.Count - 5) : "");
+                    int c = Choice(L.F("{0} note sono già nell'Excel con lo stesso numero ma un testo diverso:", conflicts.Count) + "\n\n" + list + "\n\n" +
+                        L.T("Le sostituisco con il testo del plugin (al loro posto nella cella)?"),
+                        L.T("Sostituisci"), L.T("Lascia quelle dell'Excel"), L.T("Annulla"));
+                    if (c < 0 || c == 2) return;
+                    if (c == 0) foreach (var k in conflicts) _notes.ApprovedNoteReplace.Add(k.Voce + "|" + k.Number.ToString(CultureInfo.InvariantCulture));
+                }
                 int voci;
                 string problems = _notes.WriteTo(x, out voci);
                 string backup;

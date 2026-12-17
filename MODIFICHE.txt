@@ -1392,3 +1392,11 @@ ModelProof – registro delle modifiche
 276. Inserisci ID: per le lampade valgono anche altri nomi già scritti prima del cursore («punto luce», «lampada»,
      «corpo illuminante», «plafoniera», «faretto», «lampadario», singolari e plurali): il nome della categoria
      non si aggiunge e si inserisce solo da «ID:». Elenco dei sinonimi per categoria in ChecklistNaming.
+
+277. Note della voce (colonna delle note):
+     - prima di scrivere si controlla se nella cella c'è già una nota con lo stesso numero ma un testo diverso
+       (scritta o ritoccata a mano): si elencano e si chiede «Sostituisci» (il testo del plugin al posto di quello,
+       nello stesso punto della cella) o «Lascia quelle dell'Excel» (come prima: non si ripetono);
+     - nel testo di una nota i numeri delle note a cui si rimanda («Vedasi nota 2 …», «note 2 e 3») vanno in grassetto,
+       sia nel file sia nell'Excel aperto; nell'Excel aperto il grassetto già presente nel testo che resta si conserva
+       quando il file salvato è uguale.

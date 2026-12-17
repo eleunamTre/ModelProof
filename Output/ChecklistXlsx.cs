@@ -18,6 +18,7 @@ namespace ModelProof
         public string Color = "";   // colore del testo scelto per l'annotazione («RRGGBB»; vuoto = normale)
         public bool Generated;      // pezzo composto dal plugin (non testo già presente nella cella)
         public bool Uncolor;        // annotazione rimessa a «normale» nel plugin: nell'Excel torna del colore normale
+        public bool Bold;           // in grassetto (es. il numero della nota a cui si rimanda: «Vedasi nota 2»)
         public TextRun() { }
         public TextRun(string text, bool sup = false) { Text = text ?? ""; Superscript = sup; }
     }
@@ -283,7 +284,8 @@ namespace ModelProof
                 Original[key] = row == null ? new List<TextRun>() : Runs(Cell(row, col, r));
             }
             Changes.Add(new CellChange { Row = r, Col = col, Runs = runs.Select(x => new TextRun { Text = x.Text, Superscript = x.Superscript || IsSuperscript(x.RawProps),
-                Color = (x.Color ?? "").Length > 0 ? x.Color : ColorOf(x.RawProps), Generated = x.Generated, Uncolor = x.Uncolor }).ToList() });
+                Color = (x.Color ?? "").Length > 0 ? x.Color : ColorOf(x.RawProps), Generated = x.Generated, Uncolor = x.Uncolor,
+                Bold = x.Bold || IsBoldProps(x.RawProps) }).ToList() });
             SetRunsXml(r, col, runs);
         }
 
@@ -297,6 +299,15 @@ namespace ModelProof
         }
 
         public static bool IsSuperscriptProps(XElement rPr) { return IsSuperscript(rPr); }
+
+        /// <summary>Pezzo in grassetto («b» senza val, o val diverso da 0/false).</summary>
+        public static bool IsBoldProps(XElement rPr)
+        {
+            XElement b = rPr != null ? rPr.Element(S + "b") : null;
+            if (b == null) return false;
+            string v = (string)b.Attribute("val") ?? "1";
+            return v != "0" && v != "false";
+        }
 
         private static bool IsSuperscript(XElement rPr)
         {
@@ -318,8 +329,13 @@ namespace ModelProof
                 else if (run.Superscript)   // numero della nota: in apice e rosso
                     rEl.Add(new XElement(S + "rPr", new XElement(S + "color", new XAttribute("rgb", "FFFF0000")),
                         new XElement(S + "vertAlign", new XAttribute("val", "superscript"))));
-                else if ((run.Color ?? "").Length == 6)   // annotazione colorata (es. provvisoria in rosso)
-                    rEl.Add(new XElement(S + "rPr", new XElement(S + "color", new XAttribute("rgb", "FF" + run.Color))));
+                else if ((run.Color ?? "").Length == 6 || run.Bold)   // annotazione colorata (es. provvisoria in rosso) e/o grassetto
+                {
+                    var pr = new XElement(S + "rPr");
+                    if (run.Bold) pr.Add(new XElement(S + "b"));
+                    if ((run.Color ?? "").Length == 6) pr.Add(new XElement(S + "color", new XAttribute("rgb", "FF" + run.Color)));
+                    rEl.Add(pr);
+                }
                 var t = new XElement(S + "t", run.Text);
                 t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
                 rEl.Add(t);

@@ -445,6 +445,13 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Voce {0}, nota {1}"] = "Item {0}, note {1}";
+            d["nell'Excel:"] = "in Excel:";
+            d["nel plugin:"] = "in the plugin:";
+            d["{0} note sono già nell'Excel con lo stesso numero ma un testo diverso:"] = "{0} notes are already in Excel with the same number but a different text:";
+            d["Le sostituisco con il testo del plugin (al loro posto nella cella)?"] = "Replace them with the plugin's text (in place in the cell)?";
+            d["Sostituisci"] = "Replace";
+            d["Lascia quelle dell'Excel"] = "Keep Excel's";
             d["Aggiungi una seconda immagine (sotto la prima)"] = "Add a second image (below the first)";
             d["Due immagini: affiancate ↔ una sotto l'altra"] = "Two images: side by side ↔ one below the other";
             d["Sistema la vista in Revit, poi «📷 Cattura» per la seconda immagine: nel Word va sotto la prima."] = "Set up the view in Revit, then «📷 Capture» for the second image: in Word it goes below the first.";

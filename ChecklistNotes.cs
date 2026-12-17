@@ -1155,9 +1155,92 @@ namespace ModelProof
                 if (t.Length == 0) continue;
                 if (runs.Count > 0) runs.Add(new TextRun("\n\n"));
                 runs.Add(new TextRun(n.ToString(CultureInfo.InvariantCulture), true));
-                runs.Add(new TextRun(" " + t));
+                runs.Add(new TextRun(" "));
+                runs.AddRange(NoteRuns(t));
             }
             return runs;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxNoteRef = new System.Text.RegularExpressions.Regex(
+            @"(?i)\bnot[ae]\s+(\d{1,2})(?:\s*(?:,|e|ed)\s*(\d{1,2}))*(?!\d)");
+
+        /// <summary>Testo di una nota: i numeri delle note a cui rimanda («Vedasi nota 2 …», «note 2 e 3») in grassetto.</summary>
+        public static List<TextRun> NoteRuns(string text)
+        {
+            var runs = new List<TextRun>();
+            text = text ?? "";
+            var bold = new List<System.Text.RegularExpressions.Capture>();
+            foreach (System.Text.RegularExpressions.Match m in RxNoteRef.Matches(text))
+            {
+                bold.Add(m.Groups[1]);
+                foreach (System.Text.RegularExpressions.Capture c in m.Groups[2].Captures) bold.Add(c);
+            }
+            int pos = 0;
+            foreach (var c in bold.OrderBy(c => c.Index))
+            {
+                if (c.Index > pos) runs.Add(new TextRun(text.Substring(pos, c.Index - pos)));
+                runs.Add(new TextRun(c.Value) { Bold = true });
+                pos = c.Index + c.Length;
+            }
+            if (pos < text.Length) runs.Add(new TextRun(text.Substring(pos)));
+            return runs;
+        }
+
+        /// <summary>Nota già scritta nella cella con lo stesso numero ma un testo diverso da quello del plugin.</summary>
+        public sealed class NoteConflict { public string Voce = ""; public int Number; public string InCell = ""; public string Ours = ""; }
+
+        /// <summary>Note da sostituire nella cella (confermate dall'utente): «voce|numero». Vale per la prossima scrittura.</summary>
+        [IgnoreDataMember] public HashSet<string> ApprovedNoteReplace = new HashSet<string>();
+
+        private static string NormNote(string s)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(s ?? "", @"\s+", " ").Trim().TrimEnd('.', ';').Trim();
+        }
+
+        /// <summary>
+        /// Prima di scrivere: note che nella cella delle note ci sono già (scritte a mano o ritoccate) con lo stesso numero
+        /// ma un testo diverso. Senza conferma restano come sono (il plugin non le ripete).
+        /// </summary>
+        public List<NoteConflict> NoteConflicts(ChecklistXlsx x)
+        {
+            var res = new List<NoteConflict>();
+            foreach (string voce in Voci())
+            {
+                ChecklistItem item = x.Items.FirstOrDefault(i => i.Id == voce);
+                if (item == null || IsReplace(voce)) continue;
+                string cell = Plain(x.GetRuns(item.Row, "N"));
+                string previous = GetGenerated(voce + "|N");
+                // il testo del plugin ancora uguale si riscrive comunque con il testo nuovo: conta solo il resto
+                string kept = previous.Length > 0 && cell.EndsWith(previous, StringComparison.Ordinal) ? cell.Substring(0, cell.Length - previous.Length) : cell;
+                foreach (int n in Entries.Where(e => e.Voce == voce).SelectMany(e => e.AllNotes()).Distinct().OrderBy(n => n))
+                {
+                    string ours = NoteText(n, voce), there = NoteTextIn(kept, n);
+                    if (ours.Length == 0 || there.Length == 0 || NormNote(ours) == NormNote(there)) continue;
+                    res.Add(new NoteConflict { Voce = voce, Number = n, InCell = there, Ours = ours });
+                }
+            }
+            return res;
+        }
+
+        /// <summary>Sostituisce al loro posto le note confermate (stesso numero, testo nuovo). True se ha cambiato qualcosa.</summary>
+        private bool ReplaceNotes(ref List<TextRun> runs, string voce)
+        {
+            if (ApprovedNoteReplace == null || ApprovedNoteReplace.Count == 0) return false;
+            bool any = false;
+            foreach (string k in ApprovedNoteReplace.Where(k => k.StartsWith(voce + "|", StringComparison.Ordinal)).ToList())
+            {
+                int n;
+                if (!int.TryParse(k.Substring(voce.Length + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) continue;
+                string ours = NoteText(n, voce);
+                if (ours.Length == 0) continue;
+                string plain = Plain(runs);
+                System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(plain,
+                    @"(?m)^[ \t]*" + n.ToString(CultureInfo.InvariantCulture) + @"[ \t]+(\S[^\r\n]*?)[ \t]*\r?$");
+                if (!m.Success) continue;
+                runs = Splice(runs, m.Groups[1].Index, m.Groups[1].Length, NoteRuns(ours));
+                any = true;
+            }
+            return any;
         }
 
         public static string Plain(IEnumerable<TextRun> runs) { return string.Concat(runs.Select(r => r.Text)); }
@@ -1232,6 +1315,7 @@ namespace ModelProof
             }
             foreach (NoteEntry e in Entries) { e.Written = true; e.OldText = ""; e.Uncolor = false; }
             if (ApprovedUncolor != null) ApprovedUncolor.Clear();
+            if (ApprovedNoteReplace != null) ApprovedNoteReplace.Clear();
             Removed.Clear();
             Replace.Clear();   // la sostituzione vale una volta: dopo, il testo corretto a mano resta
             return log.ToString();
@@ -1261,7 +1345,8 @@ namespace ModelProof
                 if (col == "M") AdoptColors(x, row, existingText, existingText.Length - previous.Length, voce);
                 // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
                 existing = Cut(existing, existingText.Length - previous.Length);
-                if (col == "M") ReplaceEdited(ref existing, voce, true);   // acquisite dal testo a mano e corrette: al loro posto
+                if (col == "M") ReplaceEdited(ref existing, voce, true);
+                if (col == "N") ReplaceNotes(ref existing, voce);   // note con lo stesso numero e testo diverso: confermate   // acquisite dal testo a mano e corrette: al loro posto
                 added = compose(null, Plain(existing));
                 if (Plain(added).Length == 0)
                 {
@@ -1276,12 +1361,17 @@ namespace ModelProof
                 // modificato a mano: resta, si aggiunge solo il nuovo; le annotazioni modificate si correggono al loro posto
                 HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref existing, voce) : new HashSet<NoteEntry>();
                 bool removedHere = col == "M" && RemoveGone(ref existing, voce);
+                removedHere |= col == "N" && ReplaceNotes(ref existing, voce);
                 existingText = Plain(existing);
                 added = compose(e => !e.Written && !fixedHere.Contains(e), existingText);
                 if ((fixedHere.Count > 0 || removedHere) && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
             }
             else
-                added = compose(null, existingText);
+            {
+                bool notesFixed = col == "N" && ReplaceNotes(ref existing, voce);
+                added = compose(null, Plain(existing));
+                if (notesFixed && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
+            }
             string addedText = Plain(added);
             if (addedText.Length == 0) return false;
             string before = Plain(existing);
@@ -1524,8 +1614,8 @@ namespace ModelProof
                 if (!inserted)
                 {
                     foreach (TextRun t in text)
-                        res.Add(new TextRun { Text = t.Text, Superscript = t.Superscript, Color = t.Color, Generated = t.Generated,
-                            RawProps = t.Superscript || (t.Color ?? "").Length > 0 ? null : r.RawProps });
+                        res.Add(new TextRun { Text = t.Text, Superscript = t.Superscript, Color = t.Color, Generated = t.Generated, Bold = t.Bold,
+                            RawProps = t.Superscript || t.Bold || (t.Color ?? "").Length > 0 ? null : r.RawProps });
                     inserted = true;
                 }
                 if (re > end) res.Add(new TextRun { Text = r.Text.Substring(end - rs), Superscript = r.Superscript, RawProps = r.RawProps });

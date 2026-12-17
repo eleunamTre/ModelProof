@@ -518,9 +518,26 @@ namespace ModelProof
                 // parte finale uguale (dopo il punto in cui il testo cambia)
                 int suffix = 0;
                 while (suffix < old.Length - common && suffix < text.Length - common && old[old.Length - 1 - suffix] == text[text.Length - 1 - suffix]) suffix++;
+                object oldBold = Com.Get(Com.Get(cell, "Font"), "Bold");   // true = tutta in grassetto (stile della cella)
                 Com.Set(cell, "Value2", text);
                 if (text.Length == 0) continue;
                 Com.Set(Com.Get(cell, "Font"), "Superscript", false);
+                // grassetto: i pezzi in grassetto (es. il numero della nota a cui si rimanda) e il resto normale, salvo
+                // una cella tutta in grassetto per stile
+                if (!true.Equals(oldBold) && (ch.Runs.Any(r => r.Bold) || oldBold == null || oldBold is DBNull))
+                {
+                    try
+                    {
+                        Com.Set(Com.Get(cell, "Font"), "Bold", false);
+                        int pb = 1;
+                        foreach (TextRun r in ch.Runs)
+                        {
+                            if (r.Bold && r.Text.Length > 0) Com.Set(Com.Get(Com.Get(cell, "Characters", pb, r.Text.Length), "Font"), "Bold", true);
+                            pb += r.Text.Length;
+                        }
+                    }
+                    catch (Exception ex) { Log.Error("Grassetto nella cella", ex); }
+                }
                 // Excel dà a tutto il testo nuovo il formato del primo carattere (spesso il numero rosso della nota):
                 // si rimette il colore normale, poi i colori che c'erano (anche quelli messi a mano, es. il rosso delle
                 // cose provvisorie) al loro posto: nella parte iniziale e finale rimasta uguale e, per i pezzi spostati,
