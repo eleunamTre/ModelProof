@@ -1467,17 +1467,6 @@ namespace ModelProof
                                 if (phases.Count == 0) { r0 = _doc.GetRoomAtPoint(pt); add(r0); any |= r0 != null; }
                                 else foreach (Phase ph in phases) { r0 = _doc.GetRoomAtPoint(pt, ph); add(r0); any |= r0 != null; }
                             }
-                            // nessun locale alla quota dell'elemento da questo lato: si scende in verticale (fino a 3 m
-                            // sotto l'elemento). Es. una finestra alta in un tamburo o lucernario sopra un atrio: il locale
-                            // sotto non arriva fin lassù, ma è quello che l'elemento chiude
-                            if (!any)
-                                for (double z = zs.Min() - 1.0; z >= bb.Min.Z - 10.0 && !any; z -= 1.0)
-                                {
-                                    XYZ pt = new XYZ(c.X + sign * dir.X * off, c.Y + sign * dir.Y * off, z);
-                                    Room r0;
-                                    if (phases.Count == 0) { r0 = _doc.GetRoomAtPoint(pt); add(r0); any |= r0 != null; }
-                                    else foreach (Phase ph in phases) { r0 = _doc.GetRoomAtPoint(pt, ph); add(r0); any |= r0 != null; }
-                                }
                             // nessun locale da questo lato: si ricorda, per spiegare un'eventuale differenza (vedi RoomHint)
                             if (!any) empty.Add(new EmptySide { CX = c.X, CY = c.Y, Dir = new XYZ(sign * dir.X, sign * dir.Y, 0), Half = half, Zs = zs });
                         }
@@ -1512,12 +1501,30 @@ namespace ModelProof
                             foreach (double z in slab ? new[] { bb.Max.Z + 0.3, bb.Min.Z - 0.3, bb.Max.Z - 0.1 } : new[] { bb.Max.Z - 0.1 })
                                 probe(new XYZ(c.X, c.Y, z));
                     }
-                    if (list.Count == 0)
-                        foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
-                        {
-                            Room r = _doc.GetRoomAtPoint(new XYZ(c.X, c.Y, z));
-                            if (r != null) { add(r); break; }
-                        }
+                    // elementi senza due lati (bordi solaio, ringhiere, piccoli pezzi di rivestimento…) o con i due lati
+                    // senza locali alla loro quota: i locali tutt'intorno, appena oltre l'ingombro (8 direzioni, in basso,
+                    // a metà e appena sopra). Prima si prendeva il locale al centro del riquadro (spesso quello sotto) o
+                    // si scendeva in verticale, trovando locali di un altro piano
+                    bool floorLike = e is Floor || e is RoofBase || e is Ceiling;
+                    if (list.Count == 0 || dir == null && !floorLike)
+                    {
+                        List<Phase> phases = RoomPhases();
+                        double rad = Math.Max(bb.Max.X - bb.Min.X, bb.Max.Y - bb.Min.Y) / 2.0 + 1.0;
+                        foreach (double z in new[] { bb.Min.Z + 0.1, c.Z, bb.Max.Z + 0.3 })
+                            for (int k = 0; k < 8; k++)
+                            {
+                                double ang = k * Math.PI / 4;
+                                XYZ pt = new XYZ(c.X + Math.Cos(ang) * rad, c.Y + Math.Sin(ang) * rad, z);
+                                if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
+                                else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                            }
+                        if (list.Count == 0)
+                            foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
+                            {
+                                Room r = _doc.GetRoomAtPoint(new XYZ(c.X, c.Y, z));
+                                if (r != null) { add(r); break; }
+                            }
+                    }
                 }
             }
             catch { }
@@ -1757,7 +1764,7 @@ namespace ModelProof
                     // riquadro allineato agli assi le fa sembrare spesse) o non ospitate in un muro
                     if (TwoSided(fi)) return f;
                     double depth = fi != null ? LocalDepth(fi, f) : -1;
-                    if (fi != null && depth > 0)
+                    if (fi != null && depth >= 2.0)
                     {
                         // l'orientamento della famiglia non è per forza il lato sottile (es. un rivestimento o un elemento
                         // lineare modellato «di lungo»): si prende la direzione in pianta in cui l'elemento è più sottile.

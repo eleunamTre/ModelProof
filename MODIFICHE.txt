@@ -1529,3 +1529,11 @@ ModelProof – registro delle modifiche
      … a … m», oppure «nessun muro entro 1 m». Doppio clic: riquadro di sezione stretto sul tratto (80 cm in pianta)
      e il tratto disegnato in giallo sopra la vista (nessun elemento nel modello). L'esclusione (spunta) resta per
      elemento: togliendola a un tratto si toglie a tutti i tratti di quell'elemento.
+
+302. Coerenza con il locale, verificata su un modello elemento per elemento (15 segnalati: ora restano i 2 errori veri):
+     - tolta la ricerca in verticale verso il basso (292): con i due lati vuoti trovava locali di un altro piano;
+     - (296) il lato sottile si cerca nell'altra direzione solo se la famiglia lungo il suo orientamento è spessa
+       (oltre 60 cm): i montanti delle facciate continue (più profondi che larghi) si cercavano lungo la facciata;
+     - elementi senza due lati (bordi solaio, ringhiere, piccoli pezzi di rivestimento…) e quelli con i due lati
+       senza locali alla loro quota: i locali tutt'intorno, appena oltre l'ingombro (8 direzioni, in basso, a metà e
+       appena sopra), non solo quello al centro del riquadro (spesso il locale sotto).
