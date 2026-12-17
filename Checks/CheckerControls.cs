@@ -1468,6 +1468,40 @@ namespace ModelProof
         /// Punti sulle facce in alto (o in basso) di un elemento: i baricentri dei triangoli più grandi delle facce piane
         /// orizzontali (al più 8). Vuoto se la geometria non si legge.
         /// </summary>
+        /// <summary>Normale (in pianta) della faccia verticale più grande di un pannello; null se non si legge.</summary>
+        private static XYZ PanelNormal(FamilyInstance fi)
+        {
+            try
+            {
+                GeometryElement ge = fi.get_Geometry(new Options { ComputeReferences = false });
+                if (ge == null) return null;
+                PlanarFace best = null;
+                Action<GeometryElement, Transform> scan = null;
+                Transform bestT = Transform.Identity;
+                scan = (g, t) =>
+                {
+                    foreach (GeometryObject o in g)
+                    {
+                        var gi = o as GeometryInstance;
+                        if (gi != null) { scan(gi.GetSymbolGeometry(), t.Multiply(gi.Transform)); continue; }
+                        var solid = o as Solid;
+                        if (solid == null) continue;
+                        foreach (Face f in solid.Faces)
+                        {
+                            var pf = f as PlanarFace;
+                            if (pf == null) continue;
+                            XYZ nn = t.OfVector(pf.FaceNormal);
+                            if (Math.Abs(nn.Z) > 0.3) continue;
+                            if (best == null || pf.Area > best.Area) { best = pf; bestT = t; }
+                        }
+                    }
+                };
+                scan(ge, Transform.Identity);
+                return best != null ? Flat(bestT.OfVector(best.FaceNormal)) : null;
+            }
+            catch { return null; }
+        }
+
         private static List<XYZ> FacePoints(Element e, bool up)
         {
             var tris = new List<Tuple<double, XYZ>>();
@@ -1537,6 +1571,14 @@ namespace ModelProof
                 if (fi != null)
                 {
                     try { d = fi.FacingOrientation; } catch { }
+                    // pannelli di facciata continua: l'orientamento dell'istanza non è affidabile (può essere lungo la
+                    // facciata) e quello del muro non vale per una facciata curva: la normale della faccia più grande
+                    if (fi.Category != null && fi.Category.Id.Value == (long)BuiltInCategory.OST_CurtainWallPanels)
+                    {
+                        XYZ n = PanelNormal(fi);
+                        if (n != null) d = n;
+                        else if (fi.Host is Wall) d = ((Wall)fi.Host).Orientation;
+                    }
                     if ((d == null || Flat(d) == null) && fi.Host is Wall) d = ((Wall)fi.Host).Orientation;
                 }
                 var w = e as Wall;

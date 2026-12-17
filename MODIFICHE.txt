@@ -1499,3 +1499,7 @@ ModelProof – registro delle modifiche
      elementi lineari): il lato sottile è la direzione in pianta in cui l'elemento è davvero più sottile (misurata
      sulla sua geometria), non per forza l'orientamento della famiglia. Prima, per una famiglia modellata «di lungo»,
      i punti finivano oltre le sue estremità, anche fuori dal muro esterno, e si trovavano altri locali.
+
+297. (294) Pannelli di facciata continua: la direzione dei due lati è la normale della loro faccia verticale più
+     grande (anche per facciate curve), non l'orientamento dell'istanza, che per i pannelli può essere lungo la
+     facciata: i locali si cercavano oltre le estremità del pannello, anche fuori dal muro esterno.
