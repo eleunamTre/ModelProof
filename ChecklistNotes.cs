@@ -1579,9 +1579,10 @@ namespace ModelProof
                 List<TextRun> all = Compose(voce, null, true);
                 if (Plain(all).Length > 0)
                 {
-                    kept = "";
-                    added = Marked(all);
                     changed = Plain(all) != existing;
+                    // uguale a com'è: tutto «già nel file»; ricomposta: tutta come testo che verrà scritto
+                    kept = changed ? "" : Marked(existingRuns);
+                    added = changed ? Marked(all) : "";
                     return;
                 }
             }
