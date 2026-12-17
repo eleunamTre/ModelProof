@@ -1388,6 +1388,11 @@ namespace ModelProof
                 // locali ai due lati (non per i rivestimenti)
                 if (finishes.Contains(fu)) continue;
                 int sides = RoomSides(w, phase);
+                if (sides == -2)
+                {
+                    rr.Issues.Add(MakeOkFor(rule, t, L.T("Locali ai lati"), "=", L.T("lo stesso locale da tutti e due i lati: non si valuta (es. veletta sopra un tetto)")));
+                    continue;
+                }
                 if (sides < 0) continue;   // geometria non leggibile
                 string found = L.F("locali trovati: {0} lati su 2", sides);
                 if (ext && sides == 2)
@@ -1849,6 +1854,7 @@ namespace ModelProof
                 List<Phase> phases = RoomPhases();
                 if (phases.Count == 0 && phase != null) phases = new List<Phase> { phase };
                 var found = new bool[2];
+                var ids = new long[2];
                 foreach (double u in new[] { 0.15, 0.35, 0.5, 0.65, 0.85 })
                 {
                     Transform d = c.ComputeDerivatives(u, true);
@@ -1865,13 +1871,17 @@ namespace ModelProof
                         {
                             XYZ q = new XYZ(m.X, m.Y, z) + n * (off * s);
                             bool hit = false;
-                            if (phases.Count == 0) { Room r = _doc.GetRoomAtPoint(q); hit = r != null && !IsOutdoor(r); }
-                            else foreach (Phase ph in phases) { Room r = _doc.GetRoomAtPoint(q, ph); if (r != null && !IsOutdoor(r)) { hit = true; break; } }
-                            if (hit) { found[side] = true; break; }
+                            long rid = -1;
+                            if (phases.Count == 0) { Room r = _doc.GetRoomAtPoint(q); hit = r != null && !IsOutdoor(r); if (hit) rid = r.Id.Value; }
+                            else foreach (Phase ph in phases) { Room r = _doc.GetRoomAtPoint(q, ph); if (r != null && !IsOutdoor(r)) { hit = true; rid = r.Id.Value; break; } }
+                            if (hit) { found[side] = true; ids[side] = rid; break; }
                         }
                     }
                     if (found[0] && found[1]) break;
                 }
+                // lo stesso locale da tutti e due i lati: il muro non separa due ambienti (es. una veletta sopra un tetto,
+                // dentro il volume del locale sotto): non si può dire se è esterno o interno
+                if (found[0] && found[1] && ids[0] == ids[1]) return -2;
                 return (found[0] ? 1 : 0) + (found[1] ? 1 : 0);
             }
             catch { return -1; }

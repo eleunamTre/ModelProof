@@ -1542,3 +1542,7 @@ ModelProof – registro delle modifiche
      locali ai lati no (un rivestimento sta su un muro: un locale da un lato solo è normale). Provato su un modello:
      44 dei 74 avvisi erano rivestimenti interni; altri 9 erano muri esterni verso una terrazza (da mettere tra i
      «locali_esterni» nel file regole).
+
+304. «funzione muri»: se ai due lati del muro c'è lo stesso locale, il muro non separa due ambienti (es. una veletta
+     sopra un tetto, dentro il volume del locale sotto): non si valuta se è esterno o interno (riga OK con la
+     spiegazione), invece di «muro esterno con locali da entrambi i lati».
