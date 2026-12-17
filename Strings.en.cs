@@ -445,6 +445,9 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["→ un'annotazione sola per tutti i file (tasto destro su «Nuova annotazione» per cambiare)"] = "→ a single annotation for all files (right-click «New annotation» to change)";
+            d["→ un'annotazione per file (tasto destro su «Nuova annotazione» per farne una sola)"] = "→ one annotation per file (right-click «New annotation» to make a single one)";
+            d["Una sola annotazione per elementi di più file"] = "A single annotation for elements of several files";
             d["voce {0}: commenti tutti di annotazioni, ricomposti per intero"] = "item {0}: comments made only of annotations, rebuilt entirely";
             d["voce {0}: {1} annotazioni aggiunte in fondo al blocco «{2}» già nella cella"] = "item {0}: {1} annotations added at the end of the «{2}» block already in the cell";
             d["non più nell'Excel:"] = "no longer in Excel:";

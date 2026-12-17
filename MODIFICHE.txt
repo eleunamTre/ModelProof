@@ -1446,3 +1446,8 @@ ModelProof – registro delle modifiche
 286. (285) La cella si ricompone solo se nella voce c'è qualcosa da scrivere (annotazioni nuove, modificate, da
      ricolorare o eliminate): le voci con sole annotazioni acquisite e niente di nuovo non si riscrivono e non
      prendono la data.
+
+287. «Una sola per più file» (280) passa dalla riga dei pulsanti al menu del tasto destro su «Nuova annotazione»
+     («Una sola annotazione per elementi di più file», con la spunta): nella riga, con la finestra stretta, andava a
+     capo e tagliava il riquadro dell'annotazione. Con elementi di più file selezionati la riga della selezione dice
+     se si farà un'annotazione sola o una per file.

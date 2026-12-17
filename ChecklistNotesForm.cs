@@ -40,7 +40,6 @@ namespace ModelProof
         private ChecklistNotes _notes;
         private List<ChecklistItem> _items = new List<ChecklistItem>();
         private List<PickedElement> _picked = new List<PickedElement>();
-        private CheckBox _oneAcross;   // elementi di più file: un'annotazione sola
         private List<Issue> _dropped;               // righe trascinate dai risultati (al posto della selezione)
         private string _hostLabel = "";
         private bool _filling;
@@ -388,6 +387,12 @@ namespace ModelProof
             // solo il testo, anche con elementi selezionati in Revit (Ctrl+clic o tasto destro)
             var addMenu = UiTheme.NewMenu();
             addMenu.Items.Add(L.T("＋ Solo il testo (senza gli elementi selezionati)"), null, (s, e) => { if (_editing == null) AddAnnotation(true); });
+            // elementi di più file (es. intersezioni con un file collegato): un'annotazione sola; nel menu, non nella riga
+            // dei pulsanti (che con la finestra stretta andava a capo e tagliava il riquadro)
+            var oneAcross = new ToolStripMenuItem(L.T("Una sola annotazione per elementi di più file")) { CheckOnClick = true, Checked = Settings.Current.ChecklistOneAcrossFiles,
+                ToolTipText = L.T("Con elementi di più file selezionati (es. del modello aperto e di un file collegato, per le intersezioni) si fa un'annotazione sola, nel file del modello aperto, con il file degli altri elementi tra parentesi. Senza: un'annotazione per ogni file.") };
+            oneAcross.CheckedChanged += (s, e) => { Settings.Current.ChecklistOneAcrossFiles = oneAcross.Checked; Settings.Current.Save(); UpdateSelectionLabel(); };
+            addMenu.Items.Add(oneAcross);
             add.ContextMenuStrip = addMenu;
             _cancelEdit = new RoundButton { Text = L.T("✕ Annulla modifica"), AutoSize = true, Visible = false };
             _cancelEdit.Click += (s, e) => { EndEdit(); _status.Text = L.T("Modifica annullata."); };
@@ -397,11 +402,7 @@ namespace ModelProof
             var append = _addText = new RoundButton { Text = L.T("Aggiungi alla riga selezionata"), AutoSize = true };
             new ToolTip().SetToolTip(append, L.T("Aggiunge il testo del riquadro in coda all'annotazione selezionata nell'elenco (un commento a quegli ID)."));
             append.Click += (s, e) => AppendToSelected();
-            _oneAcross = new CheckBox { Text = L.T("Una sola per più file"), AutoSize = true, Margin = new Padding(8, 6, 0, 0),
-                Checked = Settings.Current.ChecklistOneAcrossFiles };
-            new ToolTip().SetToolTip(_oneAcross, L.T("Con elementi di più file selezionati (es. del modello aperto e di un file collegato, per le intersezioni) si fa un'annotazione sola, nel file del modello aperto, con il file degli altri elementi tra parentesi. Senza: un'annotazione per ogni file."));
-            _oneAcross.CheckedChanged += (s, e) => { Settings.Current.ChecklistOneAcrossFiles = _oneAcross.Checked; Settings.Current.Save(); };
-            r5.Controls.Add(add); r5.Controls.Add(_cancelEdit); r5.Controls.Add(insertSel); r5.Controls.Add(append); r5.Controls.Add(_oneAcross);
+            r5.Controls.Add(add); r5.Controls.Add(_cancelEdit); r5.Controls.Add(insertSel); r5.Controls.Add(append);
             ann.Controls.Add(r5);
             root.Controls.Add(Card(L.T("Annotazione"), ann, L.T("Seleziona gli elementi in Revit (o trascina righe dai risultati), scrivi se vuoi un commento, poi «Nuova annotazione»."), false));
 
@@ -1287,6 +1288,10 @@ namespace ModelProof
             if (_picked.Count == 0) { _selection.Text = L.T("Nessun elemento selezionato in Revit (o trascina qui righe dai risultati della verifica)."); return; }
             _selection.Text = (_pin != null && _pin.Checked ? "📌 " : "") + string.Join("\n", _picked.GroupBy(p => p.File).Select(g => g.Key + ": " + ChecklistNaming.ItemText(g, _cfg)));
             if (_selection.Text.Length > 400) _selection.Text = _selection.Text.Substring(0, 400) + "…";
+            if (_picked.Select(p => p.File).Distinct().Count() > 1)
+                _selection.Text += "\n" + (Settings.Current.ChecklistOneAcrossFiles
+                    ? L.T("→ un'annotazione sola per tutti i file (tasto destro su «Nuova annotazione» per cambiare)")
+                    : L.T("→ un'annotazione per file (tasto destro su «Nuova annotazione» per farne una sola)"));
         }
 
         private sealed class DropNote { public string File = "", Theme = "", Text = ""; public int Note; }
@@ -1777,7 +1782,7 @@ namespace ModelProof
             {
                 if (_picked.Count == 0) { _status.Text = L.T("Seleziona prima gli elementi in Revit."); return; }
                 var groups = _picked.GroupBy(p => p.File).ToList();
-                if (groups.Count > 1 && _oneAcross != null && _oneAcross.Checked)
+                if (groups.Count > 1 && Settings.Current.ChecklistOneAcrossFiles)
                 {
                     // un'annotazione sola: nel file del modello aperto (o il primo), gli altri file tra parentesi
                     var main = groups.FirstOrDefault(x => x.Any(p => !p.Linked)) ?? groups[0];
