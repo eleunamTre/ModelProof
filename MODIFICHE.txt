@@ -1409,3 +1409,7 @@ ModelProof – registro delle modifiche
        a una voce che non c'è o a una nota che in quella voce non c'è.
      Contano anche le annotazioni del plugin non ancora scritte. Con l'Excel aperto, le voci di cui non si sono potuti
      leggere gli apici non si verificano per i primi due punti (si dice quante sono).
+
+279. «Verifica note» con l'Excel aperto: le voci di cui non si leggono gli apici si verificano comunque con le
+     annotazioni salvate nel plugin (note richiamate senza testo; note scritte che nessuna annotazione richiama).
+     Si segnalano a parte solo le voci con note che potrebbero venire da numeri scritti a mano.

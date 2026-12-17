@@ -3786,7 +3786,7 @@ namespace ModelProof
             int unreadable;
             try { issues = _notes.CheckNotes(_xlsx, out unreadable); }
             catch (Exception ex) { Log.Error("Verifica note", ex); _status.Text = L.T("Verifica delle note non riuscita (vedi registro)."); return; }
-            string extra = unreadable > 0 ? " " + L.F("{0} voci con l'Excel aperto non verificate per gli apici: salva l'Excel e «Ricarica».", unreadable) : "";
+            string extra = unreadable > 0 ? " " + L.F("In {0} voci ci sono note che le annotazioni del plugin non richiamano: forse da numeri scritti a mano, che con l'Excel aperto non si leggono (salva l'Excel e «Ricarica» per verificarle).", unreadable) : "";
             if (issues.Count == 0) { _status.Text = L.T("Note coerenti: nessun problema trovato.") + extra; return; }
             using (var dlg = new MpForm { Text = L.F("ModelProof – Verifica note ({0})", issues.Count), StartPosition = FormStartPosition.CenterParent,
                 Size = new Size(820, 420), MinimumSize = new Size(500, 260), MinimizeBox = false, ShowInTaskbar = false })

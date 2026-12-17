@@ -453,7 +453,7 @@ namespace ModelProof
             d["Verifica note"] = "Check notes";
             d["Controlla le note di tutta la checklist: note scritte ma non richiamate, numeri in apice senza nota, rimandi («Vedasi nota 2 al punto 10.1») che non corrispondono."] = "Checks the notes of the whole checklist: notes written but not referenced, superscript numbers without a note, references («See note 2 at item 10.1») that do not match.";
             d["Verifica delle note non riuscita (vedi registro)."] = "Note check failed (see log).";
-            d["{0} voci con l'Excel aperto non verificate per gli apici: salva l'Excel e «Ricarica»."] = "{0} items not checked for superscripts with Excel open: save Excel and «Reload».";
+            d["In {0} voci ci sono note che le annotazioni del plugin non richiamano: forse da numeri scritti a mano, che con l'Excel aperto non si leggono (salva l'Excel e «Ricarica» per verificarle)."] = "In {0} items there are notes that no plugin annotation references: maybe from hand-written numbers, which cannot be read with Excel open (save Excel and «Reload» to check them).";
             d["Note coerenti: nessun problema trovato."] = "Notes consistent: no problems found.";
             d["ModelProof – Verifica note ({0})"] = "ModelProof – Check notes ({0})";
             d["Doppio clic su una riga per andare alla voce. Sono contate anche le annotazioni del plugin non ancora scritte."] = "Double-click a row to go to the item. Plugin annotations not yet written are counted too.";

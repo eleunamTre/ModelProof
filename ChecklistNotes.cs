@@ -1205,6 +1205,7 @@ namespace ModelProof
             var available = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);   // note con un testo, per voce
             var texts = new Dictionary<string, List<Tuple<int, string>>>(StringComparer.Ordinal);   // testi delle note, per voce
             var used = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
+            var usedByPlugin = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);   // dalle annotazioni salvate
             var readable = new HashSet<string>(StringComparer.Ordinal);
             var items = x.Items.Where(i => !string.IsNullOrWhiteSpace(i.Id)).GroupBy(i => i.Id, StringComparer.Ordinal).Select(g => g.First()).ToList();
             foreach (ChecklistItem item in items)
@@ -1225,6 +1226,7 @@ namespace ModelProof
                 var mine = Entries.Where(e => e.Voce == voce).SelectMany(e => e.AllNotes()).Distinct().ToList();
                 foreach (int n in mine) u.Add(n);
                 used[voce] = u;
+                usedByPlugin[voce] = new HashSet<int>(mine);
                 // testi: quelli nella cella (tranne la parte del plugin, che si riscrive) e quelli del plugin
                 var list = new List<Tuple<int, string>>();
                 string cell = replace ? "" : Plain(x.GetRuns(item.Row, "N"));
@@ -1250,7 +1252,14 @@ namespace ModelProof
                     foreach (int n in used[voce].Where(n => !available[voce].Contains(n)).OrderBy(n => n))
                         res.Add(new NoteIssue { Voce = voce, Number = n, Text = L.F("Nota {0} richiamata nei commenti ma senza testo nelle note.", n) });
                 }
-                else if (available[voce].Count > 0 || used[voce].Count > 0) unreadable++;
+                else
+                {
+                    // apici dell'Excel non letti: si verificano comunque le annotazioni salvate nel plugin (note senza testo,
+                    // note scritte che nessuna annotazione del plugin richiama); solo il testo a mano resta non verificato
+                    foreach (int n in usedByPlugin[voce].Where(n => !available[voce].Contains(n)).OrderBy(n => n))
+                        res.Add(new NoteIssue { Voce = voce, Number = n, Text = L.F("Nota {0} richiamata nei commenti ma senza testo nelle note.", n) });
+                    if (available[voce].Any(n => !usedByPlugin[voce].Contains(n))) unreadable++;
+                }
                 foreach (var p in texts[voce])
                     foreach (System.Text.RegularExpressions.Match m in RxNoteRefPoint.Matches(p.Item2))
                     {
