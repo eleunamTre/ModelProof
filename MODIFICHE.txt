@@ -1400,3 +1400,12 @@ ModelProof – registro delle modifiche
      - nel testo di una nota i numeri delle note a cui si rimanda («Vedasi nota 2 …», «note 2 e 3») vanno in grassetto,
        sia nel file sia nell'Excel aperto; nell'Excel aperto il grassetto già presente nel testo che resta si conserva
        quando il file salvato è uguale.
+
+278. «Verifica note» (Check notes) nella barra sopra la checklist: controlla le note di tutta la checklist e ne fa
+     un elenco (doppio clic → la voce):
+     - note scritte nella colonna delle note ma senza il loro numero in apice nei commenti;
+     - numeri in apice nei commenti senza il testo della nota;
+     - rimandi nel testo di una nota («Vedasi nota 2 al punto 10.1», «vedi nota 3», «note 2 e 4 della voce 6.5»)
+       a una voce che non c'è o a una nota che in quella voce non c'è.
+     Contano anche le annotazioni del plugin non ancora scritte. Con l'Excel aperto, le voci di cui non si sono potuti
+     leggere gli apici non si verificano per i primi due punti (si dice quante sono).

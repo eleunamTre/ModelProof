@@ -1186,6 +1186,95 @@ namespace ModelProof
             return runs;
         }
 
+        /// <summary>Problema trovato dalla verifica delle note: voce e descrizione.</summary>
+        public sealed class NoteIssue { public string Voce = ""; public int Number; public string Text = ""; }
+
+        private static readonly System.Text.RegularExpressions.Regex RxNoteRefPoint = new System.Text.RegularExpressions.Regex(
+            @"(?i)\bnot[ae]\s+(\d{1,2})(?:\s*(?:,|e|ed)\s*(\d{1,2}))*(?!\d)(?:[^\n]{0,40}?\b(?:punt[oi]|voce|voci)\s+(\d+(?:\.\d+)*))?");
+
+        /// <summary>
+        /// Verifica di coerenza delle note di tutta la checklist (Excel + annotazioni del plugin non ancora scritte):
+        /// note scritte ma non richiamate da nessun numero in apice nei commenti, numeri in apice senza la nota,
+        /// rimandi («Vedasi nota 2 al punto 10.1») a una voce che non c'è o che non ha quella nota.
+        /// «unreadable» = voci in cui con l'Excel aperto non si sono potuti leggere gli apici (non verificate).
+        /// </summary>
+        public List<NoteIssue> CheckNotes(ChecklistXlsx x, out int unreadable)
+        {
+            unreadable = 0;
+            var res = new List<NoteIssue>();
+            var available = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);   // note con un testo, per voce
+            var texts = new Dictionary<string, List<Tuple<int, string>>>(StringComparer.Ordinal);   // testi delle note, per voce
+            var used = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
+            var readable = new HashSet<string>(StringComparer.Ordinal);
+            var items = x.Items.Where(i => !string.IsNullOrWhiteSpace(i.Id)).GroupBy(i => i.Id, StringComparer.Ordinal).Select(g => g.First()).ToList();
+            foreach (ChecklistItem item in items)
+            {
+                string voce = item.Id;
+                bool replace = IsReplace(voce);
+                string key = item.Row.ToString(CultureInfo.InvariantCulture) + "|M";
+                bool ok = x.Live == null || (x.LiveReliable != null && x.LiveReliable.Contains(key));
+                if (ok) readable.Add(voce);
+                var u = new HashSet<int>();
+                if (!replace)
+                    foreach (TextRun r in x.GetRunsRich(item.Row, "M"))
+                    {
+                        string t = (r.Text ?? "").Trim();
+                        if ((r.Superscript || ChecklistXlsx.IsSuperscriptProps(r.RawProps)) && System.Text.RegularExpressions.Regex.IsMatch(t, @"^\d{1,2}$"))
+                            u.Add(int.Parse(t, CultureInfo.InvariantCulture));
+                    }
+                var mine = Entries.Where(e => e.Voce == voce).SelectMany(e => e.AllNotes()).Distinct().ToList();
+                foreach (int n in mine) u.Add(n);
+                used[voce] = u;
+                // testi: quelli nella cella (tranne la parte del plugin, che si riscrive) e quelli del plugin
+                var list = new List<Tuple<int, string>>();
+                string cell = replace ? "" : Plain(x.GetRuns(item.Row, "N"));
+                string previous = GetGenerated(voce + "|N");
+                if (previous.Length > 0 && cell.EndsWith(previous, StringComparison.Ordinal)) cell = cell.Substring(0, cell.Length - previous.Length);
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(cell, @"(?m)^[ \t]*(\d{1,2})[ \t]+(\S[^\r\n]*)"))
+                    list.Add(Tuple.Create(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), m.Groups[2].Value.Trim()));
+                foreach (int n in mine)
+                {
+                    string t = NoteText(n, voce);
+                    if (t.Length > 0 && !list.Any(p => p.Item1 == n)) list.Add(Tuple.Create(n, t));
+                }
+                texts[voce] = list;
+                available[voce] = new HashSet<int>(list.Select(p => p.Item1));
+            }
+            foreach (ChecklistItem item in items)
+            {
+                string voce = item.Id;
+                if (readable.Contains(voce))
+                {
+                    foreach (int n in available[voce].Where(n => !used[voce].Contains(n)).OrderBy(n => n))
+                        res.Add(new NoteIssue { Voce = voce, Number = n, Text = L.F("Nota {0} scritta ma non richiamata nei commenti (nessun {0} in apice).", n) });
+                    foreach (int n in used[voce].Where(n => !available[voce].Contains(n)).OrderBy(n => n))
+                        res.Add(new NoteIssue { Voce = voce, Number = n, Text = L.F("Nota {0} richiamata nei commenti ma senza testo nelle note.", n) });
+                }
+                else if (available[voce].Count > 0 || used[voce].Count > 0) unreadable++;
+                foreach (var p in texts[voce])
+                    foreach (System.Text.RegularExpressions.Match m in RxNoteRefPoint.Matches(p.Item2))
+                    {
+                        string target = m.Groups[3].Success ? m.Groups[3].Value.TrimEnd('.') : voce;
+                        var nums = new List<int> { int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) };
+                        foreach (System.Text.RegularExpressions.Capture c in m.Groups[2].Captures) nums.Add(int.Parse(c.Value, CultureInfo.InvariantCulture));
+                        if (!available.ContainsKey(target))
+                        {
+                            res.Add(new NoteIssue { Voce = voce, Number = p.Item1, Text = L.F("Nota {0}: rimanda alla voce {1}, che nella checklist non c'è.", p.Item1, target) });
+                            continue;
+                        }
+                        foreach (int n in nums)
+                        {
+                            if (target == voce && n == p.Item1) continue;
+                            if (!available[target].Contains(n))
+                                res.Add(new NoteIssue { Voce = voce, Number = p.Item1, Text = target == voce
+                                    ? L.F("Nota {0}: rimanda alla nota {1}, che in questa voce non c'è.", p.Item1, n)
+                                    : L.F("Nota {0}: rimanda alla nota {1} della voce {2}, che lì non c'è.", p.Item1, n, target) });
+                        }
+                    }
+            }
+            return res;
+        }
+
         /// <summary>Nota già scritta nella cella con lo stesso numero ma un testo diverso da quello del plugin.</summary>
         public sealed class NoteConflict { public string Voce = ""; public int Number; public string InCell = ""; public string Ours = ""; }
 

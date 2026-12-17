@@ -705,7 +705,10 @@ namespace ModelProof
                 m.Items.Add(here);
                 m.Show(package, new Point(0, package.Height));
             };
-            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(_source);
+            var checkNotes = new RoundButton { Text = L.T("Verifica note"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
+            new ToolTip().SetToolTip(checkNotes, L.T("Controlla le note di tutta la checklist: note scritte ma non richiamate, numeri in apice senza nota, rimandi («Vedasi nota 2 al punto 10.1») che non corrispondono."));
+            checkNotes.Click += (s, e) => CheckNotesCoherence();
+            bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(checkNotes); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
             _sheet.VoceClicked += PickVoce;
@@ -3772,6 +3775,45 @@ namespace ModelProof
                 FillList();
                 RenderSheet();
                 _status.Text = L.F("Acquisite {0} annotazioni dal testo scritto a mano (già scritte: nell'Excel non cambia niente).", added.Count);
+            }
+        }
+
+        /// <summary>«Verifica note»: elenco dei problemi di coerenza delle note; doppio clic porta alla voce.</summary>
+        private void CheckNotesCoherence()
+        {
+            if (_notes == null || _xlsx == null) { _status.Text = L.T("Prima scegli il file della checklist."); return; }
+            List<ChecklistNotes.NoteIssue> issues;
+            int unreadable;
+            try { issues = _notes.CheckNotes(_xlsx, out unreadable); }
+            catch (Exception ex) { Log.Error("Verifica note", ex); _status.Text = L.T("Verifica delle note non riuscita (vedi registro)."); return; }
+            string extra = unreadable > 0 ? " " + L.F("{0} voci con l'Excel aperto non verificate per gli apici: salva l'Excel e «Ricarica».", unreadable) : "";
+            if (issues.Count == 0) { _status.Text = L.T("Note coerenti: nessun problema trovato.") + extra; return; }
+            using (var dlg = new MpForm { Text = L.F("ModelProof – Verifica note ({0})", issues.Count), StartPosition = FormStartPosition.CenterParent,
+                Size = new Size(820, 420), MinimumSize = new Size(500, 260), MinimizeBox = false, ShowInTaskbar = false })
+            {
+                var help = new Label { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 10, 10, 6), MaximumSize = new Size(780, 0),
+                    Text = L.T("Doppio clic su una riga per andare alla voce. Sono contate anche le annotazioni del plugin non ancora scritte.") + extra };
+                var list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, ShowItemToolTips = true };
+                list.Columns.Add(L.T("Voce"), 60); list.Columns.Add(L.T("Nota"), 45); list.Columns.Add(L.T("Problema"), 660);
+                foreach (var i in issues)
+                {
+                    var it = new ListViewItem(i.Voce) { Tag = i.Voce, ToolTipText = i.Text };
+                    it.SubItems.Add(i.Number > 0 ? i.Number.ToString(CultureInfo.InvariantCulture) : "");
+                    it.SubItems.Add(i.Text);
+                    list.Items.Add(it);
+                }
+                list.DoubleClick += (s, e) =>
+                {
+                    if (list.SelectedItems.Count == 0) return;
+                    PickVoce((string)list.SelectedItems[0].Tag);
+                };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(8) };
+                var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                bar.Controls.Add(close);
+                dlg.Controls.Add(list); dlg.Controls.Add(help); dlg.Controls.Add(bar);
+                dlg.CancelButton = close;
+                UiTheme.Apply(dlg, close);
+                dlg.ShowDialog(this);
             }
         }
 
