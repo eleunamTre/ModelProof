@@ -1562,3 +1562,8 @@ ModelProof – registro delle modifiche
 307. Versione nelle Impostazioni (in basso) e nel registro all'avvio: numero, commit di git da cui è stato compilato il
      plugin (con data e titolo, che porta il numero di MODIFICHE) e data della DLL caricata in Revit (percorso nel
      suggerimento). Il commit si legge alla compilazione (target nel .csproj; senza git resta vuoto).
+
+308. (302) Coerenza con il locale: i locali «tutt'intorno» si cercano solo per gli elementi senza due lati (con anche
+     il centro: una scala dentro un locale è di quel locale). Un elemento con due lati ma senza locali né da una parte
+     né dall'altra (es. i muretti delle bocche di lupo contro terra) non si confronta più: tutt'intorno si trovava il
+     locale interrato oltre il muro. Verificato sul modello: restano i 2 errori veri.

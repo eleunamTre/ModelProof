@@ -1519,12 +1519,19 @@ namespace ModelProof
                     // senza locali alla loro quota: i locali tutt'intorno, appena oltre l'ingombro (8 direzioni, in basso,
                     // a metà e appena sopra). Prima si prendeva il locale al centro del riquadro (spesso quello sotto) o
                     // si scendeva in verticale, trovando locali di un altro piano
+                    // (solo senza due lati: un elemento con due lati ma senza locali né da una parte né dall'altra, es. il
+                    // muretto di una bocca di lupo contro terra, non si confronta: tutt'intorno si troverebbe il locale
+                    // interrato oltre il muro, che non c'entra)
                     bool floorLike = e is Floor || e is RoofBase || e is Ceiling;
-                    if (list.Count == 0 || dir == null && !floorLike)
+                    if (dir == null && !floorLike)
                     {
                         List<Phase> phases = RoomPhases();
                         double rad = Math.Max(bb.Max.X - bb.Min.X, bb.Max.Y - bb.Min.Y) / 2.0 + 1.0;
                         foreach (double z in new[] { bb.Min.Z + 0.1, c.Z, bb.Max.Z + 0.3 })
+                        {
+                            // anche il centro: un elemento dentro un locale (es. una scala) è di quel locale
+                            if (phases.Count == 0) add(_doc.GetRoomAtPoint(new XYZ(c.X, c.Y, z)));
+                            else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(new XYZ(c.X, c.Y, z), ph));
                             for (int k = 0; k < 8; k++)
                             {
                                 double ang = k * Math.PI / 4;
@@ -1532,6 +1539,7 @@ namespace ModelProof
                                 if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
                                 else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
                             }
+                        }
                         if (list.Count == 0)
                             foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
                             {
