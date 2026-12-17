@@ -1442,3 +1442,7 @@ ModelProof – registro delle modifiche
      scritta il plugin (un blocco per file nell'ordine A, B, …; temi raccolti tra parentesi; note), e da lì le
      annotazioni non sono più «a mano». I colori messi a mano nell'Excel si adottano prima. Basta una parola di
      altro testo (non acquisito) per lasciare la cella com'è e usare il comportamento di 283. Anche nell'anteprima.
+
+286. (285) La cella si ricompone solo se nella voce c'è qualcosa da scrivere (annotazioni nuove, modificate, da
+     ricolorare o eliminate): le voci con sole annotazioni acquisite e niente di nuovo non si riscrivono e non
+     prendono la data.

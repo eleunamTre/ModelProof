@@ -1437,7 +1437,7 @@ namespace ModelProof
             string existingText = Plain(existing);
             string previous = GetGenerated(key);
             List<TextRun> added;
-            if (col == "M" && FullyCovered(existingText, voce))
+            if (col == "M" && HasChanges(voce) && FullyCovered(existingText, voce))
             {
                 // nella cella c'è solo testo di annotazioni del plugin (anche acquisite dal testo a mano): si ricompone
                 // tutta come se l'avesse scritta il plugin (blocchi per file, temi raccolti), e da qui in poi è sua.
@@ -1574,7 +1574,7 @@ namespace ModelProof
                 return;
             }
             string addedPlain;
-            if (col == "M" && FullyCovered(existing, voce))
+            if (col == "M" && HasChanges(voce) && FullyCovered(existing, voce))
             {
                 List<TextRun> all = Compose(voce, null, true);
                 if (Plain(all).Length > 0)
@@ -1727,6 +1727,16 @@ namespace ModelProof
         /// mano), dei loro temi e titoli di file, delle eliminate da togliere e di punteggiatura/numeri delle note?
         /// Allora si può ricomporre tutta senza perdere niente. Basta una parola d'altro per lasciarla com'è.
         /// </summary>
+        /// <summary>
+        /// Nella voce c'è qualcosa da scrivere (annotazioni nuove, modificate, da ricolorare o eliminate)? Senza, la
+        /// cella non si ricompone: niente riscrittura e niente data per voci che il plugin non ha toccato.
+        /// </summary>
+        private bool HasChanges(string voce)
+        {
+            if (Entries.Any(e => e.Voce == voce && (!e.Written || !string.IsNullOrEmpty(e.OldText) || e.Uncolor))) return true;
+            return Removed != null && Removed.Any(r => r.StartsWith(voce + "\t", StringComparison.Ordinal));
+        }
+
         private bool FullyCovered(string cell, string voce)
         {
             if (string.IsNullOrWhiteSpace(cell) || IsReplace(voce)) return false;
