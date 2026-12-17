@@ -1388,3 +1388,7 @@ ModelProof – registro delle modifiche
 275. Due immagini anche una sotto l'altra: tasto destro → «Aggiungi una seconda immagine (sotto la prima)», oppure
      «Due immagini: affiancate ↔ una sotto l'altra» per cambiare quelle che le hanno già. Una sotto l'altra ognuna
      resta grande come un'immagine singola (fino a mezza pagina). L'elenco dice quale delle due disposizioni.
+
+276. Inserisci ID: per le lampade valgono anche altri nomi già scritti prima del cursore («punto luce», «lampada»,
+     «corpo illuminante», «plafoniera», «faretto», «lampadario», singolari e plurali): il nome della categoria
+     non si aggiunge e si inserisce solo da «ID:». Elenco dei sinonimi per categoria in ChecklistNaming.

@@ -1682,6 +1682,20 @@ namespace ModelProof
         }
 
         /// <summary>
+        /// Altri modi di chiamare gli elementi di una categoria: se il testo prima del cursore finisce così,
+        /// il nome della categoria non va aggiunto (es. «… il punto luce» e si inserisce una lampada).
+        /// </summary>
+        private static readonly string[] Lamps = { "punto luce", "punti luce", "lampada", "lampade", "corpo illuminante", "corpi illuminanti",
+                "plafoniera", "plafoniere", "faretto", "faretti", "lampadario", "lampadari", "apparecchio illuminante", "apparecchi illuminanti",
+            "light point", "light points", "lamp", "lamps", "luminaire", "luminaires", "light fixture", "light fixtures" };
+        private static readonly Dictionary<string, string[]> Synonyms = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "apparecchi di illuminazione", Lamps }, { "apparecchio di illuminazione", Lamps },
+            { "apparecchi per illuminazione", Lamps }, { "apparecchio per illuminazione", Lamps },
+            { "Lighting Fixtures", Lamps }, { "Lighting Fixture", Lamps },
+        };
+
+        /// <summary>
         /// Il testo prima del cursore finisce già con il nome della categoria (singolare o plurale, maiuscole a parte)?
         /// Es. «… il muro» e si inserisce «muri ID: …»: il nome non va ripetuto.
         /// </summary>
@@ -1694,6 +1708,11 @@ namespace ModelProof
             if (Singular.TryGetValue(name.Trim(), out one)) variants.Add(one);
             foreach (var kv in Singular)
                 if (string.Equals(kv.Value, name.Trim(), StringComparison.OrdinalIgnoreCase)) variants.Add(kv.Key);
+            foreach (string v in variants.ToList())
+            {
+                string[] other;
+                if (Synonyms.TryGetValue(v, out other)) foreach (string x in other) variants.Add(x);
+            }
             foreach (string v in variants)
             {
                 string w = v.ToLowerInvariant();
