@@ -445,6 +445,8 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Versione:"] = "Version:";
+            d["del"] = "of";
             d["da un lato un altro muro (muro doppio o controparete): non si valuta"] = "another wall on one side (double wall or lining): not assessed";
             d["lo stesso locale da tutti e due i lati: non si valuta (es. veletta sopra un tetto)"] = "the same room on both sides: not assessed (e.g. a fascia above a roof)";
             d["tratto libero di {0} m ({1} m liberi su {2} m): {3}"] = "free stretch of {0} m ({1} m free out of {2} m): {3}";

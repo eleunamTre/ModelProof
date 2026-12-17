@@ -1558,3 +1558,7 @@ ModelProof – registro delle modifiche
        lato il muro non separa niente (es. muri tipo architrave sopra un'apertura): non si valuta;
      - (305) «contro un altro muro» anche se l'altro muro è a meno di 30 cm (intercapedine), non solo a contatto.
      Provato su un modello: dei 30 muri segnalati ne restano 19, di cui 15 errori veri confermati.
+
+307. Versione nelle Impostazioni (in basso) e nel registro all'avvio: numero, commit di git da cui è stato compilato il
+     plugin (con data e titolo, che porta il numero di MODIFICHE) e data della DLL caricata in Revit (percorso nel
+     suggerimento). Il commit si legge alla compilazione (target nel .csproj; senza git resta vuoto).

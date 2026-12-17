@@ -27,6 +27,34 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
+  <!-- commit di git da cui si compila (si vede nelle Impostazioni e nel registro): per sapere quale versione gira in
+       Revit. Senza git (o fuori dal repository) resta vuoto. -->
+  <Target Name="ModelProofGitInfo" BeforeTargets="GenerateAssemblyInfo;CoreCompile">
+    <Exec Command="git log -1 --format=%%h" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ModelProofCommit" />
+    </Exec>
+    <Exec Command="git log -1 --format=%%cd --date=format:%%Y-%%m-%%d_%%H:%%M" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ModelProofCommitDate" />
+    </Exec>
+    <Exec Command="git log -1 --format=%%s" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" ContinueOnError="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ModelProofCommitSubject" />
+    </Exec>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GitCommit</_Parameter1>
+        <_Parameter2>$(ModelProofCommit)</_Parameter2>
+      </AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GitDate</_Parameter1>
+        <_Parameter2>$(ModelProofCommitDate)</_Parameter2>
+      </AssemblyAttribute>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GitSubject</_Parameter1>
+        <_Parameter2>$(ModelProofCommitSubject)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
   <PropertyGroup Condition="'$(Configuration)' == 'R24'">
     <RevitVersion>2024</RevitVersion>
     <TargetFramework>net48</TargetFramework>

@@ -19,7 +19,7 @@ namespace ModelProof
                 try { application.SelectionChanged += RevitSelectionSync.OnSelectionChanged; }
                 catch (Exception ex) { Log.Error("Avvio", ex); }
                 Log.Write("Avvio", string.Format("ModelProof {0} caricato in Revit {1}",
-                    Assembly.GetExecutingAssembly().GetName().Version, application.ControlledApplication.VersionNumber));
+                    BuildInfo.Text, application.ControlledApplication.VersionNumber));
             }
             catch (Exception ex) { Log.Error("Avvio", ex); }
             return Result.Succeeded;

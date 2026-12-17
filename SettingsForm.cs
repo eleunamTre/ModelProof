@@ -105,9 +105,14 @@ namespace ModelProof
             buttons.Controls.Add(cancel);
             buttons.Controls.Add(ok);
 
+            // versione che gira in Revit: commit da cui è stata compilata e data della DLL caricata
+            var build = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(2, 8, 0, 0), MaximumSize = new Size(560, 0),
+                Text = L.T("Versione:") + " " + BuildInfo.Text };
+            new ToolTip().SetToolTip(build, BuildInfo.Location);
             var root = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
             root.Controls.Add(tabs);
             root.Controls.Add(pages);
+            root.Controls.Add(build);
             root.Controls.Add(buttons);
             Controls.Add(root);
             AcceptButton = ok;
