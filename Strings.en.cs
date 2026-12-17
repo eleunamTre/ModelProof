@@ -445,6 +445,7 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["voce {0}: commenti tutti di annotazioni, ricomposti per intero"] = "item {0}: comments made only of annotations, rebuilt entirely";
             d["voce {0}: {1} annotazioni aggiunte in fondo al blocco «{2}» già nella cella"] = "item {0}: {1} annotations added at the end of the «{2}» block already in the cell";
             d["non più nell'Excel:"] = "no longer in Excel:";
             d["… e altre {0} (l'elenco completo è nel registro)"] = "… and {0} more (the full list is in the log)";

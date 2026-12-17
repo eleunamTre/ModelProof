@@ -1013,12 +1013,12 @@ namespace ModelProof
             NoFileVoci = set;
         }
 
-        public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null)
+        public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null, bool includeHand = false)
         {
             var runs = new List<TextRun>();
             // le acquisite dal testo scritto a mano stanno nella parte dell'utente: non si ricompongono (se cambiate, si
-            // correggono al loro posto)
-            var list = Entries.Where(e => e.Voce == voce && !(e.Hand && (e.Written || !string.IsNullOrEmpty(e.OldText))) && (filter == null || filter(e)))
+            // correggono al loro posto), salvo «includeHand» (cella tutta fatta di annotazioni: si ricompone tutta)
+            var list = Entries.Where(e => e.Voce == voce && (includeHand || !(e.Hand && (e.Written || !string.IsNullOrEmpty(e.OldText)))) && (filter == null || filter(e)))
                 .OrderBy(e => e.Order).ToList();
             bool firstBlock = true;
             foreach (var byFile in list.GroupBy(e => e.File).OrderBy(g => FileRank(g.Key)).ThenBy(g => g.Min(e => e.Order)))
@@ -1437,6 +1437,27 @@ namespace ModelProof
             string existingText = Plain(existing);
             string previous = GetGenerated(key);
             List<TextRun> added;
+            if (col == "M" && FullyCovered(existingText, voce))
+            {
+                // nella cella c'è solo testo di annotazioni del plugin (anche acquisite dal testo a mano): si ricompone
+                // tutta come se l'avesse scritta il plugin (blocchi per file, temi raccolti), e da qui in poi è sua.
+                // Prima i colori messi a mano nell'Excel diventano quelli delle annotazioni (così restano).
+                try { AdoptColors(x, row, existingText, 0, voce); } catch (Exception ex) { Log.Error("Colori nell'Excel", ex); }
+                List<TextRun> all = Compose(voce, null, true);
+                string allText = Plain(all);
+                if (allText.Length > 0)
+                {
+                    bool differs = allText != existingText;
+                    if (differs)
+                    {
+                        x.SetRuns(row, col, all);
+                        Log.Write("Checklist", L.F("voce {0}: commenti tutti di annotazioni, ricomposti per intero", voce));
+                    }
+                    SetGenerated(key, allText);
+                    foreach (NoteEntry n in Entries.Where(q => q.Voce == voce)) n.Hand = false;
+                    return differs;
+                }
+            }
             if (previous.Length > 0 && existingText.EndsWith(previous, StringComparison.Ordinal))
             {
                 // colori cambiati a mano nell'Excel sul testo del plugin: diventano il colore delle annotazioni
@@ -1553,6 +1574,17 @@ namespace ModelProof
                 return;
             }
             string addedPlain;
+            if (col == "M" && FullyCovered(existing, voce))
+            {
+                List<TextRun> all = Compose(voce, null, true);
+                if (Plain(all).Length > 0)
+                {
+                    kept = "";
+                    added = Marked(all);
+                    changed = Plain(all) != existing;
+                    return;
+                }
+            }
             if (previous.Length > 0 && existing.EndsWith(previous, StringComparison.Ordinal))
             {
                 List<TextRun> keptRuns = Cut(existingRuns, existing.Length - previous.Length);
@@ -1687,6 +1719,41 @@ namespace ModelProof
                 done.Add(e);
             }
             return done;
+        }
+
+        /// <summary>
+        /// Il testo della cella dei commenti è fatto solo di annotazioni della voce (del plugin o acquisite dal testo a
+        /// mano), dei loro temi e titoli di file, delle eliminate da togliere e di punteggiatura/numeri delle note?
+        /// Allora si può ricomporre tutta senza perdere niente. Basta una parola d'altro per lasciarla com'è.
+        /// </summary>
+        private bool FullyCovered(string cell, string voce)
+        {
+            if (string.IsNullOrWhiteSpace(cell) || IsReplace(voce)) return false;
+            var mine = Entries.Where(e => e.Voce == voce).ToList();
+            if (!mine.Any(e => e.Written)) return false;
+            string rest = cell;
+            Func<string, bool> cut = t =>
+            {
+                t = (t ?? "").Trim().TrimEnd(';', ' ');
+                if (t.Length == 0) return true;
+                int at = rest.IndexOf(t, StringComparison.Ordinal);
+                if (at < 0) return false;
+                rest = rest.Substring(0, at) + " " + rest.Substring(at + t.Length);
+                return true;
+            };
+            // le scritte devono esserci tutte (com'erano scritte, prima di una modifica nel plugin); le nuove no
+            foreach (string t in mine.Where(x => x.Written).Select(x => string.IsNullOrEmpty(x.OldText) ? x.Text : x.OldText).OrderByDescending(y => (y ?? "").Length))
+                if (!cut(NoteEntry.RxMark.Replace((t ?? "").TrimEnd(';', ' '), "$1"))) return false;   // testo cambiato a mano: no
+            if (Removed != null)
+                foreach (string r in Removed)
+                {
+                    int tab = r.IndexOf('\t');
+                    if (tab > 0 && r.Substring(0, tab) == voce) cut(NoteEntry.RxMark.Replace(r.Substring(tab + 1).TrimEnd(';', ' '), "$1"));
+                }
+            foreach (string th in mine.Select(e => e.Theme ?? "").Where(t => t.Length > 0).Distinct().OrderByDescending(t => t.Length))
+                while (rest.IndexOf(th.Trim(), StringComparison.Ordinal) >= 0 && cut(th)) { }
+            rest = RxFileBlock.Replace(rest, " ");
+            return !System.Text.RegularExpressions.Regex.IsMatch(rest, @"[^\s;:,.()\[\]\-–\d]");
         }
 
         private static readonly System.Text.RegularExpressions.Regex RxFileBlock = new System.Text.RegularExpressions.Regex(

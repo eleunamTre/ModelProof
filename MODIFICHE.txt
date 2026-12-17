@@ -1436,3 +1436,9 @@ ModelProof – registro delle modifiche
 
 284. (283) Il blocco del file si riconosce anche con il titolo da solo sulla sua riga («File A» e il testo sotto), oltre
      a «File A - …» e «File A: …».
+
+285. Commenti della voce fatti solo di annotazioni (del plugin o acquisite dal testo a mano, con i loro temi e titoli
+     di file, più punteggiatura e numeri delle note): alla scrittura la cella si ricompone tutta come se l'avesse
+     scritta il plugin (un blocco per file nell'ordine A, B, …; temi raccolti tra parentesi; note), e da lì le
+     annotazioni non sono più «a mano». I colori messi a mano nell'Excel si adottano prima. Basta una parola di
+     altro testo (non acquisito) per lasciare la cella com'è e usare il comportamento di 283. Anche nell'anteprima.
