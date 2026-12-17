@@ -33,6 +33,8 @@ namespace ModelProof
         public string Field = "";
         public string Value = "";
         public string Message = "";
+        public bool FalsePositive;     // segnata dall'utente come falso positivo (non conta negli errori e avvisi)
+        public string FalseReason = "";
 
         /// <summary>Priorità: 0 errore di struttura, 1 codice non in elenco, 2 avviso.</summary>
         public int Priority { get { return Ok ? 3 : !Error ? 2 : Kind == IssueKind.Elenco ? 1 : 0; } }
@@ -48,10 +50,12 @@ namespace ModelProof
         public string Note;            // spiegazione (non applicabile, non ancora disponibile, riferimento mancante…)
         public readonly List<Issue> Issues = new List<Issue>();
 
-        public int Errors { get { return Issues.Count(i => i.Error); } }
-        public int Warnings { get { return Issues.Count(i => !i.Error && !i.Ok); } }
+        // i falsi positivi segnati dall'utente non contano (né negli esiti)
+        public int Errors { get { return Issues.Count(i => i.Error && !i.FalsePositive); } }
+        public int Warnings { get { return Issues.Count(i => !i.Error && !i.Ok && !i.FalsePositive); } }
+        public int FalsePositives { get { return Issues.Count(i => i.FalsePositive && !i.Ok); } }
         /// <summary>Oggetti diversi con almeno un errore.</summary>
-        public int FailedObjects { get { return Issues.Where(i => i.Error).Select(i => i.ElementId).Distinct().Count(); } }
+        public int FailedObjects { get { return Issues.Where(i => i.Error && !i.FalsePositive).Select(i => i.ElementId).Distinct().Count(); } }
     }
 
     /// <summary>Riconoscimento di un modello dal nome del file.</summary>
@@ -112,5 +116,6 @@ namespace ModelProof
 
         public int Errors { get { return Results.Sum(r => r.Errors); } }
         public int Warnings { get { return Results.Sum(r => r.Warnings); } }
+        public int FalsePositives { get { return Results.Sum(r => r.FalsePositives); } }
     }
 }

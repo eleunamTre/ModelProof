@@ -70,6 +70,7 @@ namespace ModelProof
             x.AddRow(s, XlsxWriter.RowStyle.Normal, L.T("Regole"), run.ConfigPath ?? "");
             x.AddRow(s, run.Errors > 0 ? XlsxWriter.RowStyle.Error : XlsxWriter.RowStyle.Normal, L.T("Errori"), run.Errors);
             x.AddRow(s, run.Warnings > 0 ? XlsxWriter.RowStyle.Warning : XlsxWriter.RowStyle.Normal, L.T("Avvisi"), run.Warnings);
+            if (run.FalsePositives > 0) x.AddRow(s, XlsxWriter.RowStyle.Normal, L.T("Falsi positivi (non contati)"), run.FalsePositives);
             foreach (string note in run.Notes) x.AddRow(s, XlsxWriter.RowStyle.Warning, L.T("Nota"), msg(note));
             x.AddRow(s, XlsxWriter.RowStyle.Normal);
             x.AddRow(s, XlsxWriter.RowStyle.Header, L.T("Sezione"), L.T("Regola"), L.T("Esito"), L.T("Controllati"), L.T("Errori"), L.T("Avvisi"), L.T("Note"));
@@ -110,10 +111,12 @@ namespace ModelProof
                 x.AddRow(sh, XlsxWriter.RowStyle.Header, L.T("Regola"), L.T("Gravità"), L.T("Tipo"), L.T("Modello"), L.T("File"), "ID", L.T("Categoria"),
                     L.T("Famiglia / tipo"), L.T("Campo"), L.T("Valore"), L.T("Stato"), L.T("Verifica manuale"), L.T("Note di verifica"));
                 foreach (RuleResult r in run.Results.Where(r => r.Rule.Chapter == chapter))
-                    foreach (Issue i in r.Issues.Where(i => !i.Ok).OrderBy(i => i.Priority))
-                        x.AddRow(sh, i.Priority == 0 ? XlsxWriter.RowStyle.Error : i.Priority == 1 ? XlsxWriter.RowStyle.Unlisted : XlsxWriter.RowStyle.Warning,
+                    foreach (Issue i in r.Issues.Where(i => !i.Ok).OrderBy(i => i.FalsePositive).ThenBy(i => i.Priority))
+                        x.AddRow(sh, i.FalsePositive ? XlsxWriter.RowStyle.Normal : i.Priority == 0 ? XlsxWriter.RowStyle.Error : i.Priority == 1 ? XlsxWriter.RowStyle.Unlisted : XlsxWriter.RowStyle.Warning,
                             i.Rule, i.LevelText, KindText(i.Kind), i.Role, i.File, i.ElementId >= 0 ? (object)i.ElementId : null,
-                            cat(i.Category), i.FamilyType, i.Field, i.Value, msg(i.Message));
+                            cat(i.Category), i.FamilyType, i.Field, i.Value, msg(i.Message),
+                            // falso positivo segnato nel plugin: già nella colonna della verifica manuale, con il motivo
+                            i.FalsePositive ? L.T("Falso positivo") : null, i.FalsePositive && (i.FalseReason ?? "").Length > 0 ? i.FalseReason : null);
             }
             x.Save(path);
         }

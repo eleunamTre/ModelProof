@@ -1454,3 +1454,14 @@ ModelProof – registro delle modifiche
 
 288. Rotellina del mouse sopra il campo del testo dell'annotazione: se il testo non ha da scorrere (o è già in cima o in
      fondo) scorre la colonna di sinistra, invece di fermarsi lì (la casella con il controllo ortografico se la teneva).
+
+289. Falsi positivi nei risultati: tasto destro su una o più anomalie → «Segna come falso positivo…» (motivo
+     facoltativo) / «Non è un falso positivo». Si ricordano per il modello verificato in un file nella cartella del
+     plugin (falsi_positivi\<nome del modello>.json), mai nel file di Revit. Alle verifiche successive un'anomalia
+     resta falso positivo solo se il controllo dà esattamente lo stesso risultato: stessa regola, file, elemento,
+     campo, valore e messaggio (il messaggio contiene anche quello con cui si confronta: zona, livello, locale…); se
+     cambia qualcosa torna un'anomalia normale. I falsi positivi non contano negli errori, avvisi ed esiti della
+     regola (SI / PARZIALE / NO), non si propongono per la checklist e sono nascosti: «Mostra falsi positivi (N)»
+     li fa vedere in grigio. Nell'Excel restano nel foglio della sezione, in fondo, con «Falso positivo» nella
+     colonna della verifica manuale e il motivo nelle note di verifica; nella sintesi il loro numero a parte. Nel
+     CSV una colonna in più.

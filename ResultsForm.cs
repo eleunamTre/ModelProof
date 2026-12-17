@@ -26,6 +26,7 @@ namespace ModelProof
         private readonly ListView _rules;
         private readonly ListView _issues;
         private readonly CheckBox _onlyErrors;
+        private readonly CheckBox _showFalse;     // mostra anche le anomalie segnate come falsi positivi
         private readonly CheckBox _follow;
         private readonly Label _count;
         private readonly SplitContainer _split;
@@ -115,7 +116,7 @@ namespace ModelProof
                 {
                     var r = it.Tag as RuleResult;
                     if (r == null) continue;
-                    List<Issue> bad = r.Issues.Where(i => !i.Ok).ToList();
+                    List<Issue> bad = r.Issues.Where(i => !i.Ok && !i.FalsePositive).ToList();
                     rows.AddRange(bad.Count > 0 ? bad : r.Issues.Take(1).DefaultIfEmpty(new Issue { Rule = r.Rule.Name }));
                 }
                 if (rows.Count > 0) ChecklistNotesForm.VoceFromResults(rows);
@@ -131,7 +132,10 @@ namespace ModelProof
             _onlyErrors.CheckedChanged += (s, e) => FillIssues();
             _follow = new CheckBox { Text = L.T("Seleziona nel modello"), AutoSize = true, Checked = true, Margin = new Padding(0, 4, 16, 0) };
             _count = new Label { AutoSize = true, Margin = new Padding(0, 6, 0, 0), ForeColor = UiTheme.Muted };
+            _showFalse = new CheckBox { Text = L.T("Mostra falsi positivi"), AutoSize = true, Margin = new Padding(0, 4, 16, 0), Visible = false };
+            _showFalse.CheckedChanged += (s, e) => FillIssues();
             bar.Controls.Add(_onlyErrors);
+            bar.Controls.Add(_showFalse);
             bar.Controls.Add(_follow);
             bar.Controls.Add(_count);
             bottom.Controls.Add(bar, 0, 0);
@@ -234,7 +238,13 @@ namespace ModelProof
             };
             var zoomItem = new ToolStripMenuItem(L.T("Inquadra"));
             zoomItem.Click += (s, e) => Send(SelectedIssues(), ShowMode.Zoom);
-            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, instSep, instAll, instOne, instSel, roomCopy, roomSel, new ToolStripSeparator(), zoomItem });
+            // falsi positivi: si ricordano per il modello finché il controllo dà lo stesso risultato
+            var fpMark = new ToolStripMenuItem(L.T("Segna come falso positivo…"));
+            fpMark.Click += (s, e) => MarkFalsePositive(true);
+            var fpUnmark = new ToolStripMenuItem(L.T("Non è un falso positivo"));
+            fpUnmark.Click += (s, e) => MarkFalsePositive(false);
+            issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, instSep, instAll, instOne, instSel, roomCopy, roomSel, new ToolStripSeparator(), zoomItem,
+                new ToolStripSeparator(), fpMark, fpUnmark });
             issueMenu.Opening += (s, e) =>
             {
                 if (_issues.SelectedItems.Count == 0) { e.Cancel = true; return; }
@@ -248,6 +258,10 @@ namespace ModelProof
                 copyCell.Enabled = many || cell.Length > 0;
                 copyInline.Text = L.F("Copia «{0}» in riga (separati da virgola)", head);
                 copyInline.Visible = many;
+                var selIssues = SelectedIssues().Where(i => !i.Ok).ToList();
+                fpMark.Visible = selIssues.Any(i => !i.FalsePositive);
+                fpUnmark.Visible = selIssues.Any(i => i.FalsePositive);
+                fpMark.Text = selIssues.Count(i => !i.FalsePositive) > 1 ? L.F("Segna {0} anomalie come falsi positivi…", selIssues.Count(i => !i.FalsePositive)) : L.T("Segna come falso positivo…");
                 bool types = SelectedIssues().Any(i => i.InstanceIds != null);
                 int rooms = RoomIdsOfSelection().Count;
                 roomCopy.Visible = roomSel.Visible = rooms > 0;
@@ -485,7 +499,10 @@ namespace ModelProof
             _run = run;
             ModelInfo m = run.Model;
             _summary.Text = L.F("{0}  –  modello {1}, edificio {2}  –  {3} errori, {4} avvisi  –  {5:dd/MM/yyyy HH:mm}, {6:F1} s",
-                m.FileName, m.RoleText, m.Building ?? "?", run.Errors, run.Warnings, run.When, run.Seconds);
+                m.FileName, m.RoleText, m.Building ?? "?", run.Errors, run.Warnings, run.When, run.Seconds)
+                + (run.FalsePositives > 0 ? "  –  " + L.F("{0} falsi positivi", run.FalsePositives) : "");
+            _showFalse.Visible = run.FalsePositives > 0;
+            _showFalse.Text = L.F("Mostra falsi positivi ({0})", run.FalsePositives);
             _summary.ForeColor = run.Errors == 0 ? Color.FromArgb(30, 120, 60) : Color.FromArgb(190, 40, 40);
             _notes.Text = string.Join("\n", run.Notes);
             _notes.Visible = run.Notes.Count > 0;
@@ -553,6 +570,7 @@ namespace ModelProof
             IEnumerable<RuleResult> source = selected.Count > 0 ? selected : _run.Results;
             IEnumerable<Issue> all = source.SelectMany(r => r.Issues);
             if (_onlyErrors.Checked) all = all.Where(i => i.Error);
+            if (!_showFalse.Checked) all = all.Where(i => !i.FalsePositive);
             // criteri scelti nell'ordine; se la gravità non è tra questi viene prima di tutti (errori, non in elenco,
             // avvisi, OK). OrderBy è stabile: a parità resta l'ordine della verifica
             var keys = new List<KeyValuePair<int, bool>>(_sort);
@@ -714,13 +732,15 @@ namespace ModelProof
                 ListViewGroup g;
                 if (!groups.TryGetValue(i.Rule, out g))
                 {
-                    int n = list.Count(x => x.Rule == i.Rule && !x.Ok);
+                    int n = list.Count(x => x.Rule == i.Rule && !x.Ok && !x.FalsePositive);
                     int d = list.Count(x => x.Rule == i.Rule && x.Ok);
                     g = new ListViewGroup(i.Rule, d == 0 ? L.F("{0}  –  {1} anomalie", i.Rule, n) : L.F("{0}  –  {1} anomalie, {2} OK", i.Rule, n, d));
                     groups[i.Rule] = g;
                     _issues.Groups.Add(g);
                 }
-                var it = new ListViewItem(i.LevelText, g) { Tag = i, ToolTipText = i.Message + (string.IsNullOrEmpty(i.File) ? "" : "\n" + i.File) };
+                var it = new ListViewItem(i.FalsePositive ? L.F("{0} – falso positivo", i.LevelText) : i.LevelText, g) { Tag = i,
+                    ToolTipText = i.Message + (string.IsNullOrEmpty(i.File) ? "" : "\n" + i.File)
+                        + (i.FalsePositive ? "\n" + L.T("Falso positivo") + ((i.FalseReason ?? "").Length > 0 ? ": " + i.FalseReason : "") : "") };
                 it.SubItems.Add(i.Role);
                 it.SubItems.Add(i.ElementId >= 0 ? i.ElementId.ToString() : "");
                 it.SubItems.Add(i.Category);
@@ -729,7 +749,7 @@ namespace ModelProof
                 it.SubItems.Add(i.Value);
                 it.SubItems.Add(i.Message);
                 it.SubItems.Add(i.File);
-                it.ForeColor = i.Priority == 0 ? Color.FromArgb(190, 40, 40) : i.Priority == 1 ? Color.FromArgb(120, 60, 170) : i.Priority == 2 ? Color.FromArgb(160, 90, 0) : Color.FromArgb(30, 120, 60);
+                it.ForeColor = i.FalsePositive ? UiTheme.Muted : i.Priority == 0 ? Color.FromArgb(190, 40, 40) : i.Priority == 1 ? Color.FromArgb(120, 60, 170) : i.Priority == 2 ? Color.FromArgb(160, 90, 0) : Color.FromArgb(30, 120, 60);
                 _issues.Items.Add(it);
             }
             _issues.EndUpdate();
@@ -739,6 +759,62 @@ namespace ModelProof
             _count.Text = list.Count > MaxRows
                 ? L.F("{0} anomalie, mostrate le prime {1} (tutte nell'Excel). Doppio clic: inquadra.", list.Count, MaxRows)
                 : L.F("{0} anomalie. Doppio clic: inquadra; Ctrl+A: tutte; Maiusc+clic su un'intestazione: ordina anche per quella colonna.", list.Count);
+        }
+
+        /// <summary>
+        /// Segna (o toglie) come falso positivo le anomalie selezionate: si ricordano per questo modello e alle prossime
+        /// verifiche restano segnate finché il controllo dà lo stesso risultato (valore e messaggio uguali).
+        /// </summary>
+        private void MarkFalsePositive(bool mark)
+        {
+            if (_run == null) return;
+            List<Issue> sel = SelectedIssues().Where(i => !i.Ok && i.FalsePositive != mark).ToList();
+            if (sel.Count == 0) return;
+            string reason = "";
+            if (mark)
+            {
+                reason = AskReason(sel.Count);
+                if (reason == null) return;
+            }
+            try { FalsePositives.Set(_run, sel, mark, reason); }
+            catch (Exception ex) { Log.Error("Falsi positivi", ex); return; }
+            Log.Write("Verifica", (mark ? "segnate come falsi positivi: " : "tolte dai falsi positivi: ") + sel.Count);
+            // totali, esiti e righe aggiornati; le regole scelte restano scelte
+            var chosen = new HashSet<object>(_rules.SelectedItems.Cast<ListViewItem>().Select(i => i.Tag));
+            int top = _issues.TopItem != null ? _issues.TopItem.Index : 0;
+            Fill(_run);
+            if (chosen.Count > 0)
+            {
+                _filling = true;
+                foreach (ListViewItem it in _rules.Items) it.Selected = chosen.Contains(it.Tag);
+                _filling = false;
+                FillIssues();
+            }
+            if (_issues.Items.Count > 0) try { _issues.TopItem = _issues.Items[Math.Min(top, _issues.Items.Count - 1)]; } catch { }
+        }
+
+        /// <summary>Motivo (facoltativo) del falso positivo; null = annullato.</summary>
+        private string AskReason(int count)
+        {
+            using (var dlg = new MpForm { Text = L.T("ModelProof – Falso positivo"), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink })
+            {
+                var root = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Padding = new Padding(14), WrapContents = false };
+                root.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(460, 0), Margin = new Padding(0, 0, 0, 8),
+                    Text = L.F("{0} anomalie come falsi positivi: non contano negli errori e avvisi e alle prossime verifiche restano segnate, finché il controllo dà lo stesso risultato (se cambia il valore o il messaggio, tornano anomalie).", count) });
+                root.Controls.Add(new Label { AutoSize = true, Text = L.T("Motivo (facoltativo, va anche nell'Excel):") });
+                var box = new TextBox { Width = 460 };
+                root.Controls.Add(box);
+                var buttons = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Width = 460, Margin = new Padding(0, 10, 0, 0) };
+                var ok = new RoundButton { Text = L.T("Segna"), AutoSize = true, DialogResult = DialogResult.OK };
+                var cancel = new RoundButton { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
+                buttons.Controls.Add(cancel); buttons.Controls.Add(ok);
+                root.Controls.Add(buttons);
+                dlg.Controls.Add(root);
+                dlg.AcceptButton = ok; dlg.CancelButton = cancel;
+                UiTheme.Apply(dlg, ok);
+                return dlg.ShowDialog(DialogOwner) == DialogResult.OK ? box.Text.Trim() : null;
+            }
         }
 
         // ------------------------------------------------------------------ esportazione
@@ -777,13 +853,14 @@ namespace ModelProof
                 try
                 {
                     var sb = new StringBuilder();
-                    sb.AppendLine(string.Join(";", new[] { L.T("Sezione"), L.T("Regola"), L.T("Gravità"), L.T("Tipo"), L.T("Modello"), L.T("File"), "ID", L.T("Categoria"), L.T("Famiglia / tipo"), L.T("Campo"), L.T("Valore"), L.T("Stato") }.Select(Csv)));
+                    sb.AppendLine(string.Join(";", new[] { L.T("Sezione"), L.T("Regola"), L.T("Gravità"), L.T("Tipo"), L.T("Modello"), L.T("File"), "ID", L.T("Categoria"), L.T("Famiglia / tipo"), L.T("Campo"), L.T("Valore"), L.T("Stato"), L.T("Falso positivo") }.Select(Csv)));
                     foreach (RuleResult r in _run.Results)
                         foreach (Issue i in r.Issues.Where(x => !x.Ok))
                             sb.AppendLine(string.Join(";", new[]
                             {
                                 r.Rule.Chapter, i.Rule, i.LevelText, ReportWriter.KindText(i.Kind), i.Role, i.File, i.ElementId >= 0 ? i.ElementId.ToString() : "",
-                                i.Category, i.FamilyType, i.Field, i.Value, i.Message
+                                i.Category, i.FamilyType, i.Field, i.Value, i.Message,
+                                i.FalsePositive ? (i.FalseReason ?? "").Length > 0 ? i.FalseReason : L.T("sì") : ""
                             }.Select(Csv)));
                     File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(true));
                     Log.Write("Verifica", "esportate " + _run.Results.Sum(r => r.Issues.Count(x => !x.Ok)) + " anomalie in " + Path.GetFileName(dlg.FileName));

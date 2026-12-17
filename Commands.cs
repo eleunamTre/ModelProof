@@ -166,6 +166,7 @@ namespace ModelProof
             System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
             try { run = new Checker(doc, cfg) { RoleChoices = choices, Progress = ChecklistNotesForm.CheckProgress }.Run(); }
             finally { System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.Default; }
+            try { FalsePositives.Apply(run); } catch (Exception ex) { Log.Error("Falsi positivi", ex); }
             ResultsForm.ShowRun(run, owner);
             return Result.Succeeded;
         }
