@@ -1444,6 +1444,8 @@ namespace ModelProof
                 // il testo del plugin è ancora lì, uguale: si toglie e si riscrive tutto (gruppi aggiornati)
                 existing = Cut(existing, existingText.Length - previous.Length);
                 if (col == "M") ReplaceEdited(ref existing, voce, true);
+                // eliminate nel plugin ma scritte nella parte dell'utente (es. acquisite dal testo a mano): si tolgono da lì
+                if (col == "M") RemoveGone(ref existing, voce);
                 if (col == "N") ReplaceNotes(ref existing, voce);   // note con lo stesso numero e testo diverso: confermate   // acquisite dal testo a mano e corrette: al loro posto
                 added = compose(null, Plain(existing));
                 if (Plain(added).Length == 0)
@@ -1467,8 +1469,11 @@ namespace ModelProof
             else
             {
                 bool notesFixed = col == "N" && ReplaceNotes(ref existing, voce);
+                // nessun testo del plugin nella cella: le annotazioni eliminate nel plugin ma presenti nel testo a mano
+                // (acquisite dall'Excel) si tolgono da lì
+                notesFixed |= col == "M" && RemoveGone(ref existing, voce);
                 added = compose(null, Plain(existing));
-                if (notesFixed && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
+                if (notesFixed && Plain(added).Length == 0) { x.SetRuns(row, col, Cut(existing, Plain(existing).TrimEnd().Length)); return true; }
             }
             string addedText = Plain(added);
             if (addedText.Length == 0) return false;
@@ -1545,12 +1550,14 @@ namespace ModelProof
             if (previous.Length > 0 && existing.EndsWith(previous, StringComparison.Ordinal))
             {
                 List<TextRun> keptRuns = Cut(existingRuns, existing.Length - previous.Length);
+                bool gone = col == "M" && RemoveGone(ref keptRuns, voce);
                 string keptPlain = Plain(keptRuns);
                 List<TextRun> a = compose(null, keptPlain);
                 addedPlain = Plain(a);
                 kept = Marked(keptRuns);
                 added = Marked(a);
-                changed = addedPlain.Length > 0 && (keptPlain.Trim().Length > 0 ? "\n\n" + addedPlain : addedPlain) != previous;
+                changed = gone || addedPlain.Length > 0 && (keptPlain.Trim().Length > 0 ? "\n\n" + addedPlain : addedPlain) != previous;
+                if (gone && addedPlain.Length == 0) return;
             }
             else if (previous.Length > 0)
             {
@@ -1566,11 +1573,14 @@ namespace ModelProof
             }
             else
             {
-                List<TextRun> a = compose(null, existing);
+                List<TextRun> runs = existingRuns;
+                bool gone = col == "M" && RemoveGone(ref runs, voce);
+                List<TextRun> a = compose(null, Plain(runs));
                 addedPlain = Plain(a);
-                kept = Marked(existingRuns);
+                kept = Marked(runs);
                 added = Marked(a);
-                changed = addedPlain.Length > 0;
+                changed = addedPlain.Length > 0 || gone;
+                if (gone && addedPlain.Length == 0) return;
             }
             if (addedPlain.Length == 0) { kept = Marked(existingRuns); added = ""; changed = false; }
         }
