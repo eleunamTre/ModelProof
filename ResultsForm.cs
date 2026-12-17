@@ -579,7 +579,8 @@ namespace ModelProof
             IOrderedEnumerable<Issue> ordered = null;
             foreach (var k in keys)
                 ordered = Then(ordered, all, k.Key, k.Value);
-            return ordered.OrderBy(i => i.FalsePositive).ToList();   // falsi positivi in fondo (ordine stabile)
+            // anomalie, poi falsi positivi, poi le righe OK (ordine stabile: dentro ognuno resta quello scelto)
+            return ordered.OrderBy(i => i.Ok ? 2 : i.FalsePositive ? 1 : 0).ToList();
         }
 
         private static IOrderedEnumerable<Issue> Then(IOrderedEnumerable<Issue> sofar, IEnumerable<Issue> all, int column, bool asc)

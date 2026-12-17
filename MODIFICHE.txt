@@ -1488,3 +1488,9 @@ ModelProof – registro delle modifiche
 
 294. (293) Anche i pannelli di facciata continua hanno sempre due lati (come porte e finestre), anche in diagonale;
      se la loro geometria non si misura si considerano sottili (15 cm).
+
+295. Coerenza con il locale di solai, tetti e controsoffitti: i locali sopra e sotto si cercano in punti sulle facce
+     dell'elemento (i triangoli più grandi delle facce orizzontali in alto e in basso), non al centro del suo
+     riquadro: per una forma irregolare (es. pavimentazione esterna intorno agli edifici) il centro cadeva fuori
+     dall'elemento, dentro gli edifici, e si trovavano i loro locali.
+     Risultati: i falsi positivi stanno dopo le anomalie e prima delle righe OK.

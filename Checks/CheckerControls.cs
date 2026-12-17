@@ -1327,12 +1327,24 @@ namespace ModelProof
                     if (slab || dir == null)
                     {
                         List<Phase> phases = RoomPhases();
-                        foreach (double z in slab ? new[] { bb.Max.Z + 0.3, bb.Min.Z - 0.3, bb.Max.Z - 0.1 } : new[] { bb.Max.Z - 0.1 })
+                        Action<XYZ> probe = pt =>
                         {
-                            XYZ pt = new XYZ(c.X, c.Y, z);
                             if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
                             else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                        };
+                        // solai, tetti e controsoffitti veri e propri: punti sulle loro facce (sopra e sotto), non il centro
+                        // del riquadro, che per una forma irregolare (es. una pavimentazione esterna intorno agli edifici)
+                        // può cadere fuori dall'elemento, dentro un edificio
+                        List<XYZ> top = e is Floor || e is RoofBase || e is Ceiling ? FacePoints(e, true) : new List<XYZ>();
+                        List<XYZ> bottom = top.Count > 0 ? FacePoints(e, false) : new List<XYZ>();
+                        if (top.Count > 0)
+                        {
+                            foreach (XYZ p in top) probe(new XYZ(p.X, p.Y, p.Z + 0.3));
+                            foreach (XYZ p in bottom) probe(new XYZ(p.X, p.Y, p.Z - 0.3));
                         }
+                        else
+                            foreach (double z in slab ? new[] { bb.Max.Z + 0.3, bb.Min.Z - 0.3, bb.Max.Z - 0.1 } : new[] { bb.Max.Z - 0.1 })
+                                probe(new XYZ(c.X, c.Y, z));
                     }
                     if (list.Count == 0)
                         foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
@@ -1452,6 +1464,41 @@ namespace ModelProof
         /// Spessore di un'istanza lungo una direzione, misurato sulla sua geometria nel suo sistema di riferimento (non sul
         /// riquadro allineato agli assi, che per un elemento in diagonale conta anche la larghezza). -1 se non si legge.
         /// </summary>
+        /// <summary>
+        /// Punti sulle facce in alto (o in basso) di un elemento: i baricentri dei triangoli più grandi delle facce piane
+        /// orizzontali (al più 8). Vuoto se la geometria non si legge.
+        /// </summary>
+        private static List<XYZ> FacePoints(Element e, bool up)
+        {
+            var tris = new List<Tuple<double, XYZ>>();
+            try
+            {
+                GeometryElement ge = e.get_Geometry(new Options { ComputeReferences = false });
+                if (ge == null) return new List<XYZ>();
+                foreach (GeometryObject o in ge)
+                {
+                    var solid = o as Solid;
+                    if (solid == null || solid.Faces.Size == 0) continue;
+                    foreach (Face f in solid.Faces)
+                    {
+                        var pf = f as PlanarFace;
+                        if (pf == null || (up ? pf.FaceNormal.Z < 0.7 : pf.FaceNormal.Z > -0.7)) continue;
+                        Mesh m = pf.Triangulate();
+                        if (m == null) continue;
+                        for (int i = 0; i < m.NumTriangles; i++)
+                        {
+                            MeshTriangle t = m.get_Triangle(i);
+                            XYZ a = t.get_Vertex(0), b = t.get_Vertex(1), cc = t.get_Vertex(2);
+                            double area = (b - a).CrossProduct(cc - a).GetLength() / 2.0;
+                            tris.Add(Tuple.Create(area, (a + b + cc) / 3.0));
+                        }
+                    }
+                }
+            }
+            catch { }
+            return tris.OrderByDescending(t => t.Item1).Take(8).Select(t => t.Item2).ToList();
+        }
+
         /// <summary>Porte, finestre e pannelli di facciata continua: sempre tra due lati (anche in diagonale o con telai profondi).</summary>
         private static bool TwoSided(FamilyInstance fi)
         {
