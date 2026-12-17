@@ -1433,3 +1433,6 @@ ModelProof – registro delle modifiche
      (prima della riga vuota o del blocco dell'altro file, con «; »), non in un secondo «File A - » sotto. Da lì
      stanno nella parte dell'utente, come le acquisite dal testo a mano (modifiche ed eliminazioni al loro posto).
      Anche nell'anteprima. Un tema già presente nel blocco non si riapre: il nuovo va come «Tema (…);» a parte.
+
+284. (283) Il blocco del file si riconosce anche con il titolo da solo sulla sua riga («File A» e il testo sotto), oltre
+     a «File A - …» e «File A: …».

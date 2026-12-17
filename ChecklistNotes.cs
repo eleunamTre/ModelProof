@@ -1690,7 +1690,7 @@ namespace ModelProof
         }
 
         private static readonly System.Text.RegularExpressions.Regex RxFileBlock = new System.Text.RegularExpressions.Regex(
-            @"(?m)^[ \t]*(File [A-Za-z0-9_.\-]{1,20})[ \t]*[-–:]", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            @"(?m)^[ \t]*(File [A-Za-z0-9_.\-]{1,20}?)(?:[ \t]+[-–]|[ \t]*:|[ \t]*(?=\r?\n)|[ \t]*$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Annotazioni nuove di un file il cui blocco («File ARC - …») è già nel testo della cella fuori dalla parte del
