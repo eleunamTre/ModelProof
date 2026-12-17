@@ -1550,3 +1550,11 @@ ModelProof – registro delle modifiche
 305. «funzione muri»: un muro con un locale da un lato solo e, dall'altro, un altro muro a contatto (muro doppio,
      controparete) non si valuta: riga OK «da un lato un altro muro». Provato su un modello: 7 dei muri interni
      segnalati erano così.
+
+306. «funzione muri»:
+     - «locali_esterni» vale anche per il numero del locale (es. il vano di una scala esterna, che per nome non si
+       distingue dai vani scala interni);
+     - lato senza locali alla quota del muro: si guarda appena sotto la sua base, e se c'è lo stesso locale dell'altro
+       lato il muro non separa niente (es. muri tipo architrave sopra un'apertura): non si valuta;
+     - (305) «contro un altro muro» anche se l'altro muro è a meno di 30 cm (intercapedine), non solo a contatto.
+     Provato su un modello: dei 30 muri segnalati ne restano 19, di cui 15 errori veri confermati.

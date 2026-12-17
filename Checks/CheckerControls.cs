@@ -1842,15 +1842,18 @@ namespace ModelProof
             if (r == null || _outdoorRooms.Count == 0) return false;
             string name = "";
             try { Parameter p = r.get_Parameter(BuiltInParameter.ROOM_NAME); name = p != null ? p.AsString() ?? "" : ""; } catch { }
-            return _outdoorRooms.Any(x => x.IsMatch(name.Trim()));
+            string number = "";
+            try { number = r.Number ?? ""; } catch { }
+            // per nome o per numero (es. un vano scala esterno, che per nome non si distingue da quelli interni)
+            return _outdoorRooms.Any(x => x.IsMatch(name.Trim()) || x.IsMatch(number.Trim()));
         }
 
-        /// <summary>Un altro muro passa per il punto (in pianta, dentro il suo spessore + 3 cm, alla sua quota).</summary>
+        /// <summary>Un altro muro a non più di 30 cm dal punto (in pianta, dalla sua faccia; alla sua quota).</summary>
         private bool WallAt(Wall self, XYZ q)
         {
             try
             {
-                double t = 0.1;
+                double t = 1.2;
                 var box = new Outline(new XYZ(q.X - t, q.Y - t, q.Z - t), new XYZ(q.X + t, q.Y + t, q.Z + t));
                 foreach (Wall o in new FilteredElementCollector(_doc).OfClass(typeof(Wall)).WherePasses(new BoundingBoxIntersectsFilter(box)).Cast<Wall>())
                 {
@@ -1860,7 +1863,7 @@ namespace ModelProof
                     IntersectionResult r = lc.Curve.Project(new XYZ(q.X, q.Y, lc.Curve.GetEndPoint(0).Z));
                     if (r == null) continue;
                     double dd = new XYZ(q.X - r.XYZPoint.X, q.Y - r.XYZPoint.Y, 0).GetLength() - o.Width / 2.0;
-                    if (dd <= 0.03 / 0.3048) return true;
+                    if (dd <= 0.30 / 0.3048) return true;
                 }
             }
             catch { }
@@ -1906,10 +1909,25 @@ namespace ModelProof
                     }
                     if (found[0] && found[1]) break;
                 }
+                // lato senza locali alla quota del muro: appena sotto la sua base (es. un muro tipo architrave sopra
+                // un'apertura). Vale solo se è lo stesso locale dell'altro lato (allora il muro non separa niente): sotto un
+                // muro appoggiato al solaio si troverebbe il locale del piano sotto, che non c'entra
+                for (int side = 0; side < 2; side++)
+                {
+                    if (found[side] || !found[1 - side]) continue;
+                    Transform d = c.ComputeDerivatives(0.5, true);
+                    XYZ tan = d.BasisX.Normalize();
+                    XYZ n = new XYZ(-tan.Y, tan.X, 0);
+                    if (n.IsZeroLength()) continue;
+                    double s = side == 0 ? 1 : -1;
+                    XYZ q = new XYZ(d.Origin.X, d.Origin.Y, bb.Min.Z - 0.3) + n.Normalize() * (off * s);
+                    if (phases.Count == 0) { Room r = _doc.GetRoomAtPoint(q); if (r != null && r.Id.Value == ids[1 - side]) { found[side] = true; ids[side] = r.Id.Value; } }
+                    else foreach (Phase ph in phases) { Room r = _doc.GetRoomAtPoint(q, ph); if (r != null && r.Id.Value == ids[1 - side]) { found[side] = true; ids[side] = r.Id.Value; break; } }
+                }
                 // lo stesso locale da tutti e due i lati: il muro non separa due ambienti (es. una veletta sopra un tetto,
                 // dentro il volume del locale sotto): non si può dire se è esterno o interno
                 if (found[0] && found[1] && ids[0] == ids[1]) return -2;
-                // un lato senza locali perché contro un altro muro (muro doppio, controparete, rivestimento esterno):
+                // un lato senza locali perché contro un altro muro, a contatto o a meno di 30 cm (muro doppio, controparete):
                 // dal lato vuoto non si sa cosa ci sia dietro, non si valuta
                 if (found[0] != found[1])
                 {
