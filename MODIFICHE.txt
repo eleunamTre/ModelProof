@@ -1515,3 +1515,10 @@ ModelProof – registro delle modifiche
        … ; …» nella regola): avviso, es. un bagno disegnato in pianta oltre la scala, per cui gli elementi lì
        prendono il suo numero. I casi giusti (soppalchi…) si segnano come falsi positivi.
      Gli avvisi citano i locali («Copia/Seleziona i locali citati»).
+
+300. Perimetro di solai e controsoffitti: un tratto di bordo non è libero anche se corre lungo una ringhiera (a 15 cm)
+     o confina con un altro solaio alla stessa quota (soglie, cambi di pavimento: il solido dell'altro solaio appena
+     oltre il bordo); i muri considerati sono quelli che toccano lo spessore dell'elemento (30 cm sotto la faccia
+     inferiore fino a 30 cm sopra quella superiore), non solo la faccia superiore. Provato su un modello: le
+     ringhiere tolgono le aperture delle scale; il resto delle segnalazioni erano bordi davvero senza muro a quella
+     quota (muro solo al piano sopra, muri dell'interrato non allineati di 11-15 cm).

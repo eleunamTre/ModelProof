@@ -115,9 +115,12 @@ namespace ModelProof
         // ------------------------------------------------------------------ perimetro di solai e controsoffitti
 
         /// <summary>
-        /// Il bordo (schizzo) di solai e controsoffitti si misura ogni 25 cm: un punto è su un muro se sta dentro il suo
-        /// spessore più la tolleranza, tra i muri presenti alla quota dell'elemento (faccia superiore per i solai,
-        /// inferiore per i controsoffitti). Si segnala quando la parte libera supera lo scarto ammesso.
+        /// Il bordo (schizzo) di solai e controsoffitti si misura ogni 25 cm: un punto è appoggiato se sta dentro lo
+        /// spessore di un muro più la tolleranza, tra i muri che toccano lo spessore dell'elemento (da 30 cm sotto la
+        /// faccia inferiore a 30 cm sopra quella superiore: anche i muri sotto un solaio che ci poggia sopra, e quelli
+        /// del piano interrato sotto una pavimentazione esterna), oppure se corre lungo una ringhiera o confina con un
+        /// altro solaio alla stessa quota (soglie, cambi di pavimento). Si segnala quando la parte libera supera lo
+        /// scarto ammesso.
         /// </summary>
         public static List<GeoItem> PerimeterOnWalls(Document doc, double tolMm, double allowedM, bool floors, bool ceilings)
         {
@@ -138,6 +141,28 @@ namespace ModelProof
                 }
                 catch { }
             }
+            // ringhiere (aperture delle scale, affacci): il loro percorso
+            var rails = new List<Tuple<Curve, BoundingBoxXYZ>>();
+            foreach (Autodesk.Revit.DB.Architecture.Railing rl in Primary<Autodesk.Revit.DB.Architecture.Railing>(doc))
+            {
+                try
+                {
+                    BoundingBoxXYZ rb = rl.get_BoundingBox(null);
+                    if (rb == null) continue;
+                    foreach (Curve c in rl.GetPath()) rails.Add(Tuple.Create(c, rb));
+                }
+                catch { }
+            }
+            // solai (per i bordi che confinano con un altro solaio): ingombro e solidi, letti solo se servono
+            var allFloors = new List<Tuple<Floor, BoundingBoxXYZ>>();
+            foreach (Floor f in Primary<Floor>(doc))
+            {
+                BoundingBoxXYZ fb = null;
+                try { fb = f.get_BoundingBox(null); } catch { }
+                if (fb != null) allFloors.Add(Tuple.Create(f, fb));
+            }
+            var floorSolids = new Dictionary<long, List<Solid>>();
+            double railTol = Math.Max(tol, 0.15 / 0.3048);
             var targets = new List<Element>();
             if (floors) targets.AddRange(Primary<Floor>(doc));
             if (ceilings) targets.AddRange(Primary<Ceiling>(doc));
@@ -151,10 +176,19 @@ namespace ModelProof
                     BoundingBoxXYZ eb = e.get_BoundingBox(null);
                     if (sketch == null || eb == null) continue;
                     double z = isFloor ? eb.Max.Z : eb.Min.Z;
-                    double m = 1.0;
-                    var near = walls.Where(t => t.Item3.Min.Z <= z + 0.3 / 0.3048 && t.Item3.Max.Z >= z - 0.3 / 0.3048
+                    double m = 1.0, dz = 0.3 / 0.3048;
+                    // muri che toccano lo spessore dell'elemento (prima solo ±30 cm dalla faccia superiore: un solaio che
+                    // poggia sui muri sotto risultava libero)
+                    var near = walls.Where(t => t.Item3.Min.Z <= eb.Max.Z + dz && t.Item3.Max.Z >= eb.Min.Z - dz
                                                 && t.Item3.Max.X >= eb.Min.X - m && t.Item3.Min.X <= eb.Max.X + m
                                                 && t.Item3.Max.Y >= eb.Min.Y - m && t.Item3.Min.Y <= eb.Max.Y + m).ToList();
+                    var nearRails = rails.Where(t => t.Item2.Min.Z <= eb.Max.Z + 1.5 / 0.3048 && t.Item2.Max.Z >= eb.Min.Z - dz
+                                                && t.Item2.Max.X >= eb.Min.X - m && t.Item2.Min.X <= eb.Max.X + m
+                                                && t.Item2.Max.Y >= eb.Min.Y - m && t.Item2.Min.Y <= eb.Max.Y + m).Select(t => t.Item1).ToList();
+                    var nearFloors = isFloor ? allFloors.Where(t => t.Item1.Id != e.Id && Math.Abs(t.Item2.Max.Z - eb.Max.Z) <= dz
+                                                && t.Item2.Max.X >= eb.Min.X - m && t.Item2.Min.X <= eb.Max.X + m
+                                                && t.Item2.Max.Y >= eb.Min.Y - m && t.Item2.Min.Y <= eb.Max.Y + m).ToList()
+                                             : new List<Tuple<Floor, BoundingBoxXYZ>>();
                     double total = 0, free = 0;
                     foreach (CurveArray loop in sketch.Profile)
                         foreach (Curve edge in loop)
@@ -165,7 +199,10 @@ namespace ModelProof
                             {
                                 XYZ p = edge.Evaluate((k + 0.5) / n, true);
                                 total += len / n;
-                                if (!near.Any(t => OnWall(t.Item1, t.Item2 + tol, p))) free += len / n;
+                                if (near.Any(t => OnWall(t.Item1, t.Item2 + tol, p))) continue;
+                                if (nearRails.Any(c => OnWall(c, railTol, p))) continue;   // lungo una ringhiera
+                                if (nearFloors.Count > 0 && NextToFloor(edge, (k + 0.5) / n, p, eb.Max.Z, tol, nearFloors, floorSolids)) continue;
+                                free += len / n;
                             }
                         }
                     if (free <= allowed) continue;
@@ -455,6 +492,53 @@ namespace ModelProof
             catch { }
             try { Level lv = RevitUtil.LevelOf(e); g.Level = lv != null ? lv.Name : ""; } catch { }
             return g;
+        }
+
+        /// <summary>
+        /// Il bordo in quel punto confina con un altro solaio: appena fuori dal bordo (perpendicolare, a tolleranza + 2 cm),
+        /// da un lato o dall'altro, sotto la faccia superiore, c'è il solido di uno dei solai vicini.
+        /// </summary>
+        private static bool NextToFloor(Curve edge, double t, XYZ p, double top, double tol, List<Tuple<Floor, BoundingBoxXYZ>> floors,
+            Dictionary<long, List<Solid>> cache)
+        {
+            try
+            {
+                XYZ d = edge.ComputeDerivatives(t, true).BasisX;
+                var n = new XYZ(-d.Y, d.X, 0);
+                if (n.GetLength() < 1e-9) return false;
+                n = n.Normalize();
+                double off = tol + 0.02 / 0.3048;
+                foreach (int sign in new[] { 1, -1 })
+                {
+                    XYZ q = new XYZ(p.X + sign * n.X * off, p.Y + sign * n.Y * off, top);
+                    foreach (var f in floors)
+                    {
+                        BoundingBoxXYZ b = f.Item2;
+                        if (q.X < b.Min.X || q.X > b.Max.X || q.Y < b.Min.Y || q.Y > b.Max.Y) continue;
+                        List<Solid> ss;
+                        if (!cache.TryGetValue(f.Item1.Id.Value, out ss))
+                        {
+                            ss = new List<Solid>();
+                            try
+                            {
+                                foreach (GeometryObject o in f.Item1.get_Geometry(new Options()))
+                                {
+                                    var so = o as Solid;
+                                    if (so != null && so.Volume > 0) ss.Add(so);
+                                }
+                            }
+                            catch { }
+                            cache[f.Item1.Id.Value] = ss;
+                        }
+                        // segmento verticale nel suo spessore, sotto la sua faccia superiore
+                        Line ln = Line.CreateBound(new XYZ(q.X, q.Y, b.Max.Z + 0.01), new XYZ(q.X, q.Y, b.Min.Z - 0.01));
+                        foreach (Solid so in ss)
+                            if (so.IntersectWithCurve(ln, new SolidCurveIntersectionOptions()).SegmentCount > 0) return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
         }
 
         private static bool OnWall(Curve axis, double half, XYZ p)
