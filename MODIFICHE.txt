@@ -1479,3 +1479,9 @@ ModelProof – registro delle modifiche
      dell'elemento non c'è nessun locale, si scende in verticale fino a 3 m sotto l'elemento e vale il primo locale
      trovato. Es. finestra alta in un tamburo sopra un atrio: il locale dell'atrio non arriva a quella quota e si
      trovava solo il locale dall'altro lato (la terrazza), con il numero dell'atrio segnalato come errato.
+
+293. Coerenza con il locale, elementi in diagonale (es. finestre nei lati di un tamburo ottagonale): porte e finestre
+     hanno sempre due lati, anche se non ospitate in un muro; lo spessore si misura sulla geometria dell'elemento nel
+     suo sistema di riferimento (per le finestre almeno lo spessore del muro che le ospita), non sul riquadro allineato
+     agli assi che in diagonale contava anche la larghezza. Prima un elemento in diagonale poteva risultare «senza due
+     lati» o essere cercato troppo lontano: si trovava solo il locale associato da Revit (dall'altro lato).

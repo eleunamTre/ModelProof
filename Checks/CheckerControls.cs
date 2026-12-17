@@ -1279,7 +1279,11 @@ namespace ModelProof
                     if (dir != null)
                     {
                         // metà ingombro lungo la direzione dei lati, più 30 cm
-                        double half = (Math.Abs(dir.X) * (bb.Max.X - bb.Min.X) + Math.Abs(dir.Y) * (bb.Max.Y - bb.Min.Y)) / 2.0;
+                        // (spessore vero dell'elemento se si legge: in diagonale il riquadro allineato agli assi conta anche
+                        // la larghezza e i punti finivano troppo lontano, anche fuori da un locale piccolo)
+                        double depth = fi != null ? LocalDepth(fi, dir) : e is Wall ? ((Wall)e).Width : -1;
+                        if (fi != null && fi.Host is Wall) depth = Math.Max(depth, ((Wall)fi.Host).Width);   // finestra più sottile del muro
+                        double half = depth > 0 ? depth / 2.0 : (Math.Abs(dir.X) * (bb.Max.X - bb.Min.X) + Math.Abs(dir.Y) * (bb.Max.Y - bb.Min.Y)) / 2.0;
                         double off = half + 1.0;
                         double h = bb.Max.Z - bb.Min.Z;
                         double[] zs = { bb.Min.Z + Math.Min(1.0, h / 2.0), c.Z };
@@ -1442,6 +1446,31 @@ namespace ModelProof
         /// ospita o del muro stesso; se no il lato corto dell'ingombro, se l'elemento è sottile (sotto 60 cm). Null se
         /// l'elemento non ha due lati riconoscibili (es. arredi).
         /// </summary>
+        /// <summary>
+        /// Spessore di un'istanza lungo una direzione, misurato sulla sua geometria nel suo sistema di riferimento (non sul
+        /// riquadro allineato agli assi, che per un elemento in diagonale conta anche la larghezza). -1 se non si legge.
+        /// </summary>
+        private static double LocalDepth(FamilyInstance fi, XYZ dir)
+        {
+            try
+            {
+                GeometryElement ge = fi.get_Geometry(new Options { ComputeReferences = false });
+                if (ge == null) return -1;
+                foreach (GeometryObject o in ge)
+                {
+                    var gi = o as GeometryInstance;
+                    if (gi == null) continue;
+                    GeometryElement sg = gi.GetSymbolGeometry();
+                    BoundingBoxXYZ sb = sg != null ? sg.GetBoundingBox() : null;
+                    if (sb == null) continue;
+                    XYZ l = gi.Transform.Inverse.OfVector(dir);
+                    return Math.Abs(l.X) * (sb.Max.X - sb.Min.X) + Math.Abs(l.Y) * (sb.Max.Y - sb.Min.Y) + Math.Abs(l.Z) * (sb.Max.Z - sb.Min.Z);
+                }
+            }
+            catch { }
+            return -1;
+        }
+
         private static XYZ SideDirection(Element e, BoundingBoxXYZ bb)
         {
             try
@@ -1459,11 +1488,13 @@ namespace ModelProof
                 {
                     // solo elementi sottili lungo quella direzione (una porta sì, un armadio largo no)
                     XYZ f = Flat(d);
-                    double depth = Math.Abs(f.X) * (bb.Max.X - bb.Min.X) + Math.Abs(f.Y) * (bb.Max.Y - bb.Min.Y);
-                    if (w != null || depth < 2.0) return f;
-                    // porte e finestre in un muro: hanno sempre due lati, anche con telai o controtelai profondi
-                    if (fi != null && fi.Host is Wall && fi.Category != null &&
+                    // porte e finestre: hanno sempre due lati, anche con telai profondi, in un muro in diagonale (dove il
+                    // riquadro allineato agli assi le fa sembrare spesse) o non ospitate in un muro
+                    if (fi != null && fi.Category != null &&
                         (fi.Category.Id.Value == (long)BuiltInCategory.OST_Doors || fi.Category.Id.Value == (long)BuiltInCategory.OST_Windows)) return f;
+                    double depth = fi != null ? LocalDepth(fi, f) : -1;
+                    if (depth < 0) depth = Math.Abs(f.X) * (bb.Max.X - bb.Min.X) + Math.Abs(f.Y) * (bb.Max.Y - bb.Min.Y);
+                    if (w != null || depth < 2.0) return f;
                 }
                 double dx = bb.Max.X - bb.Min.X, dy = bb.Max.Y - bb.Min.Y;
                 if (Math.Min(dx, dy) < 2.0 && Math.Max(dx, dy) > 2.0 * Math.Min(dx, dy))
