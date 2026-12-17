@@ -1463,8 +1463,12 @@ namespace ModelProof
                 bool removedHere = col == "M" && RemoveGone(ref existing, voce);
                 removedHere |= col == "N" && ReplaceNotes(ref existing, voce);
                 existingText = Plain(existing);
-                added = compose(e => !e.Written && !fixedHere.Contains(e), existingText);
-                if ((fixedHere.Count > 0 || removedHere) && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
+                // il blocco del file c'è già nel testo (es. «File ARC - …» e poi «File MEP - …» scritto a mano): le
+                // annotazioni nuove di quel file vanno in fondo al suo blocco, non in un secondo «File ARC - » sotto
+                HashSet<NoteEntry> merged = col == "M" ? MergeIntoFileBlocks(ref existing, voce, e => !e.Written && !fixedHere.Contains(e)) : new HashSet<NoteEntry>();
+                existingText = Plain(existing);
+                added = compose(e => !e.Written && !fixedHere.Contains(e) && !merged.Contains(e), existingText);
+                if ((fixedHere.Count > 0 || removedHere || merged.Count > 0) && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
             }
             else
             {
@@ -1472,7 +1476,9 @@ namespace ModelProof
                 // nessun testo del plugin nella cella: le annotazioni eliminate nel plugin ma presenti nel testo a mano
                 // (acquisite dall'Excel) si tolgono da lì
                 notesFixed |= col == "M" && RemoveGone(ref existing, voce);
-                added = compose(null, Plain(existing));
+                HashSet<NoteEntry> merged = col == "M" ? MergeIntoFileBlocks(ref existing, voce, null) : new HashSet<NoteEntry>();
+                notesFixed |= merged.Count > 0;
+                added = compose(e => !merged.Contains(e), Plain(existing));
                 if (notesFixed && Plain(added).Length == 0) { x.SetRuns(row, col, Cut(existing, Plain(existing).TrimEnd().Length)); return true; }
             }
             string addedText = Plain(added);
@@ -1564,18 +1570,21 @@ namespace ModelProof
                 List<TextRun> runs = existingRuns;
                 HashSet<NoteEntry> fixedHere = col == "M" ? ReplaceEdited(ref runs, voce) : new HashSet<NoteEntry>();
                 bool removedHere = col == "M" && RemoveGone(ref runs, voce);
-                List<TextRun> a = compose(e => !e.Written && !fixedHere.Contains(e), Plain(runs));
+                HashSet<NoteEntry> merged = col == "M" ? MergeIntoFileBlocks(ref runs, voce, e => !e.Written && !fixedHere.Contains(e), false) : new HashSet<NoteEntry>();
+                List<TextRun> a = compose(e => !e.Written && !fixedHere.Contains(e) && !merged.Contains(e), Plain(runs));
                 addedPlain = Plain(a);
                 kept = Marked(runs);
                 added = Marked(a);
-                changed = addedPlain.Length > 0 || fixedHere.Count > 0 || removedHere;
+                changed = addedPlain.Length > 0 || fixedHere.Count > 0 || removedHere || merged.Count > 0;
                 if (addedPlain.Length == 0) return;
             }
             else
             {
                 List<TextRun> runs = existingRuns;
                 bool gone = col == "M" && RemoveGone(ref runs, voce);
-                List<TextRun> a = compose(null, Plain(runs));
+                HashSet<NoteEntry> merged = col == "M" ? MergeIntoFileBlocks(ref runs, voce, null, false) : new HashSet<NoteEntry>();
+                gone |= merged.Count > 0;
+                List<TextRun> a = compose(e => !merged.Contains(e), Plain(runs));
                 addedPlain = Plain(a);
                 kept = Marked(runs);
                 added = Marked(a);
@@ -1676,6 +1685,53 @@ namespace ModelProof
                 foreach (TextRun t in newRuns) t.Generated = true;
                 runs = Splice(runs, at, oldT.Length, newRuns);
                 done.Add(e);
+            }
+            return done;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxFileBlock = new System.Text.RegularExpressions.Regex(
+            @"(?m)^[ \t]*(File [A-Za-z0-9_.\-]{1,20})[ \t]*[-–:]", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Annotazioni nuove di un file il cui blocco («File ARC - …») è già nel testo della cella fuori dalla parte del
+        /// plugin (scritto o ritoccato a mano): vanno in fondo a quel blocco (prima della riga vuota o del blocco di un
+        /// altro file), non in un secondo blocco dello stesso file sotto. Da lì in poi stanno nella parte dell'utente
+        /// (come le acquisite dal testo a mano: modifiche ed eliminazioni si fanno al loro posto). «mark» = false per
+        /// l'anteprima (non cambia le annotazioni).
+        /// </summary>
+        private HashSet<NoteEntry> MergeIntoFileBlocks(ref List<TextRun> runs, string voce, Func<NoteEntry, bool> filter, bool mark = true)
+        {
+            var done = new HashSet<NoteEntry>();
+            if (NoFileVoci.Contains(voce)) return done;
+            string start = Plain(runs);
+            var list = Entries.Where(e => e.Voce == voce && (e.File ?? "").Length > 0 && !(e.Hand && (e.Written || !string.IsNullOrEmpty(e.OldText)))
+                && (filter == null || filter(e)) && !AlreadyIn(start, e)).OrderBy(e => e.Order).ToList();
+            foreach (var g in list.GroupBy(e => e.File).OrderBy(k => FileRank(k.Key)))
+            {
+                string plain = Plain(runs);
+                var heads = RxFileBlock.Matches(plain).Cast<System.Text.RegularExpressions.Match>().ToList();
+                var mine = heads.LastOrDefault(m => string.Equals(m.Groups[1].Value, g.Key, StringComparison.OrdinalIgnoreCase));
+                if (mine == null) continue;
+                int from = mine.Index + mine.Length;
+                var next = heads.FirstOrDefault(m => m.Index > mine.Index);
+                int end = next != null ? next.Index : plain.Length;
+                int blank = plain.IndexOf("\n\n", from, StringComparison.Ordinal);
+                if (blank >= 0 && blank < end) end = blank;
+                int at = end;
+                while (at > from && char.IsWhiteSpace(plain[at - 1])) at--;
+                var members = new HashSet<NoteEntry>(g);
+                List<TextRun> parts = Compose(voce, e => members.Contains(e));
+                // senza «File X - » davanti: è già quello del blocco
+                string head = g.Key + " - ";
+                if (parts.Count > 0 && parts[0].Text == head) parts.RemoveAt(0);
+                if (Plain(parts).Trim().Length == 0) continue;
+                char last = at > 0 ? plain[at - 1] : ' ';
+                string sep = at == from ? " " : last == ';' || last == ':' ? " " : "; ";
+                var ins = new List<TextRun> { new TextRun(sep) { Generated = true } };
+                ins.AddRange(parts);
+                runs = Splice(runs, at, 0, ins);
+                foreach (NoteEntry e in g) { done.Add(e); if (mark) e.Hand = true; }
+                if (mark) Log.Write("Checklist", L.F("voce {0}: {1} annotazioni aggiunte in fondo al blocco «{2}» già nella cella", voce, g.Count(), g.Key));
             }
             return done;
         }

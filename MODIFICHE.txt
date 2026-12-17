@@ -1427,3 +1427,9 @@ ModelProof – registro delle modifiche
      era stata ritoccata a mano dopo l'ultima scrittura; ora anche quando il testo del plugin è intatto o nella cella
      c'è solo testo a mano. Come prima: se lo stesso testo compare più volte nella cella non si tocca. Anche
      nell'anteprima.
+
+283. Commenti della voce ritoccati a mano (o solo testo a mano) che hanno già il blocco di un file («File A - …»,
+     es. seguito da «File B - …» scritto a mano): le annotazioni nuove di quel file vanno in fondo al suo blocco
+     (prima della riga vuota o del blocco dell'altro file, con «; »), non in un secondo «File A - » sotto. Da lì
+     stanno nella parte dell'utente, come le acquisite dal testo a mano (modifiche ed eliminazioni al loro posto).
+     Anche nell'anteprima. Un tema già presente nel blocco non si riapre: il nuovo va come «Tema (…);» a parte.
