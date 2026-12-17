@@ -1282,7 +1282,9 @@ namespace ModelProof
                         // (spessore vero dell'elemento se si legge: in diagonale il riquadro allineato agli assi conta anche
                         // la larghezza e i punti finivano troppo lontano, anche fuori da un locale piccolo)
                         double depth = fi != null ? LocalDepth(fi, dir) : e is Wall ? ((Wall)e).Width : -1;
-                        if (fi != null && fi.Host is Wall) depth = Math.Max(depth, ((Wall)fi.Host).Width);   // finestra più sottile del muro
+                        if (fi != null && fi.Host is Wall) try { depth = Math.Max(depth, ((Wall)fi.Host).Width); } catch { }   // finestra più sottile del muro
+                        // pannelli di facciata continua (geometria senza istanza da misurare): sottili
+                        if (depth <= 0 && fi != null && fi.Category != null && fi.Category.Id.Value == (long)BuiltInCategory.OST_CurtainWallPanels) depth = 0.5;
                         double half = depth > 0 ? depth / 2.0 : (Math.Abs(dir.X) * (bb.Max.X - bb.Min.X) + Math.Abs(dir.Y) * (bb.Max.Y - bb.Min.Y)) / 2.0;
                         double off = half + 1.0;
                         double h = bb.Max.Z - bb.Min.Z;
@@ -1450,6 +1452,14 @@ namespace ModelProof
         /// Spessore di un'istanza lungo una direzione, misurato sulla sua geometria nel suo sistema di riferimento (non sul
         /// riquadro allineato agli assi, che per un elemento in diagonale conta anche la larghezza). -1 se non si legge.
         /// </summary>
+        /// <summary>Porte, finestre e pannelli di facciata continua: sempre tra due lati (anche in diagonale o con telai profondi).</summary>
+        private static bool TwoSided(FamilyInstance fi)
+        {
+            if (fi == null || fi.Category == null) return false;
+            long c = fi.Category.Id.Value;
+            return c == (long)BuiltInCategory.OST_Doors || c == (long)BuiltInCategory.OST_Windows || c == (long)BuiltInCategory.OST_CurtainWallPanels;
+        }
+
         private static double LocalDepth(FamilyInstance fi, XYZ dir)
         {
             try
@@ -1490,8 +1500,7 @@ namespace ModelProof
                     XYZ f = Flat(d);
                     // porte e finestre: hanno sempre due lati, anche con telai profondi, in un muro in diagonale (dove il
                     // riquadro allineato agli assi le fa sembrare spesse) o non ospitate in un muro
-                    if (fi != null && fi.Category != null &&
-                        (fi.Category.Id.Value == (long)BuiltInCategory.OST_Doors || fi.Category.Id.Value == (long)BuiltInCategory.OST_Windows)) return f;
+                    if (TwoSided(fi)) return f;
                     double depth = fi != null ? LocalDepth(fi, f) : -1;
                     if (depth < 0) depth = Math.Abs(f.X) * (bb.Max.X - bb.Min.X) + Math.Abs(f.Y) * (bb.Max.Y - bb.Min.Y);
                     if (w != null || depth < 2.0) return f;

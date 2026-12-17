@@ -1485,3 +1485,6 @@ ModelProof – registro delle modifiche
      suo sistema di riferimento (per le finestre almeno lo spessore del muro che le ospita), non sul riquadro allineato
      agli assi che in diagonale contava anche la larghezza. Prima un elemento in diagonale poteva risultare «senza due
      lati» o essere cercato troppo lontano: si trovava solo il locale associato da Revit (dall'altro lato).
+
+294. (293) Anche i pannelli di facciata continua hanno sempre due lati (come porte e finestre), anche in diagonale;
+     se la loro geometria non si misura si considerano sottili (15 cm).
