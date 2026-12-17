@@ -1746,6 +1746,7 @@ namespace ModelProof
         public string File = "";       // etichetta, es. «File ARC»
         public string Category = "";   // nome della categoria in Revit
         public long Id;
+        public bool Linked;            // elemento di un file collegato (non del modello aperto)
     }
 
     /// <summary>Etichette dei file e nomi italiani delle categorie per il testo della checklist.</summary>

@@ -1413,3 +1413,8 @@ ModelProof – registro delle modifiche
 279. «Verifica note» con l'Excel aperto: le voci di cui non si leggono gli apici si verificano comunque con le
      annotazioni salvate nel plugin (note richiamate senza testo; note scritte che nessuna annotazione richiama).
      Si segnalano a parte solo le voci con note che potrebbero venire da numeri scritti a mano.
+
+280. «Una sola per più file» (One for several files) accanto a «Nuova annotazione»: con elementi di più file
+     selezionati (es. del modello aperto e di un file collegato, per le intersezioni) si fa un'annotazione sola, nel
+     file del modello aperto: «muri ID: … e travi ID: … (File B)». Senza la spunta, come prima, una per file.
+     La scelta si ricorda.

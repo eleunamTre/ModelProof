@@ -445,6 +445,8 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["Una sola per più file"] = "One for several files";
+            d["Con elementi di più file selezionati (es. del modello aperto e di un file collegato, per le intersezioni) si fa un'annotazione sola, nel file del modello aperto, con il file degli altri elementi tra parentesi. Senza: un'annotazione per ogni file."] = "With elements of several files selected (e.g. of the open model and of a linked file, for intersections) a single annotation is made, in the open model's file, with the file of the other elements in brackets. Without: one annotation per file.";
             d["Nota {0} scritta ma non richiamata nei commenti (nessun {0} in apice)."] = "Note {0} written but not referenced in the comments (no superscript {0}).";
             d["Nota {0} richiamata nei commenti ma senza testo nelle note."] = "Note {0} referenced in the comments but with no text in the notes.";
             d["Nota {0}: rimanda alla voce {1}, che nella checklist non c'è."] = "Note {0}: refers to item {1}, which is not in the checklist.";

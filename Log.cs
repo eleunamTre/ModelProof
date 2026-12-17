@@ -92,6 +92,7 @@ namespace ModelProof
         [DataMember] public List<string> ChecklistByModel = new List<string>();
         /// <summary>«Invia al Word» acceso nella finestra delle annotazioni.</summary>
         [DataMember] public bool ChecklistToWord;
+        [DataMember] public bool ChecklistOneAcrossFiles;   // elementi di più file (es. intersezioni): un'annotazione sola
         /// <summary>Tema e nota si svuotano dopo ogni «Nuova annotazione».</summary>
         [DataMember] public bool ChecklistClearAfterAdd;
         /// <summary>Annotazioni con «ID: …» scritti nel testo: mettere lo stesso davanti gli elementi selezionati in Revit.</summary>

@@ -75,7 +75,7 @@ namespace ModelProof
                             string fn = RevitUtil.FileName(ld), label;
                             if (!labels.TryGetValue(fn, out label)) labels[fn] = label = ChecklistNaming.FileLabel(fn, cfg);
                             if (seen.Add(fn + "|" + el.Id.Value))
-                                list.Add(new PickedElement { File = label, Category = CategoryOf(el), Id = el.Id.Value });
+                                list.Add(new PickedElement { File = label, Category = CategoryOf(el), Id = el.Id.Value, Linked = true });
                         }
                         else Add(list, seen, hostLabel, host);
                     }
