@@ -32,6 +32,8 @@ namespace ModelProof
         private ShowMode _mode;
         private List<long> _others = new List<long>();
         private double[] _spot;
+        /// <summary>Punti (x, y, z…) di un tratto da disegnare in giallo sopra la vista insieme al riquadro (perimetro).</summary>
+        public static double[] PreviewPath;
 
         /// <summary>Da chiamare dentro un comando (contesto dell'API).</summary>
         public static void Init()
@@ -147,6 +149,38 @@ namespace ModelProof
         /// Riquadro di sezione nella vista 3D attiva attorno agli elementi, con 1 m di margine. Con elementi citati
         /// (es. il muro vicino a un raccordo) il riquadro è solo la zona in cui i due si incontrano, non i muri interi.
         /// </summary>
+        /// <summary>Un listello (8 x 20 cm) lungo ogni segmento del tratto, per disegnarlo sopra la vista.</summary>
+        private static List<Solid> PathSolids(double[] path)
+        {
+            var res = new List<Solid>();
+            if (path == null || path.Length < 3) return res;
+            try
+            {
+                double w = 0.04 / 0.3048, hgt = 0.2 / 0.3048;
+                var pts = new List<XYZ>();
+                for (int i = 0; i + 2 < path.Length; i += 3) pts.Add(new XYZ(path[i], path[i + 1], path[i + 2]));
+                if (pts.Count == 1) pts.Add(pts[0] + new XYZ(0.25 / 0.3048, 0, 0));
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    XYZ a = pts[i], b = pts[i + 1];
+                    XYZ d = new XYZ(b.X - a.X, b.Y - a.Y, 0);
+                    if (d.GetLength() < 0.01) continue;
+                    // segmenti non contigui (salto tra due lati lontani): non si uniscono
+                    if (d.GetLength() > 1.0 / 0.3048) continue;
+                    XYZ n = new XYZ(-d.Y, d.X, 0).Normalize() * w;
+                    XYZ a0 = new XYZ(a.X, a.Y, a.Z - hgt / 2), b0 = new XYZ(b.X, b.Y, a.Z - hgt / 2);
+                    var loop = new CurveLoop();
+                    loop.Append(Line.CreateBound(a0 + n, b0 + n));
+                    loop.Append(Line.CreateBound(b0 + n, b0 - n));
+                    loop.Append(Line.CreateBound(b0 - n, a0 - n));
+                    loop.Append(Line.CreateBound(a0 - n, a0 + n));
+                    res.Add(GeometryCreationUtilities.CreateExtrusionGeometry(new List<CurveLoop> { loop }, XYZ.BasisZ, hgt));
+                }
+            }
+            catch (Exception ex) { Log.Error("Disegno del tratto", ex); }
+            return res;
+        }
+
         private static void Box(UIDocument uidoc, Document doc, View view, List<ElementId> main, List<ElementId> others, double[] spot)
         {
             var v3 = view as View3D;
@@ -176,7 +210,15 @@ namespace ModelProof
             BoundingBoxXYZ cb = SolidsBox(common);
             // parte in comune disegnata in giallo sopra la vista (DirectContext3D): nessun elemento nel modello
             if (common.Count > 0) OverlapPreview.Show(doc, common); else OverlapPreview.Clear();
-            if (cb != null)
+            if (spot != null && spot.Length == 6)
+            {
+                // tratto del perimetro: riquadro attorno al tratto (80 cm in pianta, 1 m in altezza) e tratto in giallo
+                double h = 0.8 / 0.3048, zz = 1.0 / 0.3048;
+                box = new BoundingBoxXYZ { Min = new XYZ(spot[0] - h, spot[1] - h, spot[2] - zz), Max = new XYZ(spot[3] + h, spot[4] + h, spot[5] + zz) };
+                List<Solid> marks = PathSolids(PreviewPath);
+                if (marks.Count > 0) OverlapPreview.Show(doc, marks);
+            }
+            else if (cb != null)
             {
                 double h = 0.6 / 0.3048, z = 0.3 / 0.3048;
                 box = new BoundingBoxXYZ { Min = new XYZ(cb.Min.X - h, cb.Min.Y - h, cb.Min.Z - z), Max = new XYZ(cb.Max.X + h, cb.Max.Y + h, cb.Max.Z + z) };

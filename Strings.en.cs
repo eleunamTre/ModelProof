@@ -445,6 +445,10 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["tratto libero di {0} m ({1} m liberi su {2} m): {3}"] = "free stretch of {0} m ({1} m free out of {2} m): {3}";
+            d["nessun muro entro 1 m (bordo verso l'esterno o un'apertura?)"] = "no wall within 1 m (edge towards the outside or an opening?)";
+            d["alla quota dell'elemento nessun muro; muro {0} a {1} cm in pianta ma solo da {2} a {3} m"] = "no wall at the element's height; wall {0} at {1} cm in plan but only from {2} to {3} m";
+            d["staccato {0} cm dal muro {1}"] = "{0} cm away from wall {1}";
             d["i locali «{0}» e «{1}» occupano in parte lo stesso spazio (a quota {2} m): uno dei due sborda, in pianta o in altezza; gli elementi lì prendono il locale sbagliato"] = "rooms «{0}» and «{1}» partly occupy the same space (at height {2} m): one of them extends too far, in plan or in height; elements there get the wrong room";
             d["scala dentro il locale «{0} {1}», che non è un vano scala: il locale sborda oltre la scala? (se è giusto, es. un soppalco, segnalo come falso positivo)"] = "stair inside room «{0} {1}», which is not a stairwell: does the room extend over the stair? (if it is right, e.g. a mezzanine, mark it as a false positive)";
             d["Mostra falsi positivi"] = "Show false positives";

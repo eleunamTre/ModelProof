@@ -17,6 +17,9 @@ namespace ModelProof
         public double Below, Above;   // contatto muri: distacco sotto / sopra in cm (0 = a contatto)
         /// <summary>Punto del problema in coordinate del modello (piedi), es. l'estremità non raccordata; null = tutto l'elemento.</summary>
         public double[] Spot;
+        /// <summary>Perimetro: ingombro del tratto libero (minX, minY, minZ, maxX, maxY, maxZ) e i suoi punti (x, y, z…) per
+        /// il riquadro di sezione e il disegno del tratto; null = tutto l'elemento.</summary>
+        public double[] Box, Path;
     }
 
     /// <summary>
@@ -126,7 +129,7 @@ namespace ModelProof
         {
             var items = new List<GeoItem>();
             double tol = Math.Max(tolMm, 1) / 304.8, allowed = Math.Max(allowedM, 0) / 0.3048;
-            var walls = new List<Tuple<Curve, double, BoundingBoxXYZ>>();   // asse del muro, mezzo spessore, ingombro
+            var walls = new List<Tuple<Curve, double, BoundingBoxXYZ, Wall>>();   // asse del muro, mezzo spessore, ingombro
             foreach (Wall w in Primary<Wall>(doc))
             {
                 try
@@ -137,7 +140,7 @@ namespace ModelProof
                     double shift = CenterShift(w);
                     Curve axis = lc.Curve.CreateTransformed(Transform.CreateTranslation(new XYZ(w.Orientation.X * shift, w.Orientation.Y * shift, 0)));
                     double half = w.WallType != null && w.WallType.Kind == WallKind.Basic ? w.Width / 2.0 : 0.1 / 0.3048;
-                    walls.Add(Tuple.Create(axis, half, bb));
+                    walls.Add(Tuple.Create(axis, half, bb, w));
                 }
                 catch { }
             }
@@ -190,7 +193,13 @@ namespace ModelProof
                                                 && t.Item2.Max.Y >= eb.Min.Y - m && t.Item2.Min.Y <= eb.Max.Y + m).ToList()
                                              : new List<Tuple<Floor, BoundingBoxXYZ>>();
                     double total = 0, free = 0;
+                    // tratti liberi: punti liberi consecutivi lungo ogni contorno (anche a cavallo tra due lati)
+                    var stretches = new List<List<Tuple<XYZ, double>>>();
                     foreach (CurveArray loop in sketch.Profile)
+                    {
+                        var runs = new List<List<Tuple<XYZ, double>>>();
+                        List<Tuple<XYZ, double>> cur = null;
+                        bool firstFree = false, started = false;
                         foreach (Curve edge in loop)
                         {
                             double len = edge.Length;
@@ -199,15 +208,41 @@ namespace ModelProof
                             {
                                 XYZ p = edge.Evaluate((k + 0.5) / n, true);
                                 total += len / n;
-                                if (near.Any(t => OnWall(t.Item1, t.Item2 + tol, p))) continue;
-                                if (nearRails.Any(c => OnWall(c, railTol, p))) continue;   // lungo una ringhiera
-                                if (nearFloors.Count > 0 && NextToFloor(edge, (k + 0.5) / n, p, eb.Max.Z, tol, nearFloors, floorSolids)) continue;
+                                bool isFree = !near.Any(t => OnWall(t.Item1, t.Item2 + tol, p))
+                                    && !nearRails.Any(c => OnWall(c, railTol, p))   // lungo una ringhiera
+                                    && !(nearFloors.Count > 0 && NextToFloor(edge, (k + 0.5) / n, p, eb.Max.Z, tol, nearFloors, floorSolids));
+                                if (!started) { firstFree = isFree; started = true; }
+                                if (!isFree) { cur = null; continue; }
                                 free += len / n;
+                                if (cur == null) { cur = new List<Tuple<XYZ, double>>(); runs.Add(cur); }
+                                cur.Add(Tuple.Create(p, len / n));
                             }
                         }
+                        // il contorno è chiuso: un tratto che arriva alla fine e uno che parte dall'inizio sono lo stesso
+                        if (runs.Count > 1 && firstFree && cur != null && cur == runs[runs.Count - 1])
+                        {
+                            runs[runs.Count - 1].AddRange(runs[0]);
+                            runs.RemoveAt(0);
+                        }
+                        stretches.AddRange(runs);
+                    }
                     if (free <= allowed) continue;
-                    items.Add(Item(doc, e, L.F("{0} m del perimetro su {1} m non stanno su un muro ({2}%)",
-                        M(free), M(total), Math.Round(100 * free / Math.Max(total, 1e-9))), free * 0.3048));
+                    // una riga per tratto libero (i più lunghi prima; al più 40 per elemento), con la causa e il punto
+                    int shown = 0;
+                    foreach (var st in stretches.OrderByDescending(r => r.Sum(x => x.Item2)))
+                    {
+                        double sl = st.Sum(x => x.Item2);
+                        if (shown >= 40) break;
+                        XYZ mid = st[st.Count / 2].Item1;
+                        string cause = PerimeterCause(walls, mid, eb, tol, m);
+                        GeoItem gi = Item(doc, e, L.F("tratto libero di {0} m ({1} m liberi su {2} m): {3}", M(sl), M(free), M(total), cause), sl * 0.3048);
+                        double minX = st.Min(x => x.Item1.X), minY = st.Min(x => x.Item1.Y), maxX = st.Max(x => x.Item1.X), maxY = st.Max(x => x.Item1.Y);
+                        gi.Box = new[] { minX, minY, eb.Min.Z, maxX, maxY, eb.Max.Z };
+                        gi.Spot = new[] { mid.X, mid.Y, mid.Z };
+                        gi.Path = st.SelectMany(x => new[] { x.Item1.X, x.Item1.Y, z }).ToArray();
+                        items.Add(gi);
+                        shown++;
+                    }
                 }
                 catch (Exception ex) { Log.Error("Perimetro su muri", ex); }
             }
@@ -477,6 +512,47 @@ namespace ModelProof
                 try { secondary = e.DesignOption != null && !e.DesignOption.IsPrimary; } catch { }
                 if (!secondary) yield return e;
             }
+        }
+
+        /// <summary>
+        /// Perché un tratto di bordo è libero: il muro più vicino in pianta (entro 1 m), a che distanza e se alla quota
+        /// dell'elemento o solo più in alto / più in basso; altrimenti «nessun muro entro 1 m». Il muro è citato con «#id».
+        /// </summary>
+        private static string PerimeterCause(List<Tuple<Curve, double, BoundingBoxXYZ, Wall>> walls, XYZ p, BoundingBoxXYZ eb, double tol, double m)
+        {
+            Tuple<Curve, double, BoundingBoxXYZ, Wall> best = null;
+            double bd = double.MaxValue;
+            foreach (var t in walls)
+            {
+                if (t.Item3.Max.X < p.X - m || t.Item3.Min.X > p.X + m || t.Item3.Max.Y < p.Y - m || t.Item3.Min.Y > p.Y + m) continue;
+                double dd = PlanDistance(t.Item1, t.Item2, p);
+                if (dd < bd) { bd = dd; best = t; }
+            }
+            if (best == null || bd > m) return L.T("nessun muro entro 1 m (bordo verso l'esterno o un'apertura?)");
+            string name = "";
+            try { name = best.Item4.WallType != null ? best.Item4.WallType.Name : ""; } catch { }
+            string who = "#" + best.Item4.Id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + (name.Length > 0 ? " " + name : "");
+            double dz = 0.3 / 0.3048;
+            bool level = best.Item3.Min.Z <= eb.Max.Z + dz && best.Item3.Max.Z >= eb.Min.Z - dz;
+            string cm = Math.Round(Math.Max(bd, 0) * 30.48).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!level)
+                return L.F("alla quota dell'elemento nessun muro; muro {0} a {1} cm in pianta ma solo da {2} a {3} m", who, cm,
+                    Math.Round(best.Item3.Min.Z * 0.3048, 2).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    Math.Round(best.Item3.Max.Z * 0.3048, 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return L.F("staccato {0} cm dal muro {1}", cm, who);
+        }
+
+        /// <summary>Distanza in pianta dalla faccia di un muro (asse e mezzo spessore); negativa = dentro.</summary>
+        private static double PlanDistance(Curve axis, double half, XYZ p)
+        {
+            try
+            {
+                var q = new XYZ(p.X, p.Y, axis.GetEndPoint(0).Z);
+                IntersectionResult r = axis.Project(q);
+                if (r == null) return double.MaxValue;
+                return new XYZ(q.X - r.XYZPoint.X, q.Y - r.XYZPoint.Y, 0).GetLength() - half;
+            }
+            catch { return double.MaxValue; }
         }
 
         private static GeoItem Item(Document doc, Element e, string problem, double measure)

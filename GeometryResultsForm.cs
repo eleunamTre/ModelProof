@@ -151,6 +151,18 @@ namespace ModelProof
                 long id = ((GeoItem)e.Item.Tag).Id;
                 if (e.Item.Checked) _excluded.Remove(id); else _excluded.Add(id);
                 e.Item.ForeColor = e.Item.Checked ? SystemColors.WindowText : UiTheme.Muted;
+                // più righe dello stesso elemento (tratti del perimetro): l'esclusione vale per l'elemento, tutte uguali
+                _filling = true;
+                try
+                {
+                    foreach (ListViewItem other in _list.Items)
+                        if (other != e.Item && ((GeoItem)other.Tag).Id == id && other.Checked != e.Item.Checked)
+                        {
+                            other.Checked = e.Item.Checked;
+                            other.ForeColor = e.Item.ForeColor;
+                        }
+                }
+                finally { _filling = false; }
                 LevelExclusions.Save(_docKey, _excluded, _kind);
                 UpdateStatus();
                 _paintTimer.Stop(); _paintTimer.Start();
@@ -389,6 +401,16 @@ namespace ModelProof
             var rows = _list.SelectedItems.Cast<ListViewItem>().ToList();
             var ids = rows.Select(i => ((GeoItem)i.Tag).Id).Distinct().ToList();
             if (ids.Count == 0 || _docKey.Length == 0) return;
+            GeoItem one = rows.Count == 1 ? (GeoItem)rows[0].Tag : null;
+            if (one != null && one.Box != null)
+            {
+                // tratto libero del perimetro: riquadro sul tratto e il tratto disegnato (senza isolare il muro citato)
+                _lastSent = new HashSet<long>(ids);
+                ShowElementHandler.PreviewPath = one.Path;
+                ShowElementHandler.Request(_docKey, ids, ShowMode.SectionBox, null, one.Box);
+                return;
+            }
+            ShowElementHandler.PreviewPath = null;
             List<long> others = Mentioned(rows);
             _lastSent = new HashSet<long>(ids.Concat(others));
             double[] spot = rows.Count == 1 ? ((GeoItem)rows[0].Tag).Spot : null;
@@ -413,7 +435,9 @@ namespace ModelProof
 
         private void UpdateStatus()
         {
-            int total = _all.Count(g => !CoveredByType(g)), excluded = _all.Count(g => !CoveredByType(g) && _excluded.Contains(g.Id));
+            // elementi, non righe (il perimetro ha una riga per tratto libero)
+            int total = _all.Where(g => !CoveredByType(g)).Select(g => g.Id).Distinct().Count(),
+                excluded = _all.Where(g => !CoveredByType(g) && _excluded.Contains(g.Id)).Select(g => g.Id).Distinct().Count();
             _status.Text = total == 0
                 ? L.T("Nessun problema trovato.")
                 : L.F("{0} elementi segnalati, {1} esclusi (salvati per il progetto). Togli la spunta a quelli che vanno bene; selezionando righe gli elementi si selezionano in Revit, doppio clic: riquadro di sezione attorno al problema.", total, excluded);

@@ -1522,3 +1522,10 @@ ModelProof – registro delle modifiche
      inferiore fino a 30 cm sopra quella superiore), non solo la faccia superiore. Provato su un modello: le
      ringhiere tolgono le aperture delle scale; il resto delle segnalazioni erano bordi davvero senza muro a quella
      quota (muro solo al piano sopra, muri dell'interrato non allineati di 11-15 cm).
+
+301. Perimetro di solai e controsoffitti: una riga per ogni tratto libero (i più lunghi prima, al più 40 per elemento),
+     non una per elemento. Ogni riga dice la lunghezza del tratto, il totale libero dell'elemento e la causa: il muro
+     più vicino in pianta («#id tipo») staccato di N cm, oppure «alla quota dell'elemento nessun muro; muro … solo da
+     … a … m», oppure «nessun muro entro 1 m». Doppio clic: riquadro di sezione stretto sul tratto (80 cm in pianta)
+     e il tratto disegnato in giallo sopra la vista (nessun elemento nel modello). L'esclusione (spunta) resta per
+     elemento: togliendola a un tratto si toglie a tutti i tratti di quell'elemento.
