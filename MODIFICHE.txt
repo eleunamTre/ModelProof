@@ -1503,3 +1503,7 @@ ModelProof – registro delle modifiche
 297. (294) Pannelli di facciata continua: la direzione dei due lati è la normale della loro faccia verticale più
      grande (anche per facciate curve), non l'orientamento dell'istanza, che per i pannelli può essere lungo la
      facciata: i locali si cercavano oltre le estremità del pannello, anche fuori dal muro esterno.
+
+298. (293/297) Porte, finestre e pannelli di facciata continua: la distanza a cui cercare i locali dai due lati usa lo
+     spessore del muro (o della facciata) che li ospita, non la geometria della famiglia: verificato su un modello,
+     per un pannello misurava 3,7 m e per una porta 1,4 m (anta aperta), e i punti finivano oltre il muro esterno.

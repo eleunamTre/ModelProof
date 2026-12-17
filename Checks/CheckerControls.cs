@@ -1281,10 +1281,20 @@ namespace ModelProof
                         // metà ingombro lungo la direzione dei lati, più 30 cm
                         // (spessore vero dell'elemento se si legge: in diagonale il riquadro allineato agli assi conta anche
                         // la larghezza e i punti finivano troppo lontano, anche fuori da un locale piccolo)
-                        double depth = fi != null ? LocalDepth(fi, dir) : e is Wall ? ((Wall)e).Width : -1;
-                        if (fi != null && fi.Host is Wall) try { depth = Math.Max(depth, ((Wall)fi.Host).Width); } catch { }   // finestra più sottile del muro
-                        // pannelli di facciata continua (geometria senza istanza da misurare): sottili
-                        if (depth <= 0 && fi != null && fi.Category != null && fi.Category.Id.Value == (long)BuiltInCategory.OST_CurtainWallPanels) depth = 0.5;
+                        double depth;
+                        if (TwoSided(fi))
+                        {
+                            // porte, finestre e pannelli: lo spessore del muro che li ospita (la geometria della famiglia
+                            // non va bene: comprende l'anta aperta di una porta, o per un pannello misura metri)
+                            depth = -1;
+                            try { if (fi.Host is Wall) depth = ((Wall)fi.Host).Width; } catch { }
+                            if (depth <= 0) depth = 0.5;
+                        }
+                        else
+                        {
+                            depth = fi != null ? LocalDepth(fi, dir) : e is Wall ? ((Wall)e).Width : -1;
+                            if (fi != null && fi.Host is Wall) try { depth = Math.Max(depth, ((Wall)fi.Host).Width); } catch { }
+                        }
                         double half = depth > 0 ? depth / 2.0 : (Math.Abs(dir.X) * (bb.Max.X - bb.Min.X) + Math.Abs(dir.Y) * (bb.Max.Y - bb.Min.Y)) / 2.0;
                         double off = half + 1.0;
                         double h = bb.Max.Z - bb.Min.Z;
