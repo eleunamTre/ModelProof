@@ -1546,3 +1546,7 @@ ModelProof – registro delle modifiche
 304. «funzione muri»: se ai due lati del muro c'è lo stesso locale, il muro non separa due ambienti (es. una veletta
      sopra un tetto, dentro il volume del locale sotto): non si valuta se è esterno o interno (riga OK con la
      spiegazione), invece di «muro esterno con locali da entrambi i lati».
+
+305. «funzione muri»: un muro con un locale da un lato solo e, dall'altro, un altro muro a contatto (muro doppio,
+     controparete) non si valuta: riga OK «da un lato un altro muro». Provato su un modello: 7 dei muri interni
+     segnalati erano così.

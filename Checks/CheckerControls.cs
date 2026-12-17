@@ -1393,6 +1393,11 @@ namespace ModelProof
                     rr.Issues.Add(MakeOkFor(rule, t, L.T("Locali ai lati"), "=", L.T("lo stesso locale da tutti e due i lati: non si valuta (es. veletta sopra un tetto)")));
                     continue;
                 }
+                if (sides == -3)
+                {
+                    rr.Issues.Add(MakeOkFor(rule, t, L.T("Locali ai lati"), "1", L.T("da un lato un altro muro (muro doppio o controparete): non si valuta")));
+                    continue;
+                }
                 if (sides < 0) continue;   // geometria non leggibile
                 string found = L.F("locali trovati: {0} lati su 2", sides);
                 if (ext && sides == 2)
@@ -1840,6 +1845,28 @@ namespace ModelProof
             return _outdoorRooms.Any(x => x.IsMatch(name.Trim()));
         }
 
+        /// <summary>Un altro muro passa per il punto (in pianta, dentro il suo spessore + 3 cm, alla sua quota).</summary>
+        private bool WallAt(Wall self, XYZ q)
+        {
+            try
+            {
+                double t = 0.1;
+                var box = new Outline(new XYZ(q.X - t, q.Y - t, q.Z - t), new XYZ(q.X + t, q.Y + t, q.Z + t));
+                foreach (Wall o in new FilteredElementCollector(_doc).OfClass(typeof(Wall)).WherePasses(new BoundingBoxIntersectsFilter(box)).Cast<Wall>())
+                {
+                    if (o.Id == self.Id) continue;
+                    var lc = o.Location as LocationCurve;
+                    if (lc == null || lc.Curve == null) continue;
+                    IntersectionResult r = lc.Curve.Project(new XYZ(q.X, q.Y, lc.Curve.GetEndPoint(0).Z));
+                    if (r == null) continue;
+                    double dd = new XYZ(q.X - r.XYZPoint.X, q.Y - r.XYZPoint.Y, 0).GetLength() - o.Width / 2.0;
+                    if (dd <= 0.03 / 0.3048) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         private int RoomSides(Wall w, Phase phase)
         {
             try
@@ -1882,6 +1909,20 @@ namespace ModelProof
                 // lo stesso locale da tutti e due i lati: il muro non separa due ambienti (es. una veletta sopra un tetto,
                 // dentro il volume del locale sotto): non si può dire se è esterno o interno
                 if (found[0] && found[1] && ids[0] == ids[1]) return -2;
+                // un lato senza locali perché contro un altro muro (muro doppio, controparete, rivestimento esterno):
+                // dal lato vuoto non si sa cosa ci sia dietro, non si valuta
+                if (found[0] != found[1])
+                {
+                    Transform d = c.ComputeDerivatives(0.5, true);
+                    XYZ tan = d.BasisX.Normalize();
+                    XYZ n = new XYZ(-tan.Y, tan.X, 0);
+                    if (!n.IsZeroLength())
+                    {
+                        double s = found[0] ? -1 : 1;
+                        XYZ q = new XYZ(d.Origin.X, d.Origin.Y, zs[0]) + n.Normalize() * ((w.Width / 2.0 + 0.05 / 0.3048) * s);
+                        if (WallAt(w, q)) return -3;
+                    }
+                }
                 return (found[0] ? 1 : 0) + (found[1] ? 1 : 0);
             }
             catch { return -1; }
