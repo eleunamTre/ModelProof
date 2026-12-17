@@ -1418,3 +1418,6 @@ ModelProof – registro delle modifiche
      selezionati (es. del modello aperto e di un file collegato, per le intersezioni) si fa un'annotazione sola, nel
      file del modello aperto: «muri ID: … e travi ID: … (File B)». Senza la spunta, come prima, una per file.
      La scelta si ricorda.
+
+281. Annotazioni scritte che nell'Excel non ci sono più: la domanda «Le rimetto?» ora dice quali sono (voce, file,
+     tema e testo; le prime 10, nell'ordine della checklist), e l'elenco completo va nel registro.

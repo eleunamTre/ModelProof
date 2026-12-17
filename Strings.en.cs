@@ -445,6 +445,9 @@ namespace ModelProof
             d["Scegli quali…"] = "Choose which…";
             d["No, lascialo a mano"] = "No, keep it hand-written";
             d["Più tardi"] = "Later";
+            d["non più nell'Excel:"] = "no longer in Excel:";
+            d["… e altre {0} (l'elenco completo è nel registro)"] = "… and {0} more (the full list is in the log)";
+            d["{0} annotazioni risultano già scritte ma nell'Excel non ci sono più: per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano."] = "{0} annotations are marked as written but are no longer in Excel: for example the checklist was restored from a copy, or the text was deleted by hand.";
             d["Una sola per più file"] = "One for several files";
             d["Con elementi di più file selezionati (es. del modello aperto e di un file collegato, per le intersezioni) si fa un'annotazione sola, nel file del modello aperto, con il file degli altri elementi tra parentesi. Senza: un'annotazione per ogni file."] = "With elements of several files selected (e.g. of the open model and of a linked file, for intersections) a single annotation is made, in the open model's file, with the file of the other elements in brackets. Without: one annotation per file.";
             d["Nota {0} scritta ma non richiamata nei commenti (nessun {0} in apice)."] = "Note {0} written but not referenced in the comments (no superscript {0}).";

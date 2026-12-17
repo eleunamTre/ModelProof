@@ -3960,8 +3960,19 @@ namespace ModelProof
                 List<NoteEntry> missing = _notes.MissingFromExcel(x);
                 if (missing.Count > 0)
                 {
-                    string missingVoci = string.Join(", ", missing.Select(e => e.Voce).Distinct().Take(10));
-                    int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più (voci {1}): per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano.", missing.Count, missingVoci) + "\n\n" +
+                    // l'elenco di cosa manca (voce, file, testo); tutto nel registro, le prime nella domanda
+                    Func<NoteEntry, string> line = e =>
+                    {
+                        string t = NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1");
+                        if ((e.Theme ?? "").Length > 0) t = e.Theme + " (" + t + ")";
+                        return "• " + e.Voce + ((e.File ?? "").Length > 0 ? "  " + e.File : "") + "  " + t;
+                    };
+                    var ordered = missing.OrderBy(e => _items.FindIndex(i => i.Id == e.Voce)).ThenBy(e => e.Order).ToList();
+                    foreach (NoteEntry e in ordered) Log.Write("Checklist", L.T("non più nell'Excel:") + " " + line(e).Substring(2));
+                    const int shown = 10;
+                    string list = string.Join("\n", ordered.Take(shown).Select(e => { string l = line(e); return l.Length > 110 ? l.Substring(0, 110) + "…" : l; }))
+                        + (ordered.Count > shown ? "\n" + L.F("… e altre {0} (l'elenco completo è nel registro)", ordered.Count - shown) : "");
+                    int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più: per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano.", missing.Count) + "\n\n" + list + "\n\n" +
                         L.T("Le rimetto? Si aggiungono solo quelle che mancano, le altre restano come sono."),
                         L.T("Rimettile"), L.T("No, le ho tolte io"), L.T("Annulla"));
                     if (c < 0 || c == 2) return;
