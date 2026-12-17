@@ -1471,3 +1471,6 @@ ModelProof – registro delle modifiche
      lati (né porte né muri) anche il locale in cui sta la loro parte alta. Vale uno qualsiasi, come per le porte.
      Prima si trovava solo il locale sotto (quello del punto di inserimento o del livello di Revit), e un lucernare
      dentro il locale del piano sopra con il suo numero risultava errato.
+
+291. (289) Falsi positivi visibili di base: in grigio, in fondo a ogni regola, con il loro numero nel titolo della
+     regola; «Mostra falsi positivi (N)» è spuntato e si toglie per nasconderli.

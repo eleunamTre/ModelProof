@@ -132,7 +132,8 @@ namespace ModelProof
             _onlyErrors.CheckedChanged += (s, e) => FillIssues();
             _follow = new CheckBox { Text = L.T("Seleziona nel modello"), AutoSize = true, Checked = true, Margin = new Padding(0, 4, 16, 0) };
             _count = new Label { AutoSize = true, Margin = new Padding(0, 6, 0, 0), ForeColor = UiTheme.Muted };
-            _showFalse = new CheckBox { Text = L.T("Mostra falsi positivi"), AutoSize = true, Margin = new Padding(0, 4, 16, 0), Visible = false };
+            // falsi positivi visibili di base (in grigio, in fondo a ogni regola): si tolgono dall'elenco solo a richiesta
+            _showFalse = new CheckBox { Text = L.T("Mostra falsi positivi"), AutoSize = true, Margin = new Padding(0, 4, 16, 0), Visible = false, Checked = true };
             _showFalse.CheckedChanged += (s, e) => FillIssues();
             bar.Controls.Add(_onlyErrors);
             bar.Controls.Add(_showFalse);
@@ -578,7 +579,7 @@ namespace ModelProof
             IOrderedEnumerable<Issue> ordered = null;
             foreach (var k in keys)
                 ordered = Then(ordered, all, k.Key, k.Value);
-            return ordered.ToList();
+            return ordered.OrderBy(i => i.FalsePositive).ToList();   // falsi positivi in fondo (ordine stabile)
         }
 
         private static IOrderedEnumerable<Issue> Then(IOrderedEnumerable<Issue> sofar, IEnumerable<Issue> all, int column, bool asc)
@@ -734,7 +735,9 @@ namespace ModelProof
                 {
                     int n = list.Count(x => x.Rule == i.Rule && !x.Ok && !x.FalsePositive);
                     int d = list.Count(x => x.Rule == i.Rule && x.Ok);
-                    g = new ListViewGroup(i.Rule, d == 0 ? L.F("{0}  –  {1} anomalie", i.Rule, n) : L.F("{0}  –  {1} anomalie, {2} OK", i.Rule, n, d));
+                    int fp = list.Count(x => x.Rule == i.Rule && !x.Ok && x.FalsePositive);
+                    g = new ListViewGroup(i.Rule, (d == 0 ? L.F("{0}  –  {1} anomalie", i.Rule, n) : L.F("{0}  –  {1} anomalie, {2} OK", i.Rule, n, d))
+                        + (fp > 0 ? ", " + L.F("{0} falsi positivi", fp) : ""));
                     groups[i.Rule] = g;
                     _issues.Groups.Add(g);
                 }
