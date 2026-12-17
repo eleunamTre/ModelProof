@@ -1300,6 +1300,23 @@ namespace ModelProof
                         }
                         if (empty.Count > 0) _emptySides[e.Id.Value] = empty;
                     }
+                    // elementi orizzontali tra due piani (solai, tetti, controsoffitti e ciò che vi è ospitato: lucernari,
+                    // botole…): stanno tra il locale sotto e quello sopra, come una porta tra due locali; vale l'uno o
+                    // l'altro (prima si trovava solo quello sotto, con il numero di quello sopra segnalato come errore)
+                    bool slab = e is Floor || e is RoofBase || e is Ceiling
+                        || fi != null && (fi.Host is Floor || fi.Host is RoofBase || fi.Host is Ceiling);
+                    // elementi senza due lati (lucernari, botole, arredi…): anche il locale in cui sta la loro parte alta
+                    // (un lucernare ospitato al piano di sotto ma che sporge nel locale sopra)
+                    if (slab || dir == null)
+                    {
+                        List<Phase> phases = RoomPhases();
+                        foreach (double z in slab ? new[] { bb.Max.Z + 0.3, bb.Min.Z - 0.3, bb.Max.Z - 0.1 } : new[] { bb.Max.Z - 0.1 })
+                        {
+                            XYZ pt = new XYZ(c.X, c.Y, z);
+                            if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
+                            else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                        }
+                    }
                     if (list.Count == 0)
                         foreach (double z in new[] { c.Z, bb.Max.Z + 0.3, bb.Min.Z + 0.3 })
                         {

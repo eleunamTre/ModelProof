@@ -1465,3 +1465,9 @@ ModelProof – registro delle modifiche
      li fa vedere in grigio. Nell'Excel restano nel foglio della sezione, in fondo, con «Falso positivo» nella
      colonna della verifica manuale e il motivo nelle note di verifica; nella sintesi il loro numero a parte. Nel
      CSV una colonna in più.
+
+290. Coerenza con il locale, elementi orizzontali: per solai, tetti, controsoffitti e gli elementi ospitati in essi
+     (lucernari, botole…) si cercano anche il locale subito sopra e quello subito sotto; per gli elementi senza due
+     lati (né porte né muri) anche il locale in cui sta la loro parte alta. Vale uno qualsiasi, come per le porte.
+     Prima si trovava solo il locale sotto (quello del punto di inserimento o del livello di Revit), e un lucernare
+     dentro il locale del piano sopra con il suo numero risultava errato.
