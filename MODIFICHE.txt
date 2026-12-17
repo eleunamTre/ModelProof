@@ -1537,3 +1537,8 @@ ModelProof – registro delle modifiche
      - elementi senza due lati (bordi solaio, ringhiere, piccoli pezzi di rivestimento…) e quelli con i due lati
        senza locali alla loro quota: i locali tutt'intorno, appena oltre l'ingombro (8 direzioni, in basso, a metà e
        appena sopra), non solo quello al centro del riquadro (spesso il locale sotto).
+
+303. «funzione muri»: nuova chiave «rivestimenti = …» (es. «ri ; re»): per quei muri la Function si controlla, i
+     locali ai lati no (un rivestimento sta su un muro: un locale da un lato solo è normale). Provato su un modello:
+     44 dei 74 avvisi erano rivestimenti interni; altri 9 erano muri esterni verso una terrazza (da mettere tra i
+     «locali_esterni» nel file regole).

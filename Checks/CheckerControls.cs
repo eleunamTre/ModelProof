@@ -1340,6 +1340,9 @@ namespace ModelProof
             bool error = rule.Severity == "errore";
             var outside = new HashSet<string>(ProjectConfig.SplitList(rule.Get("esterne"), ';'), StringComparer.Ordinal);
             var inside = new HashSet<string>(ProjectConfig.SplitList(rule.Get("interne"), ';'), StringComparer.Ordinal);
+            // rivestimenti (es. «ri ; re»): stanno su un muro, quindi un locale da un lato solo è normale; i locali ai lati
+            // non si controllano (la Function sì)
+            var finishes = new HashSet<string>(ProjectConfig.SplitList(rule.Get("rivestimenti"), ';'), StringComparer.Ordinal);
             // locali che rappresentano l'esterno (es. aree esterne): ai lati del muro contano come «nessun locale»
             // chiave «locali_esterni = nome ; nome*» (nomi dei locali, con * e ?)
             _outdoorRooms = ProjectConfig.SplitList(rule.Get("locali_esterni"), ';')
@@ -1382,7 +1385,8 @@ namespace ModelProof
                     }
                 }
 
-                // locali ai due lati
+                // locali ai due lati (non per i rivestimenti)
+                if (finishes.Contains(fu)) continue;
                 int sides = RoomSides(w, phase);
                 if (sides < 0) continue;   // geometria non leggibile
                 string found = L.F("locali trovati: {0} lati su 2", sides);
