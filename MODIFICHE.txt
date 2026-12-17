@@ -1474,3 +1474,8 @@ ModelProof – registro delle modifiche
 
 291. (289) Falsi positivi visibili di base: in grigio, in fondo a ogni regola, con il loro numero nel titolo della
      regola; «Mostra falsi positivi (N)» è spuntato e si toglie per nasconderli.
+
+292. Coerenza con il locale, elementi con due lati (finestre, muri, pannelli…): se da un lato alla quota
+     dell'elemento non c'è nessun locale, si scende in verticale fino a 3 m sotto l'elemento e vale il primo locale
+     trovato. Es. finestra alta in un tamburo sopra un atrio: il locale dell'atrio non arriva a quella quota e si
+     trovava solo il locale dall'altro lato (la terrazza), con il numero dell'atrio segnalato come errato.

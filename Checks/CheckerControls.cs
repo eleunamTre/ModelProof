@@ -1295,6 +1295,17 @@ namespace ModelProof
                                 if (phases.Count == 0) { r0 = _doc.GetRoomAtPoint(pt); add(r0); any |= r0 != null; }
                                 else foreach (Phase ph in phases) { r0 = _doc.GetRoomAtPoint(pt, ph); add(r0); any |= r0 != null; }
                             }
+                            // nessun locale alla quota dell'elemento da questo lato: si scende in verticale (fino a 3 m
+                            // sotto l'elemento). Es. una finestra alta in un tamburo o lucernario sopra un atrio: il locale
+                            // sotto non arriva fin lassù, ma è quello che l'elemento chiude
+                            if (!any)
+                                for (double z = zs.Min() - 1.0; z >= bb.Min.Z - 10.0 && !any; z -= 1.0)
+                                {
+                                    XYZ pt = new XYZ(c.X + sign * dir.X * off, c.Y + sign * dir.Y * off, z);
+                                    Room r0;
+                                    if (phases.Count == 0) { r0 = _doc.GetRoomAtPoint(pt); add(r0); any |= r0 != null; }
+                                    else foreach (Phase ph in phases) { r0 = _doc.GetRoomAtPoint(pt, ph); add(r0); any |= r0 != null; }
+                                }
                             // nessun locale da questo lato: si ricorda, per spiegare un'eventuale differenza (vedi RoomHint)
                             if (!any) empty.Add(new EmptySide { CX = c.X, CY = c.Y, Dir = new XYZ(sign * dir.X, sign * dir.Y, 0), Half = half, Zs = zs });
                         }
