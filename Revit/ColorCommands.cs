@@ -44,7 +44,7 @@ namespace ModelProof
                 // un'altra regola accesa per un altro modello resta nel suo modello; qui si accende per questo
                 List<KeyValuePair<Element, Transform>> items = ColorRules.Elements(doc, r);
                 bool cut = false;
-                int tris = items.Count == 0 ? 0 : ColorOverlay.On(Slot, doc, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
+                int tris = items.Count == 0 ? 0 : ColorOverlay.On(Slot, doc, doc.ActiveView as View3D, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
                 if (tris == 0)
                 {
                     TaskDialog.Show("ModelProof", L.F("«{0}»: nessun elemento da colorare in questo modello.", r.Label) + "\n\n" + r.Describe());

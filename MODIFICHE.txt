@@ -1606,3 +1606,7 @@ ModelProof – registro delle modifiche
 
 318. Pannello «Colori»: icone nello stile delle altre (Tools/Icons). I pulsanti delle regole hanno un cubo: acceso =
      facce nel colore della regola, spento = cubo grigio con un pallino del colore.
+
+319. Colori: (1) colori piatti con l'ombreggiatura nei vertici, senza le luci di Revit: in «Linee nascoste» le facce
+     venivano nere; (2) con il riquadro di sezione attivo il disegno si taglia sul riquadro (prima usciva e copriva i
+     muri tagliati) e il colore resta solo in quella vista; spostato il riquadro, si spegne e si riaccende.
