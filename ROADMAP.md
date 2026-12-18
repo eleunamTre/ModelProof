@@ -27,6 +27,8 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
   collegamenti) nella finestra e nell'Excel (MODIFICHE 13).
 
 ## Prossimi passi
+Priorità attuale: 16 (dal controllo manuale alla verifica), con 14 e 15.
+
 1. Prove sui modelli veri dei controlli di MODIFICHE 16 (parametri condivisi, codice categoria, funzione ammessa,
    categoria ammessa, funzione dei muri, numero del locale nella ZBS) e correzione dei falsi positivi.
 2. Uscite: checklist compilata (copia del modello, solo le colonne dell'esito, con anteprima modificabile; la parte
@@ -113,3 +115,21 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
     salvato accanto al modello, parametri scritti sugli elementi, o richiesta diretta all'altro plugin se caricato),
     con data dell'analisi e nuvola usata (avviso se l'analisi è più vecchia delle modifiche agli elementi). Nessun dato
     del progetto nel codice.
+16. PRIORITÀ: dal controllo manuale alla sola verifica. Obiettivo: quello che oggi si trova guardando il modello lo
+    trova il plugin, e a mano resta da confermare o scartare. Insieme a 14 (geometrici automatici) e 15 (nuvola).
+    a. Inventario dalle annotazioni già scritte (.mpnotes ed Excel delle checklist fatte): per ogni annotazione, se
+       un controllo l'avrebbe trovata, se si può automatizzare (e con che controllo) o se è di giudizio; elenco
+       ordinato per frequenza, da cui parte l'ordine dei lavori. Misura dei progressi: quota delle annotazioni di una
+       checklist già trovate dal plugin.
+    b. Incoerenze tra elementi analoghi («scelte differenti per la stessa tipologia di elementi»): gruppi di elementi
+       con lo stesso ruolo (sotto le finestre, rivestimenti, velette, pianerottoli…, da posizione rispetto a porte e
+       finestre, quota, categoria) e, dentro il gruppo, modi diversi di modellarli (categoria, famiglia, funzione,
+       spessore): avviso con le varianti e quanti elementi per variante; ruoli raffinati con le conferme dell'utente.
+    c. Raccordi che non tornano a vista: quasi allineamenti (scarti di 1–5 cm tra facce di muri quasi complanari, bordi
+       di solai quasi sul muro, basi e quote quasi uguali, aperture quasi allineate in facciata): uno scarto quasi
+       nullo ma non nullo è quasi sempre un errore.
+    d. «Trova simili»: da un'annotazione fatta a mano su elementi che il plugin non ha trovato, cercare nel modello
+       gli elementi nella stessa situazione (stesso tipo, posizione relativa, parametro); se ricapita, diventa una
+       regola.
+    e. Collegamento con PointDeviation (per 15): contratto minimo tra i due plugin (funzione pubblica dell'altro
+       plugin chiamata solo se caricato in Revit, nessuna dipendenza alla compilazione); da valutare.
