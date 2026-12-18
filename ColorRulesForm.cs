@@ -48,6 +48,13 @@ namespace ModelProof
             _instance.Show(new OwnerWindow(owner));
         }
 
+        /// <summary>Messaggio nella riga di stato della finestra aperta.</summary>
+        public static void Say(string text)
+        {
+            ColorRulesForm f = _instance;
+            if (f != null && !f.IsDisposed) f._status.Text = text;
+        }
+
         /// <summary>
         /// Colori cambiati dalla barra («Spegni / Riaccendi colori»): null = tutti spenti, altrimenti gli esiti delle
         /// regole riaccese. La finestra aperta aggiorna gli occhi.

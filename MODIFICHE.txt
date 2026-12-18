@@ -1645,3 +1645,6 @@ ModelProof – registro delle modifiche
 
 330. Icone: «Colori» resta il cubo con la ruota dei colori; l'interruttore mostra lo stato: colori accesi = cubo rosso,
      spenti = cubo grigio con il pallino rosso.
+
+331. «Accendi colori» senza regole con l'occhio acceso: apre la finestra Colori con il messaggio nella riga di stato,
+     invece di un avviso da chiudere (chiuso con Esc, la barra di Revit restava grigia per qualche secondo).

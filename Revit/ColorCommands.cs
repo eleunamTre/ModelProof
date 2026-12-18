@@ -18,14 +18,7 @@ namespace ModelProof
         {
             try
             {
-                ColorHandler.Init();
-                IntPtr owner = IntPtr.Zero;
-                try { owner = commandData.Application.MainWindowHandle; } catch { }
-                Document doc = commandData.Application.ActiveUIDocument.Document;
-                List<KeyValuePair<string, string>> cats;
-                Dictionary<string, List<string>> pars;
-                Scan(doc, out cats, out pars);
-                ColorRulesForm.ShowWindow(owner, cats, pars);
+                Open(commandData);
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -34,6 +27,19 @@ namespace ModelProof
                 message = ex.Message;
                 return Result.Failed;
             }
+        }
+
+        /// <summary>Apre (o porta davanti) la finestra Colori. Nel contesto dell'API.</summary>
+        public static void Open(ExternalCommandData commandData)
+        {
+            ColorHandler.Init();
+            IntPtr owner = IntPtr.Zero;
+            try { owner = commandData.Application.MainWindowHandle; } catch { }
+            Document doc = commandData.Application.ActiveUIDocument.Document;
+            List<KeyValuePair<string, string>> cats;
+            Dictionary<string, List<string>> pars;
+            Scan(doc, out cats, out pars);
+            ColorRulesForm.ShowWindow(owner, cats, pars);
         }
 
         /// <summary>Categorie con elementi nel modello o nei collegamenti, con i parametri di pochi loro elementi.</summary>
@@ -112,7 +118,10 @@ namespace ModelProof
                     List<ColorRule> visible = ColorRules.Load().Where(r => r.Visible).ToList();
                     if (visible.Count == 0)
                     {
-                        TaskDialog.Show("ModelProof", L.T("Nessuna regola con l'occhio acceso: aprile da «Colori»."));
+                        // niente da accendere: si apre la finestra (niente messaggio da chiudere, che con Esc lasciava
+                        // la barra di Revit grigia per qualche secondo)
+                        ColorsCommand.Open(commandData);
+                        ColorRulesForm.Say(L.T("Nessuna regola con l'occhio acceso: accendi l'occhio delle regole da colorare."));
                         return Result.Succeeded;
                     }
                     ColorToggle.MasterOn = true;
