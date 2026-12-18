@@ -1589,3 +1589,5 @@ ModelProof – registro delle modifiche
      scrive come nel Word aperto, poi lo salva. Prima si scriveva direttamente nel file: a volte il Word non veniva
      aggiornato o l'immagine non compariva. Senza Word installato si scrive ancora nel file. Se il Word si apre solo
      in lettura (bloccato), lo si dice e l'annotazione resta da scrivere.
+
+314. Annotazioni: la categoria Toposolid si scrive «toposolid» anche in italiano (singolare e plurale), non «toposolido».

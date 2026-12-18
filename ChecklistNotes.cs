@@ -1940,7 +1940,7 @@ namespace ModelProof
             { "Rooms", "locali" }, { "Spaces", "spazi" }, { "Areas", "aree" }, { "Project Information", "informazioni sul progetto" },
             { "Structural Framing", "travi" }, { "Gutters", "grondaie" }, { "Fascias", "fasce" }, { "Roof Soffits", "intradossi del tetto" }, { "Slab Edges", "bordi solaio" }, { "Structural Beam Systems", "sistemi di travi strutturali" }, { "Railings", "ringhiere" }, { "Top Rails", "corrimano superiori" },
             { "Handrails", "corrimano" }, { "Balusters", "balaustre" }, { "Supports", "supporti" }, { "Landings", "pianerottoli" },
-            { "Runs", "rampe" }, { "Stairs", "scale" }, { "Ramps", "rampe" }, { "Toposolid", "toposolidi" },
+            { "Runs", "rampe" }, { "Stairs", "scale" }, { "Ramps", "rampe" }, { "Toposolid", "toposolid" },
         };
 
         private static readonly Dictionary<string, string> Singular = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -1963,7 +1963,7 @@ namespace ModelProof
             { "dispositivi antincendio", "dispositivo antincendio" }, { "sprinkler", "sprinkler" }, { "canaline", "canalina" }, { "passerelle portacavi", "passerella" },
             { "estrusioni muro", "estrusione muro" }, { "circuiti elettrici", "circuito elettrico" }, { "bordi solaio", "bordo solaio" }, { "superfici topografiche", "superficie topografica" },
             { "vuoti", "vuoto" }, { "aperture", "apertura" }, { "lucernari", "lucernario" },
-            { "livelli", "livello" }, { "spazi", "spazio" }, { "fili", "filo" }, { "toposolidi", "toposolido" }, { "zone HVAC", "zona HVAC" },
+            { "livelli", "livello" }, { "spazi", "spazio" }, { "fili", "filo" }, { "zone HVAC", "zona HVAC" },
             { "sistemi di tubazioni", "sistema di tubazioni" }, { "sistemi di condotte", "sistema di condotte" },
             { "corrimano superiori", "corrimano superiore" }, { "griglie", "griglia" }, { "rampe", "rampa" }, { "pianerottoli", "pianerottolo" },
             { "supporti", "supporto" }, { "corrimano", "corrimano" }, { "balaustre", "balaustra" }, { "materiali", "materiale" },
