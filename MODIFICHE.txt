@@ -1629,3 +1629,5 @@ ModelProof – registro delle modifiche
 
 325. Di nuovo «Spegni colori» nella barra, accanto a «Colori»: spegne tutto senza aprire la finestra (se è aperta, gli
      occhi tornano spenti).
+
+326. «Colori» e «Spegni colori» nel loro pannello «Colori» (prima in Geometria).

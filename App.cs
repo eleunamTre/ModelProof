@@ -84,11 +84,6 @@ namespace ModelProof
             pGeo.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
                 "Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z.",
                 typeof(ProjectAvailability)));
-            pGeo.AddItem(Push("Colors", "Colori", asm, typeof(ColorsCommand), "colors",
-                "Regole colore: per ogni regola (categoria, condizione facoltativa su un parametro, colore, anche nei collegamenti) un occhio accende e spegne i colori nelle viste 3D. Il modello non cambia: il colore è disegnato sopra la vista.",
-                typeof(ProjectAvailability)));
-            pGeo.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
-                "Spegne tutti i colori accesi dalla finestra Colori, senza aprirla.", typeof(ProjectAvailability)));
             pGeo.AddSeparator();
             // pulsante diviso: un clic rilancia l'ultimo controllo usato, la freccia apre gli altri
             var checks = (SplitButton)pGeo.AddItem(new SplitButtonData("GeometryChecks", L.T("Controlli\ngeometrici")));
@@ -109,6 +104,14 @@ namespace ModelProof
                 Push("GeometryOptions", "Opzioni geometria", asm, typeof(GeometryOptionsCommand), "geooptions",
                 "Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici.",
                 typeof(ProjectAvailability)));
+
+            // colori: la finestra con le regole (un occhio per regola) e lo spegnimento di tutto
+            RibbonPanel pColors = app.CreateRibbonPanel(tabName, L.T("Colori"));
+            pColors.AddItem(Push("Colors", "Colori", asm, typeof(ColorsCommand), "colors",
+                "Regole colore: per ogni regola (categoria, condizione facoltativa su un parametro, colore, anche nei collegamenti) un occhio accende e spegne i colori nelle viste 3D. Il modello non cambia: il colore è disegnato sopra la vista.",
+                typeof(ProjectAvailability)));
+            pColors.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
+                "Spegne tutti i colori accesi dalla finestra Colori, senza aprirla.", typeof(ProjectAvailability)));
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
             pSettings.AddStackedItems(
