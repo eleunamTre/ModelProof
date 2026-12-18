@@ -1612,3 +1612,6 @@ ModelProof – registro delle modifiche
      muri tagliati) e il colore resta solo in quella vista; spostato il riquadro, si spegne e si riaccende.
 
 320. Pannello «Colori»: i pulsanti delle regole sono grandi come gli altri (prima piccoli, impilati a tre).
+
+321. Colori: il disegno sta 0,2 mm sopra le facce invece di 1,5 mm: copriva i piccoli dislivelli tra pavimento e muro
+     sotto le porte, proprio quelli da vedere.

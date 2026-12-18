@@ -23,7 +23,7 @@ namespace ModelProof
         // oltre questo si taglia (memoria della scheda video)
         public const int MaxTris = 1500000;
         // spostamento verso l'esterno della faccia, perché il colore non «sfarfalli» con la faccia dell'elemento
-        private const double Lift = 0.005;   // piedi, circa 1,5 mm
+        private const double Lift = 0.0007;  // piedi, circa 0,2 mm (con 1,5 mm il colore copriva i gradini più bassi sotto le porte)
 
         private sealed class Layer
         {
