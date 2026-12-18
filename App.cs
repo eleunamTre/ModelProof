@@ -127,7 +127,9 @@ namespace ModelProof
         private static PushButtonData Push(string name, string text, string assembly, Type command, string icon, string tooltip, Type availability)
         {
             var d = new PushButtonData(name, L.T(text), assembly, command.FullName);
-            d.AvailabilityClassName = availability.FullName;
+            // disponibilità di Revit per i comandi di progetto (vedi ProjectAvailability); classe propria solo per i
+            // pulsanti da usare anche senza documenti aperti
+            if (availability == typeof(AlwaysAvailable)) d.AvailabilityClassName = availability.FullName;
             // suggerimento: la prima frase subito, il resto se il mouse resta fermo
             string tip = L.T(tooltip);
             Match end = Regex.Match(tip, @"\. (?=\p{Lu}|«)");

@@ -16,6 +16,7 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
+            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             try
             {
                 Open(commandData);
@@ -103,6 +104,7 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
+            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             try
             {
                 ColorHandler.Init();
