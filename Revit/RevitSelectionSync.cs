@@ -25,6 +25,22 @@ namespace ModelProof
                     try { ChecklistNotesForm.OnRevitSelection(ChecklistSelection.Picked(doc, ChecklistSelection.References(e), e.GetSelectedElements())); }
                     catch (Exception ex) { Log.Error("Selezione checklist", ex); }
                 ICollection<ElementId> sel = e.GetSelectedElements();
+                // colori: gli elementi selezionati non si colorano, così si vede la selezione di Revit
+                try
+                {
+                    var keys = new HashSet<long>();
+                    if (sel != null) foreach (ElementId x in sel) keys.Add(x.Value);
+                    IList<Reference> refs = ChecklistSelection.References(e);
+                    if (refs != null)
+                        foreach (Reference r in refs)
+                            if (r.LinkedElementId != ElementId.InvalidElementId) keys.Add(ColorOverlay.SelKey(r.ElementId.Value, r.LinkedElementId.Value));
+                    if (ColorOverlay.SetSelection(keys))
+                    {
+                        var uiapp = sender as UIApplication;
+                        if (uiapp != null && uiapp.ActiveUIDocument != null) uiapp.ActiveUIDocument.RefreshActiveView();
+                    }
+                }
+                catch (Exception ex) { Log.Debug("Colori", ex.Message); }
                 if (sel == null || sel.Count == 0) return;
                 var ids = sel.Select(x => x.Value).ToList();
                 string key = Checker.DocumentKey(doc);

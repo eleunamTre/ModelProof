@@ -54,6 +54,17 @@ namespace ModelProof
         }
     }
 
+    /// <summary>Elemento da colorare: con la trasformazione verso il modello aperto e l'istanza del collegamento (-1 se
+    /// è del modello aperto).</summary>
+    internal sealed class ColorItem
+    {
+        public Element Element;
+        public Transform Transform;
+        public long Link = -1;
+        /// <summary>Chiave per la selezione: ID dell'elemento, oppure collegamento e ID nel collegamento.</summary>
+        public long Key { get { return ColorOverlay.SelKey(Link, Element.Id.Value); } }
+    }
+
     [DataContract]
     internal sealed class ColorRuleFile
     {
@@ -177,30 +188,30 @@ namespace ModelProof
         }
 
         /// <summary>Elementi della regola nel documento, con la trasformazione verso il documento aperto.</summary>
-        public static List<KeyValuePair<Element, Transform>> Elements(Document doc, ColorRule r)
+        public static List<ColorItem> Elements(Document doc, ColorRule r)
         {
-            var res = new List<KeyValuePair<Element, Transform>>();
+            var res = new List<ColorItem>();
             BuiltInCategory bic;
             if (!TryCategory(r, out bic)) return res;
-            Add(res, doc, bic, r, Transform.Identity);
+            Add(res, doc, bic, r, Transform.Identity, -1);
             if (r.Links)
                 foreach (RevitLinkInstance li in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
                 {
                     Document ld = null;
                     try { ld = li.GetLinkDocument(); } catch { }
-                    if (ld != null) Add(res, ld, bic, r, li.GetTotalTransform());
+                    if (ld != null) Add(res, ld, bic, r, li.GetTotalTransform(), li.Id.Value);
                 }
             return res;
         }
 
-        private static void Add(List<KeyValuePair<Element, Transform>> res, Document d, BuiltInCategory bic, ColorRule r, Transform t)
+        private static void Add(List<ColorItem> res, Document d, BuiltInCategory bic, ColorRule r, Transform t, long link)
         {
             foreach (Element e in new FilteredElementCollector(d).OfCategory(bic).WhereElementIsNotElementType())
             {
                 try
                 {
                     if (e.ViewSpecific) continue;
-                    if (Matches(r, e)) res.Add(new KeyValuePair<Element, Transform>(e, t));
+                    if (Matches(r, e)) res.Add(new ColorItem { Element = e, Transform = t, Link = link });
                 }
                 catch { }
             }

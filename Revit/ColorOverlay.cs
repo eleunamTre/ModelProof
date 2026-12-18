@@ -32,6 +32,7 @@ namespace ModelProof
             public byte R, G, B;
             public List<float> Pos = new List<float>();   // 9 valori per triangolo (già sollevati)
             public List<float> Nrm = new List<float>();   // 3 valori per triangolo
+            public List<long> Owner = new List<long>();   // per triangolo: chiave dell'elemento (per la selezione)
             public Outline Box;
             // buffer della scheda video per ogni vista (con il riquadro con cui sono stati fatti): con più viste 3D
             // aperte, ognuna ha i suoi e non si rifanno a ogni ridisegno
@@ -55,9 +56,33 @@ namespace ModelProof
         }
 
         private readonly object _lock = new object();
+        // elementi selezionati in Revit: non si colorano, così si vede l'evidenziazione della selezione di Revit
+        private HashSet<long> _selected = new HashSet<long>();
         private readonly Dictionary<string, Layer> _layers = new Dictionary<string, Layer>();
 
         public static string DocKey(Document d) { return d.PathName + "|" + d.Title; }
+
+        /// <summary>Chiave di un elemento per la selezione: l'ID, oppure collegamento e ID nel collegamento.</summary>
+        public static long SelKey(long link, long id) { return link < 0 ? id : (link + 1) * 4294967296L + id; }
+
+        /// <summary>
+        /// Selezione cambiata in Revit: gli elementi selezionati non si colorano (si ritagliano i buffer). true se cambia
+        /// qualcosa da ridisegnare.
+        /// </summary>
+        public static bool SetSelection(HashSet<long> keys)
+        {
+            if (_server == null) return false;
+            lock (_server._lock)
+            {
+                if (_server._layers.Count == 0) { _server._selected = keys; return false; }
+                if (_server._selected.SetEquals(keys)) return false;
+                bool touches = _server._layers.Values.Any(l => l.Owner.Any(o => keys.Contains(o) || _server._selected.Contains(o)));
+                _server._selected = keys;
+                if (!touches) return false;
+                foreach (Layer l in _server._layers.Values) foreach (Cache c in l.Views.Values) c.Key = null;
+                return true;
+            }
+        }
 
         public static bool IsOn(string id, Document doc)
         {
@@ -95,7 +120,7 @@ namespace ModelProof
         {
             foreach (Cache c in l.Views.Values) c.Free();
             l.Views.Clear();
-            l.Pos = new List<float>(); l.Nrm = new List<float>();
+            l.Pos = new List<float>(); l.Nrm = new List<float>(); l.Owner = new List<long>();
         }
 
         /// <summary>
@@ -117,7 +142,7 @@ namespace ModelProof
         }
 
         /// <summary>Accende la regola: triangola gli elementi. Restituisce i triangoli (0 = niente da disegnare).</summary>
-        public static int On(string id, Document doc, List<KeyValuePair<Element, Transform>> items, byte r, byte g, byte b, out bool cut)
+        public static int On(string id, Document doc, List<ColorItem> items, byte r, byte g, byte b, out bool cut)
         {
             cut = false;
             ColorOverlay s = Ensure();
@@ -129,8 +154,8 @@ namespace ModelProof
                 if (layer.Tris >= MaxTris) { cut = true; break; }
                 try
                 {
-                    GeometryElement ge = kv.Key.get_Geometry(opt);
-                    if (ge != null) Collect(ge, kv.Value, layer);
+                    GeometryElement ge = kv.Element.get_Geometry(opt);
+                    if (ge != null) Collect(ge, kv.Transform, layer, kv.Key);
                 }
                 catch { }
             }
@@ -146,7 +171,7 @@ namespace ModelProof
             return count;
         }
 
-        private static void Collect(GeometryElement ge, Transform t, Layer l)
+        private static void Collect(GeometryElement ge, Transform t, Layer l, long owner)
         {
             foreach (GeometryObject o in ge)
             {
@@ -156,21 +181,21 @@ namespace ModelProof
                 {
                     foreach (Face f in so.Faces)
                     {
-                        try { AddMesh(f.Triangulate(), t, l); } catch { }
+                        try { AddMesh(f.Triangulate(), t, l, owner); } catch { }
                     }
                     continue;
                 }
                 Mesh m = o as Mesh;
-                if (m != null) { AddMesh(m, t, l); continue; }
+                if (m != null) { AddMesh(m, t, l, owner); continue; }
                 GeometryInstance gi = o as GeometryInstance;
                 if (gi != null)
                 {
-                    try { Collect(gi.GetInstanceGeometry(), t, l); } catch { }
+                    try { Collect(gi.GetInstanceGeometry(), t, l, owner); } catch { }
                 }
             }
         }
 
-        private static void AddMesh(Mesh m, Transform t, Layer l)
+        private static void AddMesh(Mesh m, Transform t, Layer l, long owner)
         {
             for (int i = 0; i < m.NumTriangles; i++)
             {
@@ -187,6 +212,7 @@ namespace ModelProof
                     if (l.Box == null) l.Box = new Outline(p, p); else l.Box.AddPoint(p);
                 }
                 l.Nrm.Add((float)n.X); l.Nrm.Add((float)n.Y); l.Nrm.Add((float)n.Z);
+                l.Owner.Add(owner);
             }
         }
 
@@ -287,7 +313,7 @@ namespace ModelProof
                         // riquadro spostato: si ritaglia (solo per questa vista)
                         Cache c;
                         if (!l.Views.TryGetValue(view.Id.Value, out c)) l.Views[view.Id.Value] = c = new Cache();
-                        if (c.Key != boxKey) { Rebuild(l, c, sb); c.Key = boxKey; }
+                        if (c.Key != boxKey) { Rebuild(l, c, sb, _selected); c.Key = boxKey; }
                         for (int i = 0; i < c.Vb.Count; i++)
                             DrawContext.FlushBuffer(c.Vb[i], c.Counts[i] * 3, c.Ib[i], c.Counts[i] * 3, vf, fx, PrimitiveType.TriangleList, 0, c.Counts[i]);
                     }
@@ -296,7 +322,7 @@ namespace ModelProof
         }
 
         /// <summary>Buffer della scheda video, tagliati sul riquadro (se c'è), a blocchi. Sul thread di disegno di Revit.</summary>
-        private static void Rebuild(Layer l, Cache cache, BoundingBoxXYZ sb)
+        private static void Rebuild(Layer l, Cache cache, BoundingBoxXYZ sb, HashSet<long> selected)
         {
             cache.Free();
             if (l.Tris == 0) return;
@@ -310,6 +336,7 @@ namespace ModelProof
             int total = l.Tris;
             for (int i = 0; i < total; i++)
             {
+                if (selected.Count > 0 && selected.Contains(l.Owner[i])) continue;   // selezionato: lo evidenzia Revit
                 var n = new XYZ(l.Nrm[3 * i], l.Nrm[3 * i + 1], l.Nrm[3 * i + 2]);
                 // facce rivolte verso l'alto più chiare, verticali più scure: il volume si legge anche senza luci
                 double f = 0.72 + 0.28 * Math.Abs(n.DotProduct(light));

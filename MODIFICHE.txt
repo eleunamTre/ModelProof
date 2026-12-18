@@ -1664,3 +1664,6 @@ ModelProof – registro delle modifiche
 336. Annotazioni: nomi dati dal nome della famiglia o del tipo, dalle regole («nomi_per_famiglia» in [CHECKLIST]:
      «inizio del nome: singolare / plurale ; …»). Es. modelli generici usati come vuoti: «vuoto ID: …» invece di
      «modello generico ID: …».
+
+337. Colori: gli elementi selezionati in Revit (anche quelli dei collegamenti) non si colorano, così si vede
+     l'evidenziazione blu della selezione; tornano colorati quando si deselezionano.
