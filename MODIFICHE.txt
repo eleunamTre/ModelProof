@@ -1567,3 +1567,5 @@ ModelProof – registro delle modifiche
      il centro: una scala dentro un locale è di quel locale). Un elemento con due lati ma senza locali né da una parte
      né dall'altra (es. i muretti delle bocche di lupo contro terra) non si confronta più: tutt'intorno si trovava il
      locale interrato oltre il muro. Verificato sul modello: restano i 2 errori veri.
+
+309. Numerazione: con un numero solo mancante il messaggio è al singolare («gruppo X: manca il numero 1 (ultimo 14)»).

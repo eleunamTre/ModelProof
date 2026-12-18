@@ -558,7 +558,9 @@ namespace ModelProof
                         rr.Issues.Add(new Issue
                         {
                             Rule = rule.Name, Error = rule.Gaps == "errore", Kind = IssueKind.Numerazione, Field = rule.Fields[0],
-                            Message = L.F("gruppo {0}: mancano i numeri {1} (ultimo {2})", label, Shorten(missing), max)
+                            Message = missing.Count == 1
+                                ? L.F("gruppo {0}: manca il numero {1} (ultimo {2})", label, Shorten(missing), max)
+                                : L.F("gruppo {0}: mancano i numeri {1} (ultimo {2})", label, Shorten(missing), max)
                         });
                 }
             }

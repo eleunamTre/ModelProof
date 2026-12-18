@@ -135,6 +135,7 @@ namespace ModelProof
             d["controllo: {0}"] = "check: {0}";
             d["errore"] = "error";
             d["gruppo {0}: mancano i numeri {1} (ultimo {2})"] = "group {0}: numbers {1} are missing (last {2})";
+            d["gruppo {0}: manca il numero {1} (ultimo {2})"] = "group {0}: number {1} is missing (last {2})";
             d["il collegamento {0} ha codice edificio «{1}», questo modello «{2}»"] = "the {0} link has building code «{1}», this model «{2}»";
             d["in {0} la quota è {1} m: scarto {2:F1} mm"] = "in {0} the elevation is {1} m: offset {2:F1} mm";
             d["interrotta da un errore: {0}"] = "stopped by an error: {0}";
