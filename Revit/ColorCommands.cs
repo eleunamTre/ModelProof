@@ -115,15 +115,9 @@ namespace ModelProof
                 }
                 else
                 {
-                    List<ColorRule> visible = ColorRules.Load().Where(r => r.Visible).ToList();
-                    if (visible.Count == 0)
-                    {
-                        // niente da accendere: si apre la finestra (niente messaggio da chiudere, che con Esc lasciava
-                        // la barra di Revit grigia per qualche secondo)
-                        ColorsCommand.Open(commandData);
-                        ColorRulesForm.Say(L.T("Nessuna regola con l'occhio acceso: accendi l'occhio delle regole da colorare."));
-                        return Result.Succeeded;
-                    }
+                    List<ColorRule> all = ColorRules.Load();
+                    List<ColorRule> visible = ColorRules.ShowAllIfNone(all);
+                    if (visible.Count == 0) { ColorsCommand.Open(commandData); return Result.Succeeded; }   // nessuna regola: si apre la finestra
                     ColorToggle.MasterOn = true;
                     ColorRulesForm.Refresh(visible.Select(r => ColorHandler.TurnOn(uidoc.Document, r)).ToList());
                 }
@@ -224,7 +218,7 @@ namespace ModelProof
                     {
                         ColorOverlay.AllOff();
                         ColorToggle.MasterOn = w.Item2;
-                        if (w.Item2) foreach (ColorRule v in ColorRules.Load().Where(x => x.Visible)) results.Add(TurnOn(doc, v));
+                        if (w.Item2) foreach (ColorRule v in ColorRules.ShowAllIfNone(ColorRules.Load())) results.Add(TurnOn(doc, v));
                         continue;
                     }
                     var res = new ColorResult { Id = r.Id };

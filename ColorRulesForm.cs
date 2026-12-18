@@ -209,7 +209,13 @@ namespace ModelProof
             _master.Click += (s, e) =>
             {
                 bool on = !ColorToggle.MasterOn;
-                if (on && !_rules.Any(r => r.Visible)) { _status.Text = L.T("Nessuna regola con l'occhio acceso."); return; }
+                if (on && !_rules.Any(r => !r.IsEmpty)) { _status.Text = L.T("Nessuna regola: «+ Nuova regola» per aggiungerne una."); return; }
+                if (on && !_rules.Any(r => r.Visible && !r.IsEmpty))
+                {
+                    // nessun occhio acceso: si accendono tutte
+                    ColorRules.ShowAllIfNone(_rules);
+                    foreach (DataGridViewRow g in _grid.Rows) PaintEye(g);
+                }
                 ColorToggle.MasterOn = on;
                 PaintMaster();
                 _status.Text = on ? L.T("Accendo i colori…") : L.T("Colori spenti: gli occhi restano come sono, «Accendi colori» li riaccende.");
@@ -361,6 +367,7 @@ namespace ModelProof
                     _busy.Remove(res.Id);
                     DataGridViewRow g = _grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(x => ((ColorRule)x.Tag).Id == res.Id);
                     if (g == null) continue;
+                    if (res.On) ((ColorRule)g.Tag).Visible = true;   // accesa dalla barra con tutti gli occhi spenti
                     PaintEye(g);
                     string name = RuleName((ColorRule)g.Tag, g);
                     if (res.Error != null) msg = L.F("«{0}»: {1}.", name, res.Error);

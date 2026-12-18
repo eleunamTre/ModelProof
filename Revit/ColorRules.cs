@@ -113,6 +113,21 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Regole colori", ex); }
         }
 
+        /// <summary>
+        /// Regole da colorare: quelle con l'occhio acceso; se nessuna ha l'occhio acceso, tutte quelle complete (e il loro
+        /// occhio si accende e si salva).
+        /// </summary>
+        public static List<ColorRule> ShowAllIfNone(List<ColorRule> rules)
+        {
+            List<ColorRule> visible = rules.Where(r => r.Visible && !r.IsEmpty).ToList();
+            if (visible.Count > 0) return visible;
+            visible = rules.Where(r => !r.IsEmpty).ToList();
+            if (visible.Count == 0) return visible;
+            foreach (ColorRule r in visible) r.Visible = true;
+            Save(rules);
+            return visible;
+        }
+
         // ------------------------------------------------------------------ elementi della regola
 
         /// <summary>Valore del parametro come si legge in Revit (istanza, altrimenti tipo); null se non c'è.</summary>
