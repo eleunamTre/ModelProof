@@ -19,6 +19,7 @@ namespace ModelProof
         private readonly List<ColorRule> _start;
         private readonly DataGridView _grid;
         private readonly List<KeyValuePair<string, string>> _cats;
+        private readonly Dictionary<string, List<string>> _pars;   // categoria → parametri dei suoi elementi
         private const string None = "—";
 
         private sealed class CatItem
@@ -27,8 +28,10 @@ namespace ModelProof
             public override string ToString() { return Name; }
         }
 
-        public ColorRulesForm(List<ColorRule> rules, List<KeyValuePair<string, string>> categories, int focus)
+        public ColorRulesForm(List<ColorRule> rules, List<KeyValuePair<string, string>> categories,
+            Dictionary<string, List<string>> parameters, int focus)
         {
+            _pars = parameters ?? new Dictionary<string, List<string>>();
             _start = rules.Select(Clone).ToList();
             _cats = categories ?? new List<KeyValuePair<string, string>>();
             Changed = new HashSet<int>();
@@ -50,7 +53,7 @@ namespace ModelProof
                 AutoSize = true,
                 MaximumSize = new Size(960, 0),
                 Margin = new Padding(0, 0, 0, 8),
-                Text = L.T("Ogni riga è un pulsante del pannello Colori: clic = gli elementi si colorano nelle viste 3D, altro clic = si spengono. Il modello non cambia. Parametro facoltativo (nome come in Proprietà, di istanza o di tipo); vuoto = tutta la categoria.")
+                Text = L.T("Ogni riga è un pulsante del pannello Colori: clic = gli elementi si colorano nelle viste 3D, altro clic = si spengono. Il modello non cambia. Nel menu solo le categorie presenti nel modello o nei collegamenti e, per ognuna, i parametri dei suoi elementi; parametro «—» = tutta la categoria.")
             });
 
             _grid = new DataGridView
@@ -76,7 +79,7 @@ namespace ModelProof
             foreach (ColorRule r in rules)
                 if (!r.IsEmpty && !_cats.Any(c => c.Key == r.Category)) cat.Items.Add(CatName(r));   // categoria non in questo modello
             _grid.Columns.Add(cat);
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "par", HeaderText = L.T("Parametro"), FillWeight = 70 });
+            _grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "par", HeaderText = L.T("Parametro"), FillWeight = 80, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton });
             var cond = new DataGridViewComboBoxColumn { Name = "cond", HeaderText = L.T("Condizione"), FillWeight = 55, FlatStyle = FlatStyle.Flat };
             foreach (string c in ColorRules.Conditions) cond.Items.Add(ColorRules.ConditionText(c));
             _grid.Columns.Add(cond);
@@ -92,7 +95,7 @@ namespace ModelProof
                 g.Cells["n"].Value = (i + 1).ToString();
                 g.Cells["name"].Value = r.Name;
                 g.Cells["cat"].Value = r.IsEmpty ? None : CatName(r);
-                g.Cells["par"].Value = r.Parameter;
+                FillParams(g, r.IsEmpty ? null : r.Category, r.Parameter);
                 g.Cells["cond"].Value = ColorRules.ConditionText(string.IsNullOrEmpty(r.Condition) ? "uguale" : r.Condition);
                 g.Cells["val"].Value = r.Value;
                 g.Cells["lnk"].Value = r.Links;
@@ -106,7 +109,18 @@ namespace ModelProof
                 using (var cd = new ColorDialog { Color = (Color)g.Tag, FullOpen = true, AnyColor = true })
                     if (cd.ShowDialog(this) == DialogResult.OK) { g.Tag = cd.Color; PaintColor(g); }
             };
-            _grid.CurrentCellDirtyStateChanged += (s, e) => { if (_grid.IsCurrentCellDirty && _grid.CurrentCell is DataGridViewCheckBoxCell) _grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+            _grid.CurrentCellDirtyStateChanged += (s, e) =>
+            {
+                if (_grid.IsCurrentCellDirty && (_grid.CurrentCell is DataGridViewCheckBoxCell || _grid.CurrentCell is DataGridViewComboBoxCell))
+                    _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+            };
+            // categoria cambiata: nel menu dei parametri quelli dei suoi elementi
+            _grid.CellValueChanged += (s, e) =>
+            {
+                if (e.RowIndex < 0 || _grid.Columns[e.ColumnIndex].Name != "cat") return;
+                DataGridViewRow g = _grid.Rows[e.RowIndex];
+                FillParams(g, CatCode(S(g.Cells["cat"].Value), g.Index), S(g.Cells["par"].Value));
+            };
             _grid.DataError += (s, e) => { e.ThrowException = false; };
             root.Controls.Add(_grid);
 
@@ -119,7 +133,7 @@ namespace ModelProof
             {
                 if (_grid.CurrentCell == null) return;
                 DataGridViewRow g = _grid.Rows[_grid.CurrentCell.RowIndex];
-                g.Cells["name"].Value = ""; g.Cells["cat"].Value = None; g.Cells["par"].Value = "";
+                g.Cells["name"].Value = ""; g.Cells["cat"].Value = None; FillParams(g, null, "");
                 g.Cells["val"].Value = ""; g.Cells["lnk"].Value = false;
             };
             buttons.Controls.Add(ok);
@@ -133,6 +147,26 @@ namespace ModelProof
             UiTheme.StyleButton(cancel, false);
             UiTheme.StyleButton(clear, false);
             if (focus >= 0 && focus < _grid.Rows.Count) Shown += (s, e) => { _grid.CurrentCell = _grid.Rows[focus].Cells["cat"]; };
+        }
+
+        /// <summary>Menu dei parametri della riga: «—» (tutta la categoria) e i parametri della categoria.</summary>
+        private void FillParams(DataGridViewRow g, string catCode, string current)
+        {
+            var cell = (DataGridViewComboBoxCell)g.Cells["par"];
+            cell.Items.Clear();
+            cell.Items.Add(None);
+            List<string> names;
+            if (catCode != null && _pars.TryGetValue(catCode, out names)) foreach (string n in names) cell.Items.Add(n);
+            current = (current ?? "").Trim();
+            if (current.Length > 0 && !cell.Items.Contains(current)) cell.Items.Add(current);   // salvato ma non nei primi elementi
+            cell.Value = current.Length > 0 ? current : None;
+        }
+
+        private string CatCode(string name, int row)
+        {
+            if (name.Length == 0 || name == None) return null;
+            foreach (var kv in _cats) if (kv.Value == name) return kv.Key;
+            return row >= 0 && row < _start.Count ? _start[row].Category : null;
         }
 
         private string CatName(ColorRule r)
@@ -178,6 +212,7 @@ namespace ModelProof
                 }
                 r.Name = S(g.Cells["name"].Value);
                 r.Parameter = S(g.Cells["par"].Value);
+                if (r.Parameter == None) r.Parameter = "";
                 string condText = S(g.Cells["cond"].Value);
                 r.Condition = ColorRules.Conditions.FirstOrDefault(c => ColorRules.ConditionText(c) == condText) ?? "uguale";
                 r.Value = S(g.Cells["val"].Value);

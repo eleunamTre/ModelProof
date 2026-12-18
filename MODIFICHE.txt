@@ -1600,3 +1600,6 @@ ModelProof – registro delle modifiche
      spegnerle tutte. Il disegno è quello del momento in cui si accende: dopo modifiche si spegne e si riaccende.
 
 316. Pannello «Colori»: si vedono solo i pulsanti con una regola; i nuovi si aggiungono da «Configura colori».
+
+317. «Configura colori»: nel menu delle categorie solo quelle con elementi nel modello o nei collegamenti; il parametro
+     si sceglie da un menu con i parametri (di istanza e di tipo) degli elementi della categoria, «—» = tutta la categoria.

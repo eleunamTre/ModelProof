@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Media.Imaging;
 using W = System.Windows;
 using WM = System.Windows.Media;
@@ -104,13 +105,30 @@ namespace ModelProof
             }
         }
 
+        private static void AddNames(HashSet<string> names, Element e)
+        {
+            if (e == null) return;
+            foreach (Parameter p in e.Parameters)
+            {
+                try { string n = p.Definition != null ? p.Definition.Name : null; if (!string.IsNullOrWhiteSpace(n)) names.Add(n); }
+                catch { }
+            }
+        }
+
         /// <summary>Apre la configurazione (con la riga «focus» selezionata); true se salvata.</summary>
         public static bool Configure(ExternalCommandData data, int focus)
         {
             IntPtr owner = IntPtr.Zero;
             try { owner = data.Application.MainWindowHandle; } catch { }
             Document doc = data.Application.ActiveUIDocument.Document;
+            // solo le categorie con elementi nel modello o nei collegamenti, con i parametri dei loro elementi
+            var docs = new List<Document> { doc };
+            foreach (RevitLinkInstance li in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
+            {
+                try { Document ld = li.GetLinkDocument(); if (ld != null && !docs.Contains(ld)) docs.Add(ld); } catch { }
+            }
             var cats = new List<KeyValuePair<string, string>>();   // OST_… → nome
+            var pars = new Dictionary<string, List<string>>();
             foreach (Category c in doc.Settings.Categories)
             {
                 try
@@ -118,13 +136,30 @@ namespace ModelProof
                     if (c.CategoryType != CategoryType.Model) continue;
                     BuiltInCategory bic = (BuiltInCategory)(int)c.Id.Value;
                     if (bic == BuiltInCategory.INVALID || !Enum.IsDefined(typeof(BuiltInCategory), bic)) continue;
+                    var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    bool any = false;
+                    foreach (Document d in docs)
+                    {
+                        int n = 0;
+                        foreach (Element e in new FilteredElementCollector(d).OfCategory(bic).WhereElementIsNotElementType())
+                        {
+                            if (e.ViewSpecific) continue;
+                            any = true;
+                            AddNames(names, e);
+                            ElementId t = e.GetTypeId();
+                            if (t != null && t != ElementId.InvalidElementId) AddNames(names, d.GetElement(t));
+                            if (++n >= 3) break;   // i parametri di pochi elementi bastano
+                        }
+                    }
+                    if (!any) continue;
                     cats.Add(new KeyValuePair<string, string>(bic.ToString(), c.Name));
+                    pars[bic.ToString()] = names.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
                 }
                 catch { }
             }
             cats.Sort((a, b) => string.Compare(a.Value, b.Value, StringComparison.CurrentCultureIgnoreCase));
             List<ColorRule> rules = ColorRules.Load();
-            using (var f = new ColorRulesForm(rules, cats, focus))
+            using (var f = new ColorRulesForm(rules, cats, pars, focus))
             {
                 if (f.ShowDialog(new OwnerWindow(owner)) != System.Windows.Forms.DialogResult.OK) return false;
                 ColorRules.Save(f.Rules);

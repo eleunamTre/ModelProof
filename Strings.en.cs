@@ -910,7 +910,7 @@ namespace ModelProof
             d["Colori"] = "Colors";
             d["Nessuna regola: clic per sceglierla."] = "No rule: click to choose it.";
             d["Nome del pulsante"] = "Button name";
-            d["Ogni riga è un pulsante del pannello Colori: clic = gli elementi si colorano nelle viste 3D, altro clic = si spengono. Il modello non cambia. Parametro facoltativo (nome come in Proprietà, di istanza o di tipo); vuoto = tutta la categoria."] = "Each row is a button of the Colors panel: click = the elements are colored in 3D views, click again = turned off. The model does not change. Parameter optional (name as in Properties, instance or type); empty = the whole category.";
+            d["Ogni riga è un pulsante del pannello Colori: clic = gli elementi si colorano nelle viste 3D, altro clic = si spengono. Il modello non cambia. Nel menu solo le categorie presenti nel modello o nei collegamenti e, per ognuna, i parametri dei suoi elementi; parametro «—» = tutta la categoria."] = "Each row is a button of the Colors panel: click = the elements are colored in 3D views, click again = turned off. The model does not change. The menu lists only the categories in the model or in links and, for each, the parameters of its elements; parameter «—» = the whole category.";
             d["Riga {0}: manca il valore da confrontare (oppure scegli «vuoto» / «non vuoto»)."] = "Row {0}: the value to compare is missing (or choose «empty» / «not empty»).";
             d["Riga {0}: manca la categoria."] = "Row {0}: the category is missing.";
             d["Salva"] = "Save";
