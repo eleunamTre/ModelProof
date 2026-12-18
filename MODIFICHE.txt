@@ -1648,3 +1648,7 @@ ModelProof – registro delle modifiche
 
 331. «Accendi colori» senza regole con l'occhio acceso: apre la finestra Colori con il messaggio nella riga di stato,
      invece di un avviso da chiudere (chiuso con Esc, la barra di Revit restava grigia per qualche secondo).
+
+332. Colori: i triangoli di ogni regola restano in memoria interi e si tagliano sul riquadro di sezione al momento del
+     disegno: allargando o spostando il riquadro il colore lo segue da solo (prima restava tagliato sul riquadro di
+     quando si era acceso), e la regola si vede in tutte le viste 3D, ognuna con il suo riquadro.

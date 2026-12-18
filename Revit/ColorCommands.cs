@@ -255,7 +255,7 @@ namespace ModelProof
                 if (r.IsEmpty) { ColorOverlay.Off(r.Id); res.Error = L.T("manca la categoria"); return res; }
                 List<KeyValuePair<Element, Transform>> items = ColorRules.Elements(doc, r);
                 bool cut = false;
-                int tris = items.Count == 0 ? 0 : ColorOverlay.On(r.Id, doc, doc.ActiveView as View3D, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
+                int tris = items.Count == 0 ? 0 : ColorOverlay.On(r.Id, doc, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
                 if (tris == 0) { ColorOverlay.Off(r.Id); res.Error = L.T("nessun elemento in questo modello"); return res; }
                 res.On = true;
                 res.Elements = items.Count;

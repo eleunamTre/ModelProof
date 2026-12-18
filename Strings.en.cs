@@ -938,7 +938,7 @@ namespace ModelProof
             d["+ Nuova regola"] = "+ New rule";
             d["Acceso: clic per spegnere"] = "On: click to turn off";
             d["Spento: clic per accendere"] = "Off: click to turn on";
-            d["Clic sull'occhio: gli elementi della regola si colorano nelle viste 3D (con il riquadro di sezione, solo nella vista attiva); altro clic: si spengono. Il modello non cambia. Parametro «—» = tutta la categoria. Le modifiche si salvano subito."] = "Click the eye: the elements of the rule are colored in 3D views (with a section box, only in the active view); click again: turned off. The model does not change. Parameter «—» = the whole category. Changes are saved at once.";
+            d["Clic sull'occhio: gli elementi della regola si colorano nelle viste 3D (anche spostando il riquadro di sezione); altro clic: si spengono. Il modello non cambia. Parametro «—» = tutta la categoria. Le modifiche si salvano subito."] = "Click the eye: the elements of the rule are colored in 3D views (also when moving the section box); click again: turned off. The model does not change. Parameter «—» = the whole category. Changes are saved at once.";
             d["Colori spenti."] = "Colors off.";
             d["I colori si vedono nelle viste 3D."] = "Colors show in 3D views.";
             d["Manca la categoria."] = "The category is missing.";

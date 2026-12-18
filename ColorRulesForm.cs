@@ -94,7 +94,7 @@ namespace ModelProof
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 8),
                 ForeColor = UiTheme.Muted,
-                Text = L.T("Clic sull'occhio: gli elementi della regola si colorano nelle viste 3D (con il riquadro di sezione, solo nella vista attiva); altro clic: si spengono. Il modello non cambia. Parametro «—» = tutta la categoria. Le modifiche si salvano subito.")
+                Text = L.T("Clic sull'occhio: gli elementi della regola si colorano nelle viste 3D (anche spostando il riquadro di sezione); altro clic: si spengono. Il modello non cambia. Parametro «—» = tutta la categoria. Le modifiche si salvano subito.")
             };
             root.Controls.Add(help);
 

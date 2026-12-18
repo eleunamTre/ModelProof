@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.DirectContext3D;
@@ -8,10 +9,10 @@ using Autodesk.Revit.DB.ExternalService;
 namespace ModelProof
 {
     /// <summary>
-    /// Pulsanti «Colore»: gli elementi di una regola disegnati nel loro colore sopra le viste 3D, con DirectContext3D
-    /// (come le sovrapposizioni in giallo). Nessun filtro, nessuna transazione, niente da salvare: si spegne con lo
-    /// stesso pulsante e sparisce chiudendo Revit. Il disegno è quello del momento in cui si è acceso: dopo modifiche al
-    /// modello si spegne e si riaccende.
+    /// Colori delle regole disegnati sopra le viste 3D con DirectContext3D (come le sovrapposizioni in giallo). Nessun
+    /// filtro, nessuna transazione, niente da salvare. I triangoli di ogni regola si tengono in memoria interi; al
+    /// disegno si tagliano sul riquadro di sezione della vista (il disegno non lo rispetta da solo), e si ritagliano da
+    /// soli quando il riquadro cambia o si passa a un'altra vista. Dopo modifiche al modello si spegne e si riaccende.
     /// </summary>
     internal sealed class ColorOverlay : IDirectContext3DServer
     {
@@ -20,7 +21,7 @@ namespace ModelProof
 
         // triangoli per buffer: gli indici sono a 16 bit (fino a 65535 vertici)
         private const int ChunkTris = 20000;
-        // oltre questo si taglia (memoria della scheda video)
+        // oltre questo si taglia (memoria)
         public const int MaxTris = 1500000;
         // spostamento verso l'esterno della faccia, perché il colore non «sfarfalli» con la faccia dell'elemento
         private const double Lift = 0.0007;  // piedi, circa 0,2 mm (con 1,5 mm il colore copriva i gradini più bassi sotto le porte)
@@ -28,17 +29,16 @@ namespace ModelProof
         private sealed class Layer
         {
             public string Doc = "";
-            public long View = -1;                       // ritagliato sul riquadro di sezione di questa vista: solo lì
             public byte R, G, B;
-            public Transform BoxInv;                     // dal modello alle coordinate del riquadro di sezione
-            public XYZ BoxMin, BoxMax;
-            public List<XYZ> Tris = new List<XYZ>();   // 3 punti per triangolo, già sollevati
-            public List<XYZ> Normals = new List<XYZ>(); // una per triangolo
+            public List<float> Pos = new List<float>();   // 9 valori per triangolo (già sollevati)
+            public List<float> Nrm = new List<float>();   // 3 valori per triangolo
             public Outline Box;
+            // buffer della scheda video per la vista e il riquadro con cui sono stati fatti
+            public string CacheKey;
             public List<VertexBuffer> Vb = new List<VertexBuffer>();
             public List<IndexBuffer> Ib = new List<IndexBuffer>();
             public List<int> Counts = new List<int>();
-            public bool Dirty = true;
+            public int Tris { get { return Nrm.Count / 3; } }
         }
 
         private readonly object _lock = new object();
@@ -62,13 +62,6 @@ namespace ModelProof
             lock (_server._lock) _server._layers.Remove(id);
         }
 
-        /// <summary>Regole accese (per qualsiasi modello).</summary>
-        public static List<string> OnIds()
-        {
-            if (_server == null) return new List<string>();
-            lock (_server._lock) return _server._layers.Keys.ToList();
-        }
-
         public static void AllOff()
         {
             if (_server == null) return;
@@ -76,32 +69,16 @@ namespace ModelProof
         }
 
         /// <summary>Accende la regola: triangola gli elementi. Restituisce i triangoli (0 = niente da disegnare).</summary>
-        /// <summary>
-        /// Accende la regola. Se la vista 3D ha il riquadro di sezione, i triangoli si tagliano sul riquadro (il disegno
-        /// non lo rispetta da solo) e il colore si vede solo in quella vista.
-        /// </summary>
-        public static int On(string id, Document doc, View3D view, List<KeyValuePair<Element, Transform>> items, byte r, byte g, byte b, out bool cut)
+        public static int On(string id, Document doc, List<KeyValuePair<Element, Transform>> items, byte r, byte g, byte b, out bool cut)
         {
             cut = false;
             ColorOverlay s = Ensure();
             if (s == null) return 0;
             var layer = new Layer { Doc = DocKey(doc), R = r, G = g, B = b };
-            try
-            {
-                if (view != null && view.IsSectionBoxActive)
-                {
-                    BoundingBoxXYZ sb = view.GetSectionBox();
-                    layer.View = view.Id.Value;
-                    layer.BoxInv = sb.Transform.Inverse;
-                    layer.BoxMin = sb.Min;
-                    layer.BoxMax = sb.Max;
-                }
-            }
-            catch { }
             var opt = new Options { DetailLevel = ViewDetailLevel.Medium, IncludeNonVisibleObjects = false };
             foreach (var kv in items)
             {
-                if (layer.Tris.Count / 3 >= MaxTris) { cut = true; break; }
+                if (layer.Tris >= MaxTris) { cut = true; break; }
                 try
                 {
                     GeometryElement ge = kv.Key.get_Geometry(opt);
@@ -109,7 +86,7 @@ namespace ModelProof
                 }
                 catch { }
             }
-            int count = layer.Normals.Count;
+            int count = layer.Tris;
             if (count == 0) return 0;
             lock (s._lock) s._layers[id] = layer;
             return count;
@@ -119,7 +96,7 @@ namespace ModelProof
         {
             foreach (GeometryObject o in ge)
             {
-                if (l.Tris.Count / 3 >= MaxTris) return;
+                if (l.Tris >= MaxTris) return;
                 Solid so = o as Solid;
                 if (so != null && so.Faces.Size > 0)
                 {
@@ -149,41 +126,14 @@ namespace ModelProof
                 if (n.GetLength() < 1e-12) continue;
                 n = n.Normalize();
                 XYZ d = n * Lift;
-                if (l.BoxInv == null) { AddTri(l, a + d, b + d, c + d, n); continue; }
-                // ritaglio sul riquadro di sezione (nelle sue coordinate), poi a ventaglio
-                List<XYZ> poly = new List<XYZ> { l.BoxInv.OfPoint(a), l.BoxInv.OfPoint(b), l.BoxInv.OfPoint(c) };
-                for (int ax = 0; ax < 3 && poly.Count >= 3; ax++)
+                a += d; b += d; c += d;
+                foreach (XYZ p in new[] { a, b, c })
                 {
-                    poly = Clip(poly, ax, l.BoxMin[ax], true);
-                    if (poly.Count >= 3) poly = Clip(poly, ax, l.BoxMax[ax], false);
+                    l.Pos.Add((float)p.X); l.Pos.Add((float)p.Y); l.Pos.Add((float)p.Z);
+                    if (l.Box == null) l.Box = new Outline(p, p); else l.Box.AddPoint(p);
                 }
-                if (poly.Count < 3) continue;
-                Transform back = l.BoxInv.Inverse;
-                for (int k = 0; k < poly.Count; k++) poly[k] = back.OfPoint(poly[k]) + d;
-                for (int k = 1; k + 1 < poly.Count; k++) AddTri(l, poly[0], poly[k], poly[k + 1], n);
+                l.Nrm.Add((float)n.X); l.Nrm.Add((float)n.Y); l.Nrm.Add((float)n.Z);
             }
-        }
-
-        private static void AddTri(Layer l, XYZ a, XYZ b, XYZ c, XYZ n)
-        {
-            l.Tris.Add(a); l.Tris.Add(b); l.Tris.Add(c);
-            l.Normals.Add(n);
-            if (l.Box == null) l.Box = new Outline(a, a);
-            l.Box.AddPoint(a); l.Box.AddPoint(b); l.Box.AddPoint(c);
-        }
-
-        /// <summary>Sutherland–Hodgman su un piano dell'asse ax: tiene la parte con coordinata ≥ v (min) o ≤ v (max).</summary>
-        private static List<XYZ> Clip(List<XYZ> poly, int ax, double v, bool keepAbove)
-        {
-            var res = new List<XYZ>();
-            for (int i = 0; i < poly.Count; i++)
-            {
-                XYZ p = poly[i], q = poly[(i + 1) % poly.Count];
-                double dp = keepAbove ? p[ax] - v : v - p[ax], dq = keepAbove ? q[ax] - v : v - q[ax];
-                if (dp >= 0) res.Add(p);
-                if ((dp >= 0) != (dq >= 0)) res.Add(p + (q - p) * (dp / (dp - dq)));
-            }
-            return res;
         }
 
         private static ColorOverlay Ensure()
@@ -225,8 +175,7 @@ namespace ModelProof
             {
                 if (!(view is View3D)) return false;
                 string k = DocKey(view.Document);
-                long v = view.Id.Value;
-                lock (_lock) return _layers.Values.Any(l => l.Doc == k && (l.View < 0 || l.View == v));
+                lock (_lock) return _layers.Values.Any(l => l.Doc == k);
             }
             catch { return false; }
         }
@@ -240,7 +189,7 @@ namespace ModelProof
                 lock (_lock)
                     foreach (Layer l in _layers.Values)
                     {
-                        if (l.Doc != k || l.Box == null || (l.View >= 0 && l.View != view.Id.Value)) continue;
+                        if (l.Doc != k || l.Box == null) continue;
                         if (box == null) box = new Outline(l.Box.MinimumPoint, l.Box.MaximumPoint);
                         else { box.AddPoint(l.Box.MinimumPoint); box.AddPoint(l.Box.MaximumPoint); }
                     }
@@ -249,22 +198,40 @@ namespace ModelProof
             catch { return null; }
         }
 
+        /// <summary>Riquadro di sezione della vista (nelle sue coordinate) e la chiave che lo riconosce; null se non c'è.</summary>
+        private static BoundingBoxXYZ SectionBox(View view, out string key)
+        {
+            key = view.Id.Value.ToString(CultureInfo.InvariantCulture);
+            var v3 = view as View3D;
+            if (v3 == null || !v3.IsSectionBoxActive) return null;
+            BoundingBoxXYZ sb = v3.GetSectionBox();
+            Transform t = sb.Transform;
+            foreach (XYZ p in new[] { sb.Min, sb.Max, t.Origin, t.BasisX, t.BasisY })
+                key += "|" + p.X.ToString("0.###", CultureInfo.InvariantCulture) + "," + p.Y.ToString("0.###", CultureInfo.InvariantCulture)
+                    + "," + p.Z.ToString("0.###", CultureInfo.InvariantCulture);
+            return sb;
+        }
+
         public void RenderScene(View view, DisplayStyle displayStyle)
         {
             try
             {
                 if (DrawContext.IsTransparentPass()) return;
                 string k = DocKey(view.Document);
+                string boxKey;
+                BoundingBoxXYZ sb = null;
+                try { sb = SectionBox(view, out boxKey); }
+                catch { boxKey = view.Id.Value.ToString(CultureInfo.InvariantCulture); }
                 // colori senza luci di Revit (con le normali, in «Linee nascoste» le facce venivano nere): l'ombreggiatura
                 // è già nei colori dei vertici
                 var vf = new VertexFormat(VertexFormatBits.PositionColored);
                 var fx = new EffectInstance(VertexFormatBits.PositionColored);
-                long vid = view.Id.Value;
                 lock (_lock)
                     foreach (Layer l in _layers.Values)
                     {
-                        if (l.Doc != k || (l.View >= 0 && l.View != vid)) continue;
-                        if (l.Dirty) Rebuild(l);
+                        if (l.Doc != k) continue;
+                        // riquadro spostato o vista diversa: si ritaglia
+                        if (l.CacheKey != boxKey) { Rebuild(l, sb); l.CacheKey = boxKey; }
                         for (int i = 0; i < l.Vb.Count; i++)
                             DrawContext.FlushBuffer(l.Vb[i], l.Counts[i] * 3, l.Ib[i], l.Counts[i] * 3, vf, fx, PrimitiveType.TriangleList, 0, l.Counts[i]);
                     }
@@ -272,27 +239,54 @@ namespace ModelProof
             catch (Exception ex) { Log.Debug("Colori", ex.Message); }
         }
 
-        /// <summary>Buffer della scheda video, a blocchi (sul thread di disegno di Revit).</summary>
-        private static void Rebuild(Layer l)
+        /// <summary>Buffer della scheda video, tagliati sul riquadro (se c'è), a blocchi. Sul thread di disegno di Revit.</summary>
+        private static void Rebuild(Layer l, BoundingBoxXYZ sb)
         {
-            l.Dirty = false;
+            foreach (VertexBuffer v in l.Vb) try { v.Dispose(); } catch { }
+            foreach (IndexBuffer i in l.Ib) try { i.Dispose(); } catch { }
             l.Vb.Clear(); l.Ib.Clear(); l.Counts.Clear();
-            int total = l.Tris.Count / 3;
+
+            // triangoli da disegnare: interi, oppure tagliati sul riquadro di sezione (nelle sue coordinate, a ventaglio)
+            var pts = new List<XYZ>();
+            var cols = new List<ColorWithTransparency>();
             XYZ light = new XYZ(-0.35, -0.5, 0.8).Normalize();
-            for (int start = 0; start < total; start += ChunkTris)
+            Transform inv = sb != null ? sb.Transform.Inverse : null;
+            Transform back = sb != null ? sb.Transform : null;
+            int total = l.Tris;
+            for (int i = 0; i < total; i++)
             {
-                int n = Math.Min(ChunkTris, total - start);
+                var n = new XYZ(l.Nrm[3 * i], l.Nrm[3 * i + 1], l.Nrm[3 * i + 2]);
+                // facce rivolte verso l'alto più chiare, verticali più scure: il volume si legge anche senza luci
+                double f = 0.72 + 0.28 * Math.Abs(n.DotProduct(light));
+                var col = new ColorWithTransparency((uint)(l.R * f), (uint)(l.G * f), (uint)(l.B * f), 0);
+                int o = 9 * i;
+                var a = new XYZ(l.Pos[o], l.Pos[o + 1], l.Pos[o + 2]);
+                var b = new XYZ(l.Pos[o + 3], l.Pos[o + 4], l.Pos[o + 5]);
+                var c = new XYZ(l.Pos[o + 6], l.Pos[o + 7], l.Pos[o + 8]);
+                if (inv == null) { pts.Add(a); pts.Add(b); pts.Add(c); cols.Add(col); continue; }
+                var poly = new List<XYZ> { inv.OfPoint(a), inv.OfPoint(b), inv.OfPoint(c) };
+                for (int ax = 0; ax < 3 && poly.Count >= 3; ax++)
+                {
+                    poly = Clip(poly, ax, sb.Min[ax], true);
+                    if (poly.Count >= 3) poly = Clip(poly, ax, sb.Max[ax], false);
+                }
+                if (poly.Count < 3) continue;
+                for (int q = 0; q < poly.Count; q++) poly[q] = back.OfPoint(poly[q]);
+                for (int q = 1; q + 1 < poly.Count; q++) { pts.Add(poly[0]); pts.Add(poly[q]); pts.Add(poly[q + 1]); cols.Add(col); }
+            }
+
+            int count = cols.Count;
+            for (int start = 0; start < count; start += ChunkTris)
+            {
+                int n = Math.Min(ChunkTris, count - start);
                 var vb = new VertexBuffer(n * 3 * VertexPositionColored.GetSizeInFloats());
                 vb.Map(n * 3 * VertexPositionColored.GetSizeInFloats());
                 VertexStreamPositionColored vs = vb.GetVertexStreamPositionColored();
                 for (int i = start; i < start + n; i++)
                 {
-                    // facce rivolte verso l'alto più chiare, verticali più scure: il volume si legge anche senza luci
-                    double f = 0.72 + 0.28 * Math.Abs(l.Normals[i].DotProduct(light));
-                    var col = new ColorWithTransparency((uint)(l.R * f), (uint)(l.G * f), (uint)(l.B * f), 0);
-                    vs.AddVertex(new VertexPositionColored(l.Tris[3 * i], col));
-                    vs.AddVertex(new VertexPositionColored(l.Tris[3 * i + 1], col));
-                    vs.AddVertex(new VertexPositionColored(l.Tris[3 * i + 2], col));
+                    vs.AddVertex(new VertexPositionColored(pts[3 * i], cols[i]));
+                    vs.AddVertex(new VertexPositionColored(pts[3 * i + 1], cols[i]));
+                    vs.AddVertex(new VertexPositionColored(pts[3 * i + 2], cols[i]));
                 }
                 vb.Unmap();
                 var ib = new IndexBuffer(n * IndexTriangle.GetSizeInShortInts());
@@ -302,9 +296,20 @@ namespace ModelProof
                 ib.Unmap();
                 l.Vb.Add(vb); l.Ib.Add(ib); l.Counts.Add(n);
             }
-            // i punti servono solo per i buffer: si libera la memoria
-            l.Tris = new List<XYZ>();
-            l.Normals = new List<XYZ>();
+        }
+
+        /// <summary>Sutherland–Hodgman su un piano dell'asse ax: tiene la parte con coordinata ≥ v (min) o ≤ v (max).</summary>
+        private static List<XYZ> Clip(List<XYZ> poly, int ax, double v, bool keepAbove)
+        {
+            var res = new List<XYZ>();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                XYZ p = poly[i], q = poly[(i + 1) % poly.Count];
+                double dp = keepAbove ? p[ax] - v : v - p[ax], dq = keepAbove ? q[ax] - v : v - q[ax];
+                if (dp >= 0) res.Add(p);
+                if ((dp >= 0) != (dq >= 0)) res.Add(p + (q - p) * (dp / (dp - dq)));
+            }
+            return res;
         }
     }
 }
