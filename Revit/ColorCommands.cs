@@ -43,7 +43,7 @@ namespace ModelProof
                 }
                 // un'altra regola accesa per un altro modello resta nel suo modello; qui si accende per questo
                 List<KeyValuePair<Element, Transform>> items = ColorRules.Elements(doc, r);
-                bool cut;
+                bool cut = false;
                 int tris = items.Count == 0 ? 0 : ColorOverlay.On(Slot, doc, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
                 if (tris == 0)
                 {

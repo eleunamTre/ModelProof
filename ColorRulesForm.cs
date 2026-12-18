@@ -22,12 +22,6 @@ namespace ModelProof
         private readonly Dictionary<string, List<string>> _pars;   // categoria → parametri dei suoi elementi
         private const string None = "—";
 
-        private sealed class CatItem
-        {
-            public string Code, Name;
-            public override string ToString() { return Name; }
-        }
-
         public ColorRulesForm(List<ColorRule> rules, List<KeyValuePair<string, string>> categories,
             Dictionary<string, List<string>> parameters, int focus)
         {
