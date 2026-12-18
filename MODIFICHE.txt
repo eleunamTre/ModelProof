@@ -1657,3 +1657,6 @@ ModelProof – registro delle modifiche
 
 334. Colori: con tutto spento il disegno si toglie dai servizi attivi di Revit (non viene più interpellato a ogni
      ridisegno) e la memoria delle regole spente si libera; si rimette alla prima regola accesa.
+
+335. Colori: i buffer del disegno sono per vista; con più viste 3D aperte con riquadri diversi non si rifacevano a ogni
+     ridisegno (ogni vista invalidava quelli dell'altra).

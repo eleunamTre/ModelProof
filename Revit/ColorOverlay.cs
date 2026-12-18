@@ -33,12 +33,25 @@ namespace ModelProof
             public List<float> Pos = new List<float>();   // 9 valori per triangolo (già sollevati)
             public List<float> Nrm = new List<float>();   // 3 valori per triangolo
             public Outline Box;
-            // buffer della scheda video per la vista e il riquadro con cui sono stati fatti
-            public string CacheKey;
+            // buffer della scheda video per ogni vista (con il riquadro con cui sono stati fatti): con più viste 3D
+            // aperte, ognuna ha i suoi e non si rifanno a ogni ridisegno
+            public Dictionary<long, Cache> Views = new Dictionary<long, Cache>();
+            public int Tris { get { return Nrm.Count / 3; } }
+        }
+
+        private sealed class Cache
+        {
+            public string Key;
             public List<VertexBuffer> Vb = new List<VertexBuffer>();
             public List<IndexBuffer> Ib = new List<IndexBuffer>();
             public List<int> Counts = new List<int>();
-            public int Tris { get { return Nrm.Count / 3; } }
+
+            public void Free()
+            {
+                foreach (VertexBuffer v in Vb) try { v.Dispose(); } catch { }
+                foreach (IndexBuffer i in Ib) try { i.Dispose(); } catch { }
+                Vb.Clear(); Ib.Clear(); Counts.Clear();
+            }
         }
 
         private readonly object _lock = new object();
@@ -80,9 +93,8 @@ namespace ModelProof
 
         private static void Free(Layer l)
         {
-            foreach (VertexBuffer v in l.Vb) try { v.Dispose(); } catch { }
-            foreach (IndexBuffer i in l.Ib) try { i.Dispose(); } catch { }
-            l.Vb.Clear(); l.Ib.Clear(); l.Counts.Clear();
+            foreach (Cache c in l.Views.Values) c.Free();
+            l.Views.Clear();
             l.Pos = new List<float>(); l.Nrm = new List<float>();
         }
 
@@ -272,21 +284,21 @@ namespace ModelProof
                     foreach (Layer l in _layers.Values)
                     {
                         if (l.Doc != k) continue;
-                        // riquadro spostato o vista diversa: si ritaglia
-                        if (l.CacheKey != boxKey) { Rebuild(l, sb); l.CacheKey = boxKey; }
-                        for (int i = 0; i < l.Vb.Count; i++)
-                            DrawContext.FlushBuffer(l.Vb[i], l.Counts[i] * 3, l.Ib[i], l.Counts[i] * 3, vf, fx, PrimitiveType.TriangleList, 0, l.Counts[i]);
+                        // riquadro spostato: si ritaglia (solo per questa vista)
+                        Cache c;
+                        if (!l.Views.TryGetValue(view.Id.Value, out c)) l.Views[view.Id.Value] = c = new Cache();
+                        if (c.Key != boxKey) { Rebuild(l, c, sb); c.Key = boxKey; }
+                        for (int i = 0; i < c.Vb.Count; i++)
+                            DrawContext.FlushBuffer(c.Vb[i], c.Counts[i] * 3, c.Ib[i], c.Counts[i] * 3, vf, fx, PrimitiveType.TriangleList, 0, c.Counts[i]);
                     }
             }
             catch (Exception ex) { Log.Debug("Colori", ex.Message); }
         }
 
         /// <summary>Buffer della scheda video, tagliati sul riquadro (se c'è), a blocchi. Sul thread di disegno di Revit.</summary>
-        private static void Rebuild(Layer l, BoundingBoxXYZ sb)
+        private static void Rebuild(Layer l, Cache cache, BoundingBoxXYZ sb)
         {
-            foreach (VertexBuffer v in l.Vb) try { v.Dispose(); } catch { }
-            foreach (IndexBuffer i in l.Ib) try { i.Dispose(); } catch { }
-            l.Vb.Clear(); l.Ib.Clear(); l.Counts.Clear();
+            cache.Free();
             if (l.Tris == 0) return;
 
             // triangoli da disegnare: interi, oppure tagliati sul riquadro di sezione (nelle sue coordinate, a ventaglio)
@@ -337,7 +349,7 @@ namespace ModelProof
                 IndexStreamTriangle it = ib.GetIndexStreamTriangle();
                 for (int i = 0; i < n; i++) it.AddTriangle(new IndexTriangle(3 * i, 3 * i + 1, 3 * i + 2));
                 ib.Unmap();
-                l.Vb.Add(vb); l.Ib.Add(ib); l.Counts.Add(n);
+                cache.Vb.Add(vb); cache.Ib.Add(ib); cache.Counts.Add(n);
             }
         }
 
