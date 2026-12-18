@@ -671,7 +671,6 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindWallContact, L.T("Muri a contatto con solai e soffitti"),
                 doc =>
                 {
@@ -690,7 +689,6 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindPerimeter, L.T("Perimetro di solai e controsoffitti"),
                 doc =>
                 {
@@ -721,7 +719,6 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             try
             {
                 IntPtr owner = IntPtr.Zero;
@@ -762,7 +759,6 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindWallJoins, L.T("Raccordi tra muri"),
                 doc => Tuple.Create(GeometryChecks.WallJoins(doc, GeometryConfig.Load().JoinGapCm), (string)null));
         }

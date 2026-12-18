@@ -377,7 +377,6 @@ namespace ModelProof
     {
         public Autodesk.Revit.UI.Result Execute(Autodesk.Revit.UI.ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            if (ProjectAvailability.NotProject(commandData, ref message)) return Autodesk.Revit.UI.Result.Failed;
             try
             {
                 Log.Write("Apertura", "comando «Annotazioni checklist»");

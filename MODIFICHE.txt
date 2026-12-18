@@ -1654,8 +1654,3 @@ ModelProof – registro delle modifiche
      quando si era acceso), e la regola si vede in tutte le viste 3D, ognuna con il suo riquadro.
 
 333. «Accendi colori» con nessun occhio acceso: accende tutte le regole (e i loro occhi), invece di un messaggio.
-
-334. Pulsanti grigi dopo un messaggio chiuso con Esc: i comandi di progetto non hanno più una classe di disponibilità
-     propria (Revit non la ricontrollava finché non si cliccava nella vista o si cambiava scheda); usano quella di Revit
-     e controllano da sé che il documento attivo sia un progetto. Classe propria solo per i pulsanti che servono anche
-     senza documenti aperti (configurazione, impostazioni, registro).

@@ -17,7 +17,6 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            if (ProjectAvailability.NotProject(commandData, ref message)) return Result.Failed;
             IntPtr owner = IntPtr.Zero;
             try { owner = commandData.Application.MainWindowHandle; } catch { }
             try
