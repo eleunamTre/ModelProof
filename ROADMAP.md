@@ -27,7 +27,8 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
   collegamenti) nella finestra e nell'Excel (MODIFICHE 13).
 
 ## Prossimi passi
-Priorità attuale: 16 (dal controllo manuale alla verifica), con 14 e 15.
+Priorità attuale: prima sistemare i controlli geometrici che ci sono già (oggi più falsi positivi che errori veri;
+il perimetro è già stato corretto) e portarli nei risultati come gli altri (14); poi 16 e 15.
 
 1. Prove sui modelli veri dei controlli di MODIFICHE 16 (parametri condivisi, codice categoria, funzione ammessa,
    categoria ammessa, funzione dei muri, numero del locale nella ZBS) e correzione dei falsi positivi.
@@ -104,6 +105,9 @@ Priorità attuale: 16 (dal controllo manuale alla verifica), con 14 e 15.
     positivi al posto delle esclusioni separate, frasi della checklist come per gli altri. La vista colorata e il
     disegno in giallo restano come azione sulla riga («Mostra nel 3D»). Opzione per un giro veloce senza i geometrici
     (più lenti), o attivazione per regola.
+    Si parte dai controlli geometrici già presenti: uno alla volta, verificato segnalazione per segnalazione su un
+    modello di prova (sempre lo stesso, per non aprire altri casi), corretto, e solo allora passato in automatico.
+    Dalla riga: clic = selezione e evidenziazione degli elementi, sezione 3D (bounding box) attorno al punto.
     Ordine: (1) perimetro di solai e controsoffitti; (2) raccordi tra muri e sovrapposizioni; (3) elementi a un'altra
     quota; (4) poi la finestra e le esclusioni separate si tolgono o restano solo come vista di dettaglio.
     Prima di passare ciascuno in automatico: verificarlo su un modello vero (script di sola lettura sulla copia aperta
@@ -120,7 +124,12 @@ Priorità attuale: 16 (dal controllo manuale alla verifica), con 14 e 15.
     a. Inventario dalle annotazioni già scritte (.mpnotes ed Excel delle checklist fatte): per ogni annotazione, se
        un controllo l'avrebbe trovata, se si può automatizzare (e con che controllo) o se è di giudizio; elenco
        ordinato per frequenza, da cui parte l'ordine dei lavori. Misura dei progressi: quota delle annotazioni di una
-       checklist già trovate dal plugin.
+       checklist già trovate dal plugin. Primo conteggio su due checklist complete: circa 40% geometria (allineamenti,
+       raccordi, basi e sommità, intersezioni, elementi non uniti, vuoti), 18% confronto con la nuvola, 29%
+       informative (in gran parte già coperte), il resto note generali scritte a mano.
+       Vuoti: «non taglia niente» è un controllo semplice; «taglia male» (soglia delle porte tagliata a metà, scalino
+       sotto la porta, davanzali, aperture nei solai) va con i geometrici: sondare la quota sotto la soglia e
+       confrontarla con i pavimenti ai lati. Da tarare su casi veri.
     b. Incoerenze tra elementi analoghi («scelte differenti per la stessa tipologia di elementi»): gruppi di elementi
        con lo stesso ruolo (sotto le finestre, rivestimenti, velette, pianerottoli…, da posizione rispetto a porte e
        finestre, quota, categoria) e, dentro il gruppo, modi diversi di modellarli (categoria, famiglia, funzione,
