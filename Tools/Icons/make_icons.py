@@ -97,8 +97,9 @@ def wheel(cx, cy, r, n=8):
     return out + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{K}" stroke-width="1"/>'
 
 ICONS["colors"] = svg(box(13, 27, 10, 11, F, G, G2) + f'<circle cx="23.5" cy="22.5" r="8" fill="{F}"/>' + wheel(23.5, 22.5, 7))
-ICONS["colorsoff"] = svg(box(14, 28, 11, 12, F, G, G2)
-    + f'<circle cx="23" cy="23" r="6.5" fill="{F}" stroke="{RED}" stroke-width="2"/>' + ln(18.6, 27.4, 27.4, 18.6, RED, 2))
+# interruttore dei colori: acceso = cubo nel colore, spento = cubo grigio con il pallino del colore
+ICONS["colorson"] = svg(box(16, 28, 11, 12, "#F2A7A4", "#E62828", "#AD1E1E"))
+ICONS["colorsoff"] = svg(box(16, 28, 11, 12, F, G, G2) + '<circle cx="25" cy="24" r="5.5" fill="#E62828" stroke="white" stroke-width="1.5"/>')
 # -------------------------------------------------------------- Impostazioni
 ICONS["settings"] = svg(gear(16, 16, 13, 9))
 ICONS["log"] = svg(poly([(6.5, 3.5), (19.5, 3.5), (25.5, 9.5), (25.5, 28.5), (6.5, 28.5)], F)

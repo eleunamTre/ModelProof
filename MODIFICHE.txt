@@ -1642,3 +1642,6 @@ ModelProof – registro delle modifiche
      spenti; accendere un occhio con i colori spenti li riaccende.
 
 329. Icona di «Colori»: cubo con la ruota dei colori.
+
+330. Icone: «Colori» resta il cubo con la ruota dei colori; l'interruttore mostra lo stato: colori accesi = cubo rosso,
+     spenti = cubo grigio con il pallino rosso.

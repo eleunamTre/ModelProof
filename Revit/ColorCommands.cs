@@ -146,7 +146,7 @@ namespace ModelProof
                 Button.ItemText = MasterOn ? L.T("Spegni\ncolori") : L.T("Accendi\ncolori");
                 Button.ToolTip = MasterOn ? L.T("Spegne tutti i colori; gli occhi nella finestra Colori restano come sono.")
                                           : L.T("Riaccende i colori delle regole con l'occhio acceso nella finestra Colori.");
-                string icon = MasterOn ? "colorsoff" : "colors";
+                string icon = MasterOn ? "colorson" : "colorsoff";   // lo stato attuale: acceso = cubo colorato
                 Button.LargeImage = App.Icon(icon, 32);
                 Button.Image = App.Icon(icon, 16);
             }
