@@ -1615,3 +1615,6 @@ ModelProof – registro delle modifiche
 
 321. Colori: il disegno sta 0,2 mm sopra le facce invece di 1,5 mm: copriva i piccoli dislivelli tra pavimento e muro
      sotto le porte, proprio quelli da vedere.
+
+322. «Configura colori» nello stile delle finestre nuove: fondo grigio chiaro, elenco in un riquadro bianco con righe
+     leggere, testo di aiuto grigio, pulsanti arrotondati.

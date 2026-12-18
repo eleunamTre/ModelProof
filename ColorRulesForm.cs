@@ -34,21 +34,26 @@ namespace ModelProof
             StartPosition = FormStartPosition.CenterParent;
             ShowInTaskbar = false;
             MinimizeBox = false;
-            Size = new Size(1000, 380);
+            Size = new Size(1000, 400);
             MinimumSize = new Size(760, 300);
-            Padding = new Padding(12);
+            BackColor = UiTheme.Panel;
 
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            // stile delle finestre nuove (Gestione annotazioni, Impostazioni): fondo grigio chiaro, elenco in un
+            // riquadro bianco, pulsanti arrotondati
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(12), BackColor = UiTheme.Panel };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            root.Controls.Add(new Label
+            var help = new Label
             {
                 AutoSize = true,
                 MaximumSize = new Size(960, 0),
                 Margin = new Padding(0, 0, 0, 8),
+                ForeColor = UiTheme.Muted,
                 Text = L.T("Ogni riga è un pulsante del pannello Colori: clic = gli elementi si colorano nelle viste 3D, altro clic = si spengono. Il modello non cambia. Nel menu solo le categorie presenti nel modello o nei collegamenti e, per ognuna, i parametri dei suoi elementi; parametro «—» = tutta la categoria.")
-            });
+            };
+            root.Controls.Add(help);
 
             _grid = new DataGridView
             {
@@ -62,8 +67,22 @@ namespace ModelProof
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 EditMode = DataGridViewEditMode.EditOnEnter,
                 BackgroundColor = UiTheme.Surface,
-                BorderStyle = BorderStyle.FixedSingle
+                BorderStyle = BorderStyle.None,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                GridColor = Color.FromArgb(232, 235, 239),
+                EnableHeadersVisualStyles = false,
+                ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+                ColumnHeadersHeight = 30,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
             };
+            _grid.ColumnHeadersDefaultCellStyle.BackColor = UiTheme.Surface;
+            _grid.ColumnHeadersDefaultCellStyle.ForeColor = UiTheme.Muted;
+            _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = UiTheme.Surface;
+            _grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 9f);
+            _grid.DefaultCellStyle.SelectionBackColor = UiTheme.Hover;
+            _grid.DefaultCellStyle.SelectionForeColor = UiTheme.Ink;
+            _grid.DefaultCellStyle.ForeColor = UiTheme.Ink;
+            _grid.RowTemplate.Height = 30;
             _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "n", HeaderText = "#", FillWeight = 12, ReadOnly = true });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = L.T("Nome del pulsante"), FillWeight = 70 });
             var cat = new DataGridViewComboBoxColumn { Name = "cat", HeaderText = L.T("Categoria"), FillWeight = 85, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton };
@@ -116,12 +135,12 @@ namespace ModelProof
                 FillParams(g, CatCode(S(g.Cells["cat"].Value), g.Index), S(g.Cells["par"].Value));
             };
             _grid.DataError += (s, e) => { e.ThrowException = false; };
-            root.Controls.Add(_grid);
+            root.Controls.Add(UiTheme.FillCard(_grid));
 
-            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 10, 0, 0) };
-            var ok = new Button { Text = L.T("Salva"), AutoSize = true, MinimumSize = new Size(90, 30) };
-            var cancel = new Button { Text = L.T("Annulla"), AutoSize = true, MinimumSize = new Size(90, 30), DialogResult = DialogResult.Cancel };
-            var clear = new Button { Text = L.T("Svuota riga"), AutoSize = true, MinimumSize = new Size(90, 30) };
+            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 8, 0, 0), BackColor = UiTheme.Panel };
+            var ok = new RoundButton { Text = L.T("Salva"), AutoSize = true };
+            var cancel = new RoundButton { Text = L.T("Annulla"), AutoSize = true, DialogResult = DialogResult.Cancel };
+            var clear = new RoundButton { Text = L.T("Svuota riga"), AutoSize = true };
             ok.Click += (s, e) => { if (Collect()) { DialogResult = DialogResult.OK; Close(); } };
             clear.Click += (s, e) =>
             {
@@ -137,9 +156,8 @@ namespace ModelProof
             Controls.Add(root);
             AcceptButton = ok;
             CancelButton = cancel;
+            UiTheme.FitWidth(help, root);
             UiTheme.Apply(this, ok);
-            UiTheme.StyleButton(cancel, false);
-            UiTheme.StyleButton(clear, false);
             if (focus >= 0 && focus < _grid.Rows.Count) Shown += (s, e) => { _grid.CurrentCell = _grid.Rows[focus].Cells["cat"]; };
         }
 
