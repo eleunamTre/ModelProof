@@ -16,6 +16,7 @@ namespace ModelProof
     [DataContract]
     internal sealed class ColorRule
     {
+        [DataMember] public string Id = Guid.NewGuid().ToString("N");
         [DataMember] public string Name = "";
         [DataMember] public string Category = "";        // BuiltInCategory, es. «OST_Floors»
         [DataMember] public string CategoryName = "";    // nome mostrato quando la regola è stata scelta
@@ -40,7 +41,7 @@ namespace ModelProof
         /// <summary>Descrizione per il suggerimento del pulsante.</summary>
         public string Describe()
         {
-            if (IsEmpty) return L.T("Nessuna regola: clic per sceglierla.");
+            if (IsEmpty) return L.T("Manca la categoria.");
             var sb = new StringBuilder(CategoryName.Length > 0 ? CategoryName : Category);
             if (!string.IsNullOrWhiteSpace(Parameter))
             {
@@ -58,11 +59,9 @@ namespace ModelProof
         [DataMember] public List<ColorRule> Rules = new List<ColorRule>();
     }
 
-    /// <summary>Regole dei pulsanti colore, per l'utente (nella cartella del plugin, mai nel file di Revit).</summary>
+    /// <summary>Regole dei colori, per l'utente (nella cartella del plugin, mai nel file di Revit).</summary>
     internal static class ColorRules
     {
-        public const int Slots = 6;
-
         public static readonly string[] Conditions = { "uguale", "diverso", "contiene", "non contiene", "vuoto", "non vuoto" };
 
         public static string ConditionText(string c)
@@ -91,12 +90,12 @@ namespace ModelProof
                     using (var fs = File.OpenRead(FilePath))
                     {
                         var f = (ColorRuleFile)new DataContractJsonSerializer(typeof(ColorRuleFile)).ReadObject(fs);
-                        if (f != null && f.Rules != null) list.AddRange(f.Rules.Select(r => r ?? new ColorRule()));
+                        if (f != null && f.Rules != null) list.AddRange(f.Rules.Where(r => r != null));
                     }
             }
             catch (Exception ex) { Log.Error("Regole colori", ex); }
-            while (list.Count < Slots) list.Add(new ColorRule());
-            return list.Take(Slots).ToList();
+            foreach (ColorRule r in list) if (string.IsNullOrEmpty(r.Id)) r.Id = Guid.NewGuid().ToString("N");
+            return list;
         }
 
         public static void Save(List<ColorRule> rules)

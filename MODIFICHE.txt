@@ -1621,3 +1621,8 @@ ModelProof – registro delle modifiche
 
 323. «Configura colori» chiusa con Esc / Annulla: il comando finisce normalmente (prova contro i pulsanti del plugin
      grigi per qualche secondo dopo la chiusura).
+
+324. «Colori» rifatto: un solo pulsante nella barra (pannello Geometria) che apre una finestra non modale con le
+     regole; ogni riga ha l'occhio per accendere e spegnere i colori, le regole sono quante si vuole («+ Nuova regola»,
+     «Elimina», «Spegni tutte») e le modifiche si salvano subito; una regola accesa si ricalcola quando cambia. Tolti i
+     sei pulsanti «Colore 1…6» e «Spegni colori» (la barra non si riempie di pulsanti).

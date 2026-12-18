@@ -42,24 +42,24 @@ namespace ModelProof
         }
 
         private readonly object _lock = new object();
-        private readonly Dictionary<int, Layer> _layers = new Dictionary<int, Layer>();
+        private readonly Dictionary<string, Layer> _layers = new Dictionary<string, Layer>();
 
         public static string DocKey(Document d) { return d.PathName + "|" + d.Title; }
 
-        public static bool IsOn(int slot, Document doc)
+        public static bool IsOn(string id, Document doc)
         {
             if (_server == null) return false;
             lock (_server._lock)
             {
                 Layer l;
-                return _server._layers.TryGetValue(slot, out l) && (doc == null || l.Doc == DocKey(doc));
+                return _server._layers.TryGetValue(id, out l) && (doc == null || l.Doc == DocKey(doc));
             }
         }
 
-        public static void Off(int slot)
+        public static void Off(string id)
         {
             if (_server == null) return;
-            lock (_server._lock) _server._layers.Remove(slot);
+            lock (_server._lock) _server._layers.Remove(id);
         }
 
         public static void AllOff()
@@ -73,7 +73,7 @@ namespace ModelProof
         /// Accende la regola. Se la vista 3D ha il riquadro di sezione, i triangoli si tagliano sul riquadro (il disegno
         /// non lo rispetta da solo) e il colore si vede solo in quella vista.
         /// </summary>
-        public static int On(int slot, Document doc, View3D view, List<KeyValuePair<Element, Transform>> items, byte r, byte g, byte b, out bool cut)
+        public static int On(string id, Document doc, View3D view, List<KeyValuePair<Element, Transform>> items, byte r, byte g, byte b, out bool cut)
         {
             cut = false;
             ColorOverlay s = Ensure();
@@ -104,7 +104,7 @@ namespace ModelProof
             }
             int count = layer.Normals.Count;
             if (count == 0) return 0;
-            lock (s._lock) s._layers[slot] = layer;
+            lock (s._lock) s._layers[id] = layer;
             return count;
         }
 

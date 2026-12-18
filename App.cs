@@ -84,6 +84,9 @@ namespace ModelProof
             pGeo.AddItem(Push("LevelColors", "Colora per\nlivello", asm, typeof(ColorByLevelCommand), "levels",
                 "Crea la vista 3D «ModelProof – Livelli» in cui ogni elemento ha il colore del livello a cui è associato (un colore per piano), oppure in rosso solo gli elementi la cui base sta al piano di un altro livello. Le altre viste non cambiano; si annulla con Ctrl+Z.",
                 typeof(ProjectAvailability)));
+            pGeo.AddItem(Push("Colors", "Colori", asm, typeof(ColorsCommand), "colors",
+                "Regole colore: per ogni regola (categoria, condizione facoltativa su un parametro, colore, anche nei collegamenti) un occhio accende e spegne i colori nelle viste 3D. Il modello non cambia: il colore è disegnato sopra la vista.",
+                typeof(ProjectAvailability)));
             pGeo.AddSeparator();
             // pulsante diviso: un clic rilancia l'ultimo controllo usato, la freccia apre gli altri
             var checks = (SplitButton)pGeo.AddItem(new SplitButtonData("GeometryChecks", L.T("Controlli\ngeometrici")));
@@ -104,28 +107,6 @@ namespace ModelProof
                 Push("GeometryOptions", "Opzioni geometria", asm, typeof(GeometryOptionsCommand), "geooptions",
                 "Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici.",
                 typeof(ProjectAvailability)));
-
-            // colori: sei pulsanti che accendono e spengono una regola (categoria + parametro → colore) nelle viste 3D
-            RibbonPanel pColors = app.CreateRibbonPanel(tabName, L.T("Colori"));
-            pColors.AddItem(Push("ColorRules", "Configura\ncolori", asm, typeof(ColorRulesCommand), "colors",
-                "Regole dei sei pulsanti colore: categoria, condizione facoltativa su un parametro (es. Muri con Function uguale a Exterior), colore, anche nei collegamenti. I colori sono disegnati sopra le viste 3D: il modello non cambia.",
-                typeof(ProjectAvailability)));
-            Type[] slotTypes = { typeof(ColorSlot1Command), typeof(ColorSlot2Command), typeof(ColorSlot3Command),
-                typeof(ColorSlot4Command), typeof(ColorSlot5Command), typeof(ColorSlot6Command) };
-            var slotData = new List<PushButtonData>();
-            for (int i = 0; i < slotTypes.Length; i++)
-                slotData.Add(Push("ColorSlot" + (i + 1), "Colore " + (i + 1), asm, slotTypes[i], "color",
-                    "Accende o spegne i colori di questa regola nelle viste 3D.", typeof(ProjectAvailability)));
-            // pulsanti grandi come gli altri; quelli senza regola restano nascosti
-            for (int i = 0; i < slotData.Count; i++) ColorButtons.Buttons[i] = pColors.AddItem(slotData[i]) as PushButton;
-            pColors.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
-                "Spegne tutti i colori accesi.", typeof(ProjectAvailability)));
-            try
-            {
-                List<ColorRule> colorRules = ColorRules.Load();
-                for (int i = 0; i < ColorRules.Slots; i++) ColorButtons.Update(i, colorRules[i], false);
-            }
-            catch (Exception ex) { Log.Error("Colori", ex); }
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
             pSettings.AddStackedItems(
