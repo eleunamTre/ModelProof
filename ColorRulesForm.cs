@@ -48,11 +48,15 @@ namespace ModelProof
             _instance.Show(new OwnerWindow(owner));
         }
 
-        /// <summary>Colori spenti dalla barra: gli occhi della finestra aperta tornano spenti.</summary>
-        public static void AllTurnedOff()
+        /// <summary>
+        /// Colori cambiati dalla barra («Spegni / Riaccendi colori»): null = tutti spenti, altrimenti gli esiti delle
+        /// regole riaccese. La finestra aperta aggiorna gli occhi.
+        /// </summary>
+        public static void Refresh(List<ColorResult> results)
         {
             ColorRulesForm f = _instance;
             if (f == null || f.IsDisposed) return;
+            if (results != null) { f.Done(results); return; }
             f._on.Clear();
             foreach (DataGridViewRow g in f._grid.Rows) f.PaintEye(g);
             f._status.Text = L.T("Colori spenti.");

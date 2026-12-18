@@ -110,8 +110,8 @@ namespace ModelProof
             pColors.AddItem(Push("Colors", "Colori", asm, typeof(ColorsCommand), "colors",
                 "Regole colore: per ogni regola (categoria, condizione facoltativa su un parametro, colore, anche nei collegamenti) un occhio accende e spegne i colori nelle viste 3D. Il modello non cambia: il colore è disegnato sopra la vista.",
                 typeof(ProjectAvailability)));
-            pColors.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
-                "Spegne tutti i colori accesi dalla finestra Colori, senza aprirla.", typeof(ProjectAvailability)));
+            ColorToggle.Button = pColors.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
+                "Spegne tutti i colori accesi; un altro clic riaccende quelli che erano accesi.", typeof(ProjectAvailability))) as PushButton;
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
             pSettings.AddStackedItems(
@@ -139,7 +139,7 @@ namespace ModelProof
 
         // ------------------------------------------------------------------ icone incorporate nella DLL
 
-        private static BitmapSource Icon(string name, int size)
+        internal static BitmapSource Icon(string name, int size)
         {
             try
             {

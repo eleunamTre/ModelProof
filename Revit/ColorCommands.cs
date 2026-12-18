@@ -88,16 +88,69 @@ namespace ModelProof
         }
     }
 
-    /// <summary>«Spegni colori»: spegne tutte le regole accese, senza aprire la finestra.</summary>
+    /// <summary>
+    /// «Spegni colori» / «Riaccendi colori»: il primo clic spegne tutte le regole accese e se le ricorda, il secondo
+    /// riaccende proprio quelle (ricalcolate sul modello e sulla vista attivi).
+    /// </summary>
     [Transaction(TransactionMode.ReadOnly)]
     public class ColorsOffCommand : IExternalCommand
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            ColorOverlay.AllOff();
-            ColorRulesForm.AllTurnedOff();
-            try { commandData.Application.ActiveUIDocument.RefreshActiveView(); } catch { }
-            return Result.Succeeded;
+            try
+            {
+                ColorHandler.Init();
+                UIDocument uidoc = commandData.Application.ActiveUIDocument;
+                List<string> on = ColorOverlay.OnIds();
+                if (on.Count > 0)
+                {
+                    ColorToggle.Remembered = on;
+                    ColorOverlay.AllOff();
+                    ColorRulesForm.Refresh(null);
+                }
+                else if (ColorToggle.Remembered.Count > 0)
+                {
+                    var results = new List<ColorResult>();
+                    foreach (ColorRule r in ColorRules.Load().Where(x => ColorToggle.Remembered.Contains(x.Id)))
+                        results.Add(ColorHandler.TurnOn(uidoc.Document, r));
+                    ColorToggle.Remembered = new List<string>();
+                    ColorRulesForm.Refresh(results);
+                }
+                ColorToggle.Update();
+                uidoc.RefreshActiveView();
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Colori", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+    }
+
+    /// <summary>Pulsante «Spegni colori» / «Riaccendi colori» della barra e regole da riaccendere.</summary>
+    internal static class ColorToggle
+    {
+        public static PushButton Button;
+        public static List<string> Remembered = new List<string>();
+
+        /// <summary>Testo e icona del pulsante secondo lo stato: qualcosa acceso → spegni; spento da qui → riaccendi.</summary>
+        public static void Update()
+        {
+            if (Button == null) return;
+            try
+            {
+                if (ColorOverlay.OnIds().Count > 0) Remembered = new List<string>();   // acceso dalla finestra: si riparte da qui
+                bool relight = Remembered.Count > 0;
+                Button.ItemText = relight ? L.T("Riaccendi\ncolori") : L.T("Spegni\ncolori");
+                Button.ToolTip = relight ? L.F("Riaccende i colori spenti ({0} regole).", Remembered.Count)
+                                         : L.T("Spegne tutti i colori accesi; un altro clic riaccende quelli che erano accesi.");
+                string icon = relight ? "colors" : "colorsoff";
+                Button.LargeImage = App.Icon(icon, 32);
+                Button.Image = App.Icon(icon, 16);
+            }
+            catch (Exception ex) { Log.Debug("Colori", ex.Message); }
         }
     }
 
@@ -162,33 +215,40 @@ namespace ModelProof
                     try
                     {
                         if (!w.Item2) ColorOverlay.Off(r.Id);
-                        else if (r.IsEmpty) { ColorOverlay.Off(r.Id); res.Error = L.T("manca la categoria"); }
-                        else
-                        {
-                            List<KeyValuePair<Element, Transform>> items = ColorRules.Elements(doc, r);
-                            bool cut = false;
-                            int tris = items.Count == 0 ? 0 : ColorOverlay.On(r.Id, doc, doc.ActiveView as View3D, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
-                            if (tris == 0) { ColorOverlay.Off(r.Id); res.Error = L.T("nessun elemento in questo modello"); }
-                            else
-                            {
-                                res.On = true;
-                                res.Elements = items.Count;
-                                res.Cut = cut;
-                                res.Not3D = !(doc.ActiveView is View3D);
-                                Log.Write("Colori", r.Label + ": " + items.Count + " elementi, " + tris + " triangoli" + (cut ? " (tagliato)" : ""));
-                            }
-                        }
+                        else res = TurnOn(doc, r);
                     }
                     catch (Exception ex) { Log.Error("Colori", ex); res.Error = ex.Message; ColorOverlay.Off(r.Id); }
                     results.Add(res);
                 }
                 uidoc.RefreshActiveView();
+                ColorToggle.Update();
             }
             catch (Exception ex) { Log.Error("Colori", ex); }
             finally
             {
                 if (done != null) try { done(results); } catch (Exception ex) { Log.Error("Colori", ex); }
             }
+        }
+
+        /// <summary>Accende (o ricalcola) una regola nel documento, sulla vista attiva. Nel contesto dell'API.</summary>
+        public static ColorResult TurnOn(Document doc, ColorRule r)
+        {
+            var res = new ColorResult { Id = r.Id };
+            try
+            {
+                if (r.IsEmpty) { ColorOverlay.Off(r.Id); res.Error = L.T("manca la categoria"); return res; }
+                List<KeyValuePair<Element, Transform>> items = ColorRules.Elements(doc, r);
+                bool cut = false;
+                int tris = items.Count == 0 ? 0 : ColorOverlay.On(r.Id, doc, doc.ActiveView as View3D, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
+                if (tris == 0) { ColorOverlay.Off(r.Id); res.Error = L.T("nessun elemento in questo modello"); return res; }
+                res.On = true;
+                res.Elements = items.Count;
+                res.Cut = cut;
+                res.Not3D = !(doc.ActiveView is View3D);
+                Log.Write("Colori", r.Label + ": " + items.Count + " elementi, " + tris + " triangoli" + (cut ? " (tagliato)" : ""));
+            }
+            catch (Exception ex) { Log.Error("Colori", ex); res.Error = ex.Message; ColorOverlay.Off(r.Id); }
+            return res;
         }
 
         public string GetName() { return "ModelProof – colori"; }

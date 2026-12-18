@@ -1631,3 +1631,7 @@ ModelProof – registro delle modifiche
      occhi tornano spenti).
 
 326. «Colori» e «Spegni colori» nel loro pannello «Colori» (prima in Geometria).
+
+327. «Spegni colori» diventa un interruttore: il primo clic spegne tutte le regole accese e se le ricorda (il pulsante
+     diventa «Riaccendi colori», icona con l'occhio), il secondo riaccende proprio quelle, ricalcolate sulla vista
+     attiva. Se nel frattempo si accende una regola dalla finestra, il pulsante torna «Spegni colori».

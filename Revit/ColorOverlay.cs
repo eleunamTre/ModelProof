@@ -62,6 +62,13 @@ namespace ModelProof
             lock (_server._lock) _server._layers.Remove(id);
         }
 
+        /// <summary>Regole accese (per qualsiasi modello).</summary>
+        public static List<string> OnIds()
+        {
+            if (_server == null) return new List<string>();
+            lock (_server._lock) return _server._layers.Keys.ToList();
+        }
+
         public static void AllOff()
         {
             if (_server == null) return;
