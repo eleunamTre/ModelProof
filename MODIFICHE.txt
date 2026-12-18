@@ -1618,3 +1618,6 @@ ModelProof – registro delle modifiche
 
 322. «Configura colori» nello stile delle finestre nuove: fondo grigio chiaro, elenco in un riquadro bianco con righe
      leggere, testo di aiuto grigio, pulsanti arrotondati.
+
+323. «Configura colori» chiusa con Esc / Annulla: il comando finisce normalmente (prova contro i pulsanti del plugin
+     grigi per qualche secondo dopo la chiusura).

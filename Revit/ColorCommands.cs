@@ -96,7 +96,8 @@ namespace ModelProof
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            try { return Configure(commandData, -1) ? Result.Succeeded : Result.Cancelled; }
+            // annullare la finestra non è un comando annullato: con Cancelled Revit lascia i pulsanti grigi per qualche secondo
+            try { Configure(commandData, -1); return Result.Succeeded; }
             catch (Exception ex)
             {
                 Log.Error("Colori", ex);
