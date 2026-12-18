@@ -1598,3 +1598,5 @@ ModelProof – registro delle modifiche
      filtro, nessuna modifica al modello. Icona piena = acceso, con la barra = spento; il pulsante prende il nome della
      regola. «Configura colori» per le regole (salvate per l'utente, valgono per tutti i modelli), «Spegni colori» per
      spegnerle tutte. Il disegno è quello del momento in cui si accende: dopo modifiche si spegne e si riaccende.
+
+316. Pannello «Colori»: si vedono solo i pulsanti con una regola; i nuovi si aggiungono da «Configura colori».

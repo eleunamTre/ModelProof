@@ -154,6 +154,7 @@ namespace ModelProof
                 string label = r.IsEmpty ? L.F("Colore {0}", slot + 1) : r.Label;
                 if (label.Length > 22) label = label.Substring(0, 21) + "…";
                 b.ItemText = label;
+                b.Visible = !r.IsEmpty;   // solo i pulsanti con una regola: gli altri si aggiungono da «Configura colori»
                 b.ToolTip = (on ? L.T("Acceso – clic per spegnere. ") : L.T("Spento – clic per accendere. ")) + r.Describe();
                 b.Image = Icon(r, on, 16);
                 b.LargeImage = Icon(r, on, 32);
