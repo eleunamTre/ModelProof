@@ -85,11 +85,18 @@ ICONS["geooptions"] = svg(fill(3, 4, 21, 21, G)
     + "".join(ln(x, y, x, y + 5) for y, xs in [(4.5, (13.5,)), (9.5, (8.5, 18.5)), (14.5, (13.5,)), (19.5, (8.5,))] for x in xs)
     + gear(23, 23, 7.5, 8))
 # -------------------------------------------------------------- Colori
-# cubo colorato con l'occhio (si accendono e spengono i colori dalla finestra)
-ICONS["colors"] = svg(box(13, 27, 10, 11, "#F2B8B6", RED, "#B5413D")
-    + f'<circle cx="24" cy="23" r="7" fill="{F}" stroke="{K}" stroke-width="1"/>'
-    + f'<path d="M18.8,23 Q24,17.6 29.2,23 Q24,28.4 18.8,23 Z" fill="{BL}" stroke="{B}" stroke-width="1.2"/>'
-    + f'<circle cx="24" cy="23" r="1.9" fill="{B}"/>')
+# cubo con la ruota dei colori
+def wheel(cx, cy, r, n=8):
+    # ruota dei colori classica: spicchi dal rosso al viola
+    cols = ["#E53935", "#FB8C00", "#FDD835", "#7CB342", "#26A69A", "#1E88E5", "#5E35B1", "#C2185B"][:n]
+    out = ""
+    for k in range(n):
+        a1 = -math.pi / 2 + 2 * math.pi * k / n; a2 = a1 + 2 * math.pi / n
+        out += (f'<path d="M{cx},{cy} L{cx + r * math.cos(a1):.2f},{cy + r * math.sin(a1):.2f} '
+                f'A{r},{r} 0 0,1 {cx + r * math.cos(a2):.2f},{cy + r * math.sin(a2):.2f} Z" fill="{cols[k]}"/>')
+    return out + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{K}" stroke-width="1"/>'
+
+ICONS["colors"] = svg(box(13, 27, 10, 11, F, G, G2) + f'<circle cx="23.5" cy="22.5" r="8" fill="{F}"/>' + wheel(23.5, 22.5, 7))
 ICONS["colorsoff"] = svg(box(14, 28, 11, 12, F, G, G2)
     + f'<circle cx="23" cy="23" r="6.5" fill="{F}" stroke="{RED}" stroke-width="2"/>' + ln(18.6, 27.4, 27.4, 18.6, RED, 2))
 # -------------------------------------------------------------- Impostazioni

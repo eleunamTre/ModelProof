@@ -1640,3 +1640,5 @@ ModelProof – registro delle modifiche
      nella finestra) è un interruttore generale: spento non si colora niente ma gli occhi restano come sono; acceso si
      colorano tutte le regole con l'occhio acceso, ricalcolate sulla vista attiva. All'avvio di Revit i colori sono
      spenti; accendere un occhio con i colori spenti li riaccende.
+
+329. Icona di «Colori»: cubo con la ruota dei colori.
