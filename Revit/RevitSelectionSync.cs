@@ -104,6 +104,14 @@ namespace ModelProof
             {
                 var w = el as Wall;
                 if (w != null && w.WallType != null && w.WallType.Kind == WallKind.Curtain) return ChecklistNaming.CurtainWalls;
+                // nome dato dal nome della famiglia (es. modelli generici usati come vuoti), dalle regole
+                ElementId tid = el.GetTypeId();
+                var type = tid != null && tid != ElementId.InvalidElementId ? el.Document.GetElement(tid) as ElementType : null;
+                if (type != null)
+                {
+                    string byFamily = ChecklistNaming.ByFamily(type.FamilyName, type.Name, ChecklistNotesForm.Config);
+                    if (byFamily != null) return byFamily;
+                }
             }
             catch { }
             return el.Category != null ? el.Category.Name : "";

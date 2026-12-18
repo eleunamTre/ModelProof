@@ -1660,3 +1660,7 @@ ModelProof – registro delle modifiche
 
 335. Colori: i buffer del disegno sono per vista; con più viste 3D aperte con riquadri diversi non si rifacevano a ogni
      ridisegno (ogni vista invalidava quelli dell'altra).
+
+336. Annotazioni: nomi dati dal nome della famiglia o del tipo, dalle regole («nomi_per_famiglia» in [CHECKLIST]:
+     «inizio del nome: singolare / plurale ; …»). Es. modelli generici usati come vuoti: «vuoto ID: …» invece di
+     «modello generico ID: …».

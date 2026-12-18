@@ -1975,8 +1975,40 @@ namespace ModelProof
         /// <summary>Categoria «finta» per i muri di tipo facciata continua: nel testo «facciata continua ID: …».</summary>
         public const string CurtainWalls = "Curtain Walls";
 
+        /// <summary>
+        /// Nome dato dal nome della famiglia o del tipo, da «nomi_per_famiglia» in [CHECKLIST]:
+        /// «inizio del nome: singolare / plurale ; …» (es. modelli generici usati come vuoti). Restituisce una categoria
+        /// «finta» che ItalianName traduce, oppure null.
+        /// </summary>
+        public static string ByFamily(string familyName, string typeName, ProjectConfig cfg)
+        {
+            ConfigSection s = cfg != null ? cfg.File.Find("CHECKLIST") : null;
+            if (s == null) return null;
+            foreach (string part in s.Get("nomi_per_famiglia", "").Split(';'))
+            {
+                int i = part.IndexOf(':');
+                if (i <= 0) continue;
+                string start = part.Substring(0, i).Trim();
+                if (start.Length == 0) continue;
+                if (!(familyName ?? "").StartsWith(start, StringComparison.OrdinalIgnoreCase)
+                    && !(typeName ?? "").StartsWith(start, StringComparison.OrdinalIgnoreCase)) continue;
+                string[] w = part.Substring(i + 1).Split('/');
+                string one = w[0].Trim(), many = w.Length > 1 ? w[1].Trim() : one;
+                if (one.Length > 0) return ByName + one + "|" + many;
+            }
+            return null;
+        }
+
+        /// <summary>Inizio delle categorie «finte» date da ByFamily («§singolare|plurale»).</summary>
+        public const string ByName = "\u00a7";
+
         public static string ItalianName(string category, ProjectConfig cfg, bool single)
         {
+            if (category != null && category.StartsWith(ByName, StringComparison.Ordinal))
+            {
+                string[] w = category.Substring(ByName.Length).Split('|');
+                return single || w.Length < 2 ? w[0] : w[1];
+            }
             if (category == CurtainWalls) return single ? "facciata continua" : "facciate continue";
             string name = category ?? "";
             CodeList list;
