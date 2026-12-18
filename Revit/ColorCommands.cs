@@ -197,39 +197,48 @@ namespace ModelProof
             catch (Exception ex) { Log.Debug("Colori", ex.Message); }
         }
 
-        /// <summary>Icona di «Configura colori»: quattro quadratini colorati.</summary>
-        public static BitmapSource Palette(int size)
+        // stesso stile delle icone della barra (Tools/Icons/make_icons.py): linee grigio scuro sottili, cubo isometrico
+        private static readonly WM.Color Line = WM.Color.FromRgb(0x4D, 0x4D, 0x4D);
+
+        private static WM.Color Mix(WM.Color c, WM.Color to, double k)
         {
-            WM.Color[] cs = { WM.Color.FromRgb(230, 60, 60), WM.Color.FromRgb(240, 190, 40), WM.Color.FromRgb(60, 170, 220), WM.Color.FromRgb(110, 190, 80) };
-            var dv = new WM.DrawingVisual();
-            using (WM.DrawingContext dc = dv.RenderOpen())
-            {
-                double h = size / 2.0, g = Math.Max(1, size / 16.0);
-                for (int i = 0; i < 4; i++)
-                    dc.DrawRoundedRectangle(new WM.SolidColorBrush(cs[i]), null, new W.Rect((i % 2) * h + g, (i / 2) * h + g, h - 2 * g, h - 2 * g), size / 10.0, size / 10.0);
-            }
-            var bmp = new RenderTargetBitmap(size, size, 96, 96, WM.PixelFormats.Pbgra32);
-            bmp.Render(dv);
-            bmp.Freeze();
-            return bmp;
+            return WM.Color.FromRgb((byte)(c.R + (to.R - c.R) * k), (byte)(c.G + (to.G - c.G) * k), (byte)(c.B + (to.B - c.B) * k));
         }
 
+        private static void Poly(WM.DrawingContext dc, WM.Color fill, WM.Pen pen, double k, params double[] xy)
+        {
+            var g = new WM.StreamGeometry();
+            using (WM.StreamGeometryContext c = g.Open())
+            {
+                c.BeginFigure(new W.Point(xy[0] * k, xy[1] * k), true, true);
+                for (int i = 2; i < xy.Length; i += 2) c.LineTo(new W.Point(xy[i] * k, xy[i + 1] * k), true, false);
+            }
+            g.Freeze();
+            dc.DrawGeometry(new WM.SolidColorBrush(fill), pen, g);
+        }
+
+        /// <summary>
+        /// Icona del pulsante: cubo come quelli delle altre icone. Acceso = facce nel colore della regola; spento = cubo
+        /// grigio con un pallino del colore.
+        /// </summary>
         public static BitmapSource Icon(ColorRule r, bool on, int size)
         {
             WM.Color c = r.IsEmpty ? WM.Color.FromRgb(180, 180, 180) : WM.Color.FromRgb((byte)r.R, (byte)r.G, (byte)r.B);
+            WM.Color white = WM.Colors.White, black = WM.Colors.Black;
+            WM.Color top = on ? Mix(c, white, 0.55) : white;
+            WM.Color left = on ? c : WM.Color.FromRgb(0xE3, 0xE3, 0xE3);
+            WM.Color right = on ? Mix(c, black, 0.25) : WM.Color.FromRgb(0xC8, 0xC8, 0xC8);
+            double k = size / 32.0;
+            var pen = new WM.Pen(new WM.SolidColorBrush(Line), Math.Max(1.0, k)) { LineJoin = WM.PenLineJoin.Round };
             var dv = new WM.DrawingVisual();
             using (WM.DrawingContext dc = dv.RenderOpen())
             {
-                double m = size / 8.0, w = size / 8.0;
-                var rect = new W.Rect(m, m, size - 2 * m, size - 2 * m);
-                var pen = new WM.Pen(new WM.SolidColorBrush(c), Math.Max(1.5, w));
-                dc.DrawRoundedRectangle(on ? new WM.SolidColorBrush(c) : WM.Brushes.White, pen, rect, size / 6.0, size / 6.0);
+                // box(16, 28, 11, 12) di make_icons.py
+                Poly(dc, left, pen, k, 5, 10.5, 16, 16, 16, 28, 5, 22.5);
+                Poly(dc, right, pen, k, 27, 10.5, 16, 16, 16, 28, 27, 22.5);
+                Poly(dc, top, pen, k, 16, 5, 27, 10.5, 16, 16, 5, 10.5);
                 if (!on)
-                {
-                    // spento: barra diagonale
-                    var p2 = new WM.Pen(new WM.SolidColorBrush(c), Math.Max(1, w * 0.8));
-                    dc.DrawLine(p2, new W.Point(m * 2, size - m * 2), new W.Point(size - m * 2, m * 2));
-                }
+                    dc.DrawEllipse(new WM.SolidColorBrush(c), new WM.Pen(WM.Brushes.White, Math.Max(1.0, k * 1.5)), new W.Point(25 * k, 24 * k), 5.5 * k, 5.5 * k);
             }
             var bmp = new RenderTargetBitmap(size, size, 96, 96, WM.PixelFormats.Pbgra32);
             bmp.Render(dv);
