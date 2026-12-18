@@ -1151,7 +1151,14 @@ namespace ModelProof
             int k = rest.IndexOf('\\');
             if (k <= 0) return true;   // checklist direttamente nella cartella superiore
             string sub = Path.Combine(up, rest.Substring(0, k));
-            try { return !Directory.EnumerateFiles(sub, "*.rvt").Any(); }
+            try
+            {
+                // modelli nella sottocartella o un livello sotto (es. «altro edificio\MODELLI»)
+                if (Directory.EnumerateFiles(sub, "*.rvt").Any()) return false;
+                foreach (string d in Directory.EnumerateDirectories(sub))
+                    if (Directory.EnumerateFiles(d, "*.rvt").Any()) return false;
+                return true;
+            }
             catch (Exception) { return false; }
         }
 

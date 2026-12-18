@@ -1581,6 +1581,6 @@ ModelProof – registro delle modifiche
 
 312. Checklist «dello stesso progetto» del modello: anche con i modelli direttamente nella cartella dell'edificio. Prima
      bastava che la checklist stesse sotto la cartella superiore, che in quel caso contiene tutti gli edifici, e una
-     checklist di un altro edificio veniva tenuta senza chiedere. Ora una sottocartella della superiore con dei .rvt è
-     un altro edificio; restano dello stesso progetto la cartella del modello e le sottocartelle senza modelli
+     checklist di un altro edificio veniva tenuta senza chiedere. Ora una sottocartella della superiore con dei .rvt (in
+     sé o un livello sotto) è un altro edificio; restano dello stesso progetto la cartella del modello e le sottocartelle senza modelli
      (es. «MODELLI» e «DOCUMENTI» dello stesso edificio).
