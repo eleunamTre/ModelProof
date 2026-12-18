@@ -1569,3 +1569,8 @@ ModelProof – registro delle modifiche
      locale interrato oltre il muro. Verificato sul modello: restano i 2 errori veri.
 
 309. Numerazione: con un numero solo mancante il messaggio è al singolare («gruppo X: manca il numero 1 (ultimo 14)»).
+
+310. Checklist: aprendo la finestra con un modello di un'altra cartella, si carica la checklist usata l'ultima volta con
+     quel modello. Se non ce n'è una e l'ultima checklist è di un altro progetto, prima si chiede se tenerla o sceglierne
+     un'altra; le domande sulle sue annotazioni (file .mpnotes accanto, testo scritto a mano) arrivano solo se la si
+     tiene. Prima comparivano subito quelle della checklist precedente.

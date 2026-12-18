@@ -77,6 +77,7 @@ namespace ModelProof
             if (_instance == null || _instance.IsDisposed)
             {
                 Log.Write("Apertura", "creazione della finestra");
+                _startModel = modelPath ?? "";
                 _instance = new ChecklistNotesForm();
                 // barra dei risultati com'era l'ultima volta: aperta prima di mostrare la finestra (così compare già
                 // larga e al suo posto, senza aprirsi al centro e poi spostarsi)
@@ -812,8 +813,17 @@ namespace ModelProof
             // i suoi messaggi ogni 50 ms fanno lavorare Revit di continuo e rallentano tutto
             if (Settings.Current.UiWatch) HandleCreated += (s, e) => UiWatch.Start(this);
             Log.Write("Apertura", "tema applicato, si carica la checklist");
+            // checklist: quella usata con questo modello; altrimenti l'ultima, ma se è di un'altra cartella (un altro
+            // edificio) senza le domande sulle sue annotazioni: prima si chiede se tenerla (FollowModel)
             string last = Settings.Current.ChecklistPath;
-            if (!string.IsNullOrEmpty(last) && File.Exists(last)) LoadChecklist(last);
+            bool hold = false;
+            if (_startModel.Length > 0)
+            {
+                string mapped = ChecklistFor(_startModel);
+                if (mapped.Length > 0 && File.Exists(mapped)) last = mapped;
+                else if (!string.IsNullOrEmpty(last) && !Related(_startModel, last)) hold = true;
+            }
+            if (!string.IsNullOrEmpty(last) && File.Exists(last)) LoadChecklist(last, hold);
             else _path.Text = L.T("scegli il file Excel della checklist");
             UpdateSelectionLabel();
             ShowEsito();
@@ -1053,6 +1063,8 @@ namespace ModelProof
         }
 
         private string _modelPath = "";   // modello di Revit da cui si è aperta la finestra
+        private static string _startModel = "";   // modello con cui si crea la finestra (per scegliere la checklist)
+        private string _heldOffers = "";  // checklist caricata senza le domande (di un altro modello): si fanno se la si tiene
 
         /// <summary>
         /// Checklist del modello: quella usata l'ultima volta con questo modello; se non ce n'è una e quella caricata
@@ -1082,7 +1094,16 @@ namespace ModelProof
                         model, current),
                     L.T("Scegli la checklist…"), L.T("Usa questa"), L.T("Più tardi"));
                 if (c == 0) ChooseChecklist();
-                else if (c == 1) RememberChecklist(model, current);
+                else if (c == 1)
+                {
+                    RememberChecklist(model, current);
+                    if (string.Equals(_heldOffers, current, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _heldOffers = "";
+                        OfferSidecar(current);
+                        OfferHandWritten();
+                    }
+                }
                 else _modelPath = "";   // si richiede la prossima volta
             }
             catch (Exception ex) { Log.Error("Checklist del modello", ex); }
@@ -1124,8 +1145,9 @@ namespace ModelProof
             }
         }
 
-        private void LoadChecklist(string path)
+        private void LoadChecklist(string path, bool holdOffers = false)
         {
+            _heldOffers = holdOffers ? path : "";
             try
             {
                 Log.Write("Apertura", "lettura della checklist");
@@ -1134,7 +1156,7 @@ namespace ModelProof
                 Log.Write("Apertura", "checklist letta, si leggono le annotazioni");
                 _notes = ChecklistNotes.Load(path);
                 // con il file delle annotazioni accanto all'Excel si propone quello (dopo, a finestra aggiornata)
-                if (!ChecklistNotes.HasSaved(path) && !File.Exists(_notes.SidecarFile())) OfferSameName(path);
+                if (!holdOffers && !ChecklistNotes.HasSaved(path) && !File.Exists(_notes.SidecarFile())) OfferSameName(path);
                 ResetUndo();
                 Settings.Current.ChecklistPath = path;
                 Settings.Current.Save();
@@ -1152,7 +1174,7 @@ namespace ModelProof
                 if (sel != null) _voce.SelectedItem = sel; else VoceChanged();
                 _status.Text = L.F("{0} voci lette dal foglio «{1}».", _items.Count, x.SheetName);
                 // dopo che la finestra si è aggiornata (all'avvio: quando compare)
-                Action after = () => { if (_notes != null && string.Equals(_notes.ChecklistPath, path, StringComparison.OrdinalIgnoreCase)) OfferSidecar(path); OfferHandWritten(); };
+                Action after = () => { if (holdOffers) return; if (_notes != null && string.Equals(_notes.ChecklistPath, path, StringComparison.OrdinalIgnoreCase)) OfferSidecar(path); OfferHandWritten(); };
                 if (IsHandleCreated) BeginInvoke(after);
                 else { EventHandler once = null; once = (s, e) => { Shown -= once; after(); }; Shown += once; }
             }
