@@ -18,11 +18,26 @@ namespace ModelProof
                 // selezione in Revit → righe corrispondenti nelle finestre del plugin aperte
                 try { application.SelectionChanged += RevitSelectionSync.OnSelectionChanged; }
                 catch (Exception ex) { Log.Error("Avvio", ex); }
+                // passando a un altro modello con la finestra annotazioni aperta, la finestra lo segue (checklist e file)
+                try { application.ViewActivated += OnViewActivated; }
+                catch (Exception ex) { Log.Error("Avvio", ex); }
                 Log.Write("Avvio", string.Format("ModelProof {0} caricato in Revit {1}",
                     BuildInfo.Text, application.ControlledApplication.VersionNumber));
             }
             catch (Exception ex) { Log.Error("Avvio", ex); }
             return Result.Succeeded;
+        }
+
+        private static void OnViewActivated(object sender, Autodesk.Revit.UI.Events.ViewActivatedEventArgs e)
+        {
+            try
+            {
+                if (!ChecklistNotesForm.IsOpen) return;
+                Autodesk.Revit.DB.Document doc = e.Document;
+                if (doc == null || doc.IsFamilyDocument || string.IsNullOrEmpty(doc.PathName)) return;
+                ChecklistNotesForm.ActiveModelChanged(doc.PathName, RevitUtil.FileName(doc));
+            }
+            catch (Exception ex) { Log.Error("Cambio di modello", ex); }
         }
 
         public Result OnShutdown(UIControlledApplication application)

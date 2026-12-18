@@ -1574,3 +1574,7 @@ ModelProof – registro delle modifiche
      quel modello. Se non ce n'è una e l'ultima checklist è di un altro progetto, prima si chiede se tenerla o sceglierne
      un'altra; le domande sulle sue annotazioni (file .mpnotes accanto, testo scritto a mano) arrivano solo se la si
      tiene. Prima comparivano subito quelle della checklist precedente.
+
+311. Checklist: con la finestra delle annotazioni aperta, passando in Revit a un altro modello la finestra lo segue: etichetta
+     del file aggiornata e checklist di quel modello (o la domanda se tenere quella caricata). Prima restava sul modello
+     da cui era stata aperta, e le annotazioni nuove finivano nella checklist di prima.

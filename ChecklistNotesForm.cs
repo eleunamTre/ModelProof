@@ -30,6 +30,31 @@ namespace ModelProof
             Com.Release();
         }
 
+        /// <summary>
+        /// Modello attivo in Revit cambiato (vista di un altro documento) con la finestra aperta: si segue il nuovo
+        /// modello (etichetta del file e checklist), dopo l'evento di Revit.
+        /// </summary>
+        private static string _activeModel = "";
+
+        public static void ActiveModelChanged(string modelPath, string fileName)
+        {
+            ChecklistNotesForm f = _instance;
+            // solo al passaggio a un altro documento (non a ogni vista dello stesso: con «Più tardi» si richiederebbe sempre)
+            if (string.Equals(modelPath, _activeModel, StringComparison.OrdinalIgnoreCase)) return;
+            _activeModel = modelPath;
+            if (f == null || f.IsDisposed || string.Equals(modelPath, f._modelPath, StringComparison.OrdinalIgnoreCase)) return;
+            f.BeginInvoke((Action)(() =>
+            {
+                try
+                {
+                    if (f.IsDisposed) return;
+                    f._hostLabel = ChecklistNaming.FileLabel(fileName, f._cfg) ?? "";
+                    f.FollowModel(modelPath);
+                }
+                catch (Exception ex) { Log.Error("Cambio di modello", ex); }
+            }));
+        }
+
         public static bool IsOpen { get { return _instance != null && !_instance.IsDisposed && _instance.Visible; } }
 
         /// <summary>Annotazioni della checklist aperta nella finestra (per «Impostazioni» → «Checklist aperta»); null se nessuna.</summary>
@@ -98,7 +123,7 @@ namespace ModelProof
             _instance._hostLabel = hostLabel ?? "";
             _instance.VoceChanged();   // temi dal file regole
             if (picked != null) _instance.SetSelection(picked);
-            if (!string.IsNullOrEmpty(modelPath)) _instance.FollowModel(modelPath);
+            if (!string.IsNullOrEmpty(modelPath)) { _activeModel = modelPath; _instance.FollowModel(modelPath); }
             // barra dei risultati com'era l'ultima volta
             if (Settings.Current.ResultsInNotes && !_instance._resultsHost.Visible && ResultsForm.HasRun)
                 _instance.ExpandResults();
