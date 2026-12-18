@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace ModelProof
+{
+    /// <summary>
+    /// «Configura colori»: per ognuno dei sei pulsanti nome, categoria, condizione facoltativa su un parametro, colore e
+    /// collegamenti. Esempio: Muri, parametro «Function», uguale a «Exterior», rosso.
+    /// </summary>
+    internal sealed class ColorRulesForm : MpForm
+    {
+        public List<ColorRule> Rules { get; private set; }
+        /// <summary>Pulsanti la cui regola è cambiata.</summary>
+        public HashSet<int> Changed { get; private set; }
+
+        private readonly List<ColorRule> _start;
+        private readonly DataGridView _grid;
+        private readonly List<KeyValuePair<string, string>> _cats;
+        private const string None = "—";
+
+        private sealed class CatItem
+        {
+            public string Code, Name;
+            public override string ToString() { return Name; }
+        }
+
+        public ColorRulesForm(List<ColorRule> rules, List<KeyValuePair<string, string>> categories, int focus)
+        {
+            _start = rules.Select(Clone).ToList();
+            _cats = categories ?? new List<KeyValuePair<string, string>>();
+            Changed = new HashSet<int>();
+
+            Text = L.T("ModelProof – Colori");
+            StartPosition = FormStartPosition.CenterParent;
+            ShowInTaskbar = false;
+            MinimizeBox = false;
+            Size = new Size(1000, 380);
+            MinimumSize = new Size(760, 300);
+            Padding = new Padding(12);
+
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            root.Controls.Add(new Label
+            {
+                AutoSize = true,
+                MaximumSize = new Size(960, 0),
+                Margin = new Padding(0, 0, 0, 8),
+                Text = L.T("Ogni riga è un pulsante del pannello Colori: clic = gli elementi si colorano nelle viste 3D, altro clic = si spengono. Il modello non cambia. Parametro facoltativo (nome come in Proprietà, di istanza o di tipo); vuoto = tutta la categoria.")
+            });
+
+            _grid = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.CellSelect,
+                MultiSelect = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                EditMode = DataGridViewEditMode.EditOnEnter,
+                BackgroundColor = UiTheme.Surface,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "n", HeaderText = "#", FillWeight = 12, ReadOnly = true });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = L.T("Nome del pulsante"), FillWeight = 70 });
+            var cat = new DataGridViewComboBoxColumn { Name = "cat", HeaderText = L.T("Categoria"), FillWeight = 85, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton };
+            cat.ValueType = typeof(string);
+            cat.Items.Add(None);
+            foreach (var kv in _cats) cat.Items.Add(kv.Value);
+            foreach (ColorRule r in rules)
+                if (!r.IsEmpty && !_cats.Any(c => c.Key == r.Category)) cat.Items.Add(CatName(r));   // categoria non in questo modello
+            _grid.Columns.Add(cat);
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "par", HeaderText = L.T("Parametro"), FillWeight = 70 });
+            var cond = new DataGridViewComboBoxColumn { Name = "cond", HeaderText = L.T("Condizione"), FillWeight = 55, FlatStyle = FlatStyle.Flat };
+            foreach (string c in ColorRules.Conditions) cond.Items.Add(ColorRules.ConditionText(c));
+            _grid.Columns.Add(cond);
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "val", HeaderText = L.T("Valore"), FillWeight = 60 });
+            _grid.Columns.Add(new DataGridViewButtonColumn { Name = "col", HeaderText = L.T("Colore"), FillWeight = 30, FlatStyle = FlatStyle.Flat });
+            _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "lnk", HeaderText = L.T("Anche nei collegamenti"), FillWeight = 45 });
+
+            for (int i = 0; i < rules.Count; i++)
+            {
+                ColorRule r = rules[i];
+                int row = _grid.Rows.Add();
+                DataGridViewRow g = _grid.Rows[row];
+                g.Cells["n"].Value = (i + 1).ToString();
+                g.Cells["name"].Value = r.Name;
+                g.Cells["cat"].Value = r.IsEmpty ? None : CatName(r);
+                g.Cells["par"].Value = r.Parameter;
+                g.Cells["cond"].Value = ColorRules.ConditionText(string.IsNullOrEmpty(r.Condition) ? "uguale" : r.Condition);
+                g.Cells["val"].Value = r.Value;
+                g.Cells["lnk"].Value = r.Links;
+                g.Tag = Color.FromArgb(r.R, r.G, r.B);
+                PaintColor(g);
+            }
+            _grid.CellContentClick += (s, e) =>
+            {
+                if (e.RowIndex < 0 || _grid.Columns[e.ColumnIndex].Name != "col") return;
+                DataGridViewRow g = _grid.Rows[e.RowIndex];
+                using (var cd = new ColorDialog { Color = (Color)g.Tag, FullOpen = true, AnyColor = true })
+                    if (cd.ShowDialog(this) == DialogResult.OK) { g.Tag = cd.Color; PaintColor(g); }
+            };
+            _grid.CurrentCellDirtyStateChanged += (s, e) => { if (_grid.IsCurrentCellDirty && _grid.CurrentCell is DataGridViewCheckBoxCell) _grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+            _grid.DataError += (s, e) => { e.ThrowException = false; };
+            root.Controls.Add(_grid);
+
+            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0, 10, 0, 0) };
+            var ok = new Button { Text = L.T("Salva"), AutoSize = true, MinimumSize = new Size(90, 30) };
+            var cancel = new Button { Text = L.T("Annulla"), AutoSize = true, MinimumSize = new Size(90, 30), DialogResult = DialogResult.Cancel };
+            var clear = new Button { Text = L.T("Svuota riga"), AutoSize = true, MinimumSize = new Size(90, 30) };
+            ok.Click += (s, e) => { if (Collect()) { DialogResult = DialogResult.OK; Close(); } };
+            clear.Click += (s, e) =>
+            {
+                if (_grid.CurrentCell == null) return;
+                DataGridViewRow g = _grid.Rows[_grid.CurrentCell.RowIndex];
+                g.Cells["name"].Value = ""; g.Cells["cat"].Value = None; g.Cells["par"].Value = "";
+                g.Cells["val"].Value = ""; g.Cells["lnk"].Value = false;
+            };
+            buttons.Controls.Add(ok);
+            buttons.Controls.Add(cancel);
+            buttons.Controls.Add(clear);
+            root.Controls.Add(buttons);
+            Controls.Add(root);
+            AcceptButton = ok;
+            CancelButton = cancel;
+            UiTheme.Apply(this, ok);
+            UiTheme.StyleButton(cancel, false);
+            UiTheme.StyleButton(clear, false);
+            if (focus >= 0 && focus < _grid.Rows.Count) Shown += (s, e) => { _grid.CurrentCell = _grid.Rows[focus].Cells["cat"]; };
+        }
+
+        private string CatName(ColorRule r)
+        {
+            foreach (var kv in _cats) if (kv.Key == r.Category) return kv.Value;
+            return r.CategoryName.Length > 0 ? r.CategoryName : r.Category;
+        }
+
+        private static void PaintColor(DataGridViewRow g)
+        {
+            Color c = (Color)g.Tag;
+            DataGridViewCell cell = g.Cells["col"];
+            cell.Value = "";
+            cell.Style.BackColor = c;
+            cell.Style.SelectionBackColor = c;
+        }
+
+        private static ColorRule Clone(ColorRule r)
+        {
+            return new ColorRule
+            {
+                Name = r.Name, Category = r.Category, CategoryName = r.CategoryName, Parameter = r.Parameter,
+                Condition = r.Condition, Value = r.Value, R = r.R, G = r.G, B = r.B, Links = r.Links
+            };
+        }
+
+        private static string S(object o) { return (o == null ? "" : o.ToString()).Trim(); }
+
+        private bool Collect()
+        {
+            _grid.EndEdit();
+            var list = new List<ColorRule>();
+            foreach (DataGridViewRow g in _grid.Rows)
+            {
+                var r = new ColorRule();
+                string cat = S(g.Cells["cat"].Value);
+                if (cat.Length > 0 && cat != None)
+                {
+                    var hit = _cats.FirstOrDefault(c => c.Value == cat);
+                    ColorRule old = _start[g.Index];
+                    if (hit.Key != null) { r.Category = hit.Key; r.CategoryName = hit.Value; }
+                    else { r.Category = old.Category; r.CategoryName = old.CategoryName; }   // categoria non in questo modello
+                }
+                r.Name = S(g.Cells["name"].Value);
+                r.Parameter = S(g.Cells["par"].Value);
+                string condText = S(g.Cells["cond"].Value);
+                r.Condition = ColorRules.Conditions.FirstOrDefault(c => ColorRules.ConditionText(c) == condText) ?? "uguale";
+                r.Value = S(g.Cells["val"].Value);
+                r.Links = g.Cells["lnk"].Value is bool && (bool)g.Cells["lnk"].Value;
+                Color c2 = (Color)g.Tag;
+                r.R = c2.R; r.G = c2.G; r.B = c2.B;
+                if (r.IsEmpty && (r.Parameter.Length > 0 || r.Name.Length > 0))
+                {
+                    MessageBox.Show(this, L.F("Riga {0}: manca la categoria.", g.Index + 1), "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+                if (!r.IsEmpty && r.Parameter.Length > 0 && ColorRules.NeedsValue(r.Condition) && r.Value.Length == 0 && r.Condition != "diverso")
+                {
+                    MessageBox.Show(this, L.F("Riga {0}: manca il valore da confrontare (oppure scegli «vuoto» / «non vuoto»).", g.Index + 1), "ModelProof", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return false;
+                }
+                list.Add(r);
+            }
+            for (int i = 0; i < list.Count; i++)
+            {
+                ColorRule a = list[i], b = _start[i];
+                if (a.Category != b.Category || a.Parameter != b.Parameter || a.Condition != b.Condition || a.Value != b.Value
+                    || a.R != b.R || a.G != b.G || a.B != b.B || a.Links != b.Links) Changed.Add(i);
+            }
+            Rules = list;
+            return true;
+        }
+    }
+}

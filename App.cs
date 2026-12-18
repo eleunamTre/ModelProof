@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -103,6 +104,31 @@ namespace ModelProof
                 Push("GeometryOptions", "Opzioni geometria", asm, typeof(GeometryOptionsCommand), "geooptions",
                 "Tipi di muro del progetto con l'esclusione per «Contatto muri» (sommità, base o entrambe: es. rivestimenti che non arrivano al solaio sopra) e soglie dei controlli geometrici.",
                 typeof(ProjectAvailability)));
+
+            // colori: sei pulsanti che accendono e spengono una regola (categoria + parametro → colore) nelle viste 3D
+            RibbonPanel pColors = app.CreateRibbonPanel(tabName, L.T("Colori"));
+            var cfgColors = (PushButton)pColors.AddItem(Push("ColorRules", "Configura\ncolori", asm, typeof(ColorRulesCommand), "colors",
+                "Regole dei sei pulsanti colore: categoria, condizione facoltativa su un parametro (es. Muri con Function uguale a Exterior), colore, anche nei collegamenti. I colori sono disegnati sopra le viste 3D: il modello non cambia.",
+                typeof(ProjectAvailability)));
+            try { cfgColors.LargeImage = ColorButtons.Palette(32); cfgColors.Image = ColorButtons.Palette(16); } catch { }
+            Type[] slotTypes = { typeof(ColorSlot1Command), typeof(ColorSlot2Command), typeof(ColorSlot3Command),
+                typeof(ColorSlot4Command), typeof(ColorSlot5Command), typeof(ColorSlot6Command) };
+            var slotData = new List<PushButtonData>();
+            for (int i = 0; i < slotTypes.Length; i++)
+                slotData.Add(Push("ColorSlot" + (i + 1), "Colore " + (i + 1), asm, slotTypes[i], "color",
+                    "Accende o spegne i colori di questa regola nelle viste 3D.", typeof(ProjectAvailability)));
+            IList<RibbonItem> stack1 = pColors.AddStackedItems(slotData[0], slotData[1], slotData[2]);
+            IList<RibbonItem> stack2 = pColors.AddStackedItems(slotData[3], slotData[4], slotData[5]);
+            for (int i = 0; i < 3; i++) { ColorButtons.Buttons[i] = stack1[i] as PushButton; ColorButtons.Buttons[i + 3] = stack2[i] as PushButton; }
+            var offColors = (PushButton)pColors.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
+                "Spegne tutti i colori accesi.", typeof(ProjectAvailability)));
+            try { offColors.LargeImage = ColorButtons.Icon(new ColorRule(), false, 32); offColors.Image = ColorButtons.Icon(new ColorRule(), false, 16); } catch { }
+            try
+            {
+                List<ColorRule> colorRules = ColorRules.Load();
+                for (int i = 0; i < ColorRules.Slots; i++) ColorButtons.Update(i, colorRules[i], false);
+            }
+            catch (Exception ex) { Log.Error("Colori", ex); }
 
             RibbonPanel pSettings = app.CreateRibbonPanel(tabName, L.T("Impostazioni"));
             pSettings.AddStackedItems(

@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Windows.Media.Imaging;
+using W = System.Windows;
+using WM = System.Windows.Media;
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+
+namespace ModelProof
+{
+    /// <summary>
+    /// Pulsanti «Colore 1…6» del pannello Colori: un clic accende la regola (gli elementi si colorano nelle viste 3D),
+    /// un altro clic la spegne. Senza regola, il clic apre la configurazione.
+    /// </summary>
+    public abstract class ColorSlotCommand : IExternalCommand
+    {
+        protected abstract int Slot { get; }
+
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            try
+            {
+                UIDocument uidoc = commandData.Application.ActiveUIDocument;
+                Document doc = uidoc.Document;
+                List<ColorRule> rules = ColorRules.Load();
+                ColorRule r = rules[Slot];
+
+                if (ColorOverlay.IsOn(Slot, doc))
+                {
+                    ColorOverlay.Off(Slot);
+                    ColorButtons.Update(Slot, r, false);
+                    uidoc.RefreshActiveView();
+                    return Result.Succeeded;
+                }
+                if (r.IsEmpty)
+                {
+                    if (!ColorRulesCommand.Configure(commandData, Slot)) return Result.Cancelled;
+                    rules = ColorRules.Load();
+                    r = rules[Slot];
+                    if (r.IsEmpty) return Result.Cancelled;
+                }
+                // un'altra regola accesa per un altro modello resta nel suo modello; qui si accende per questo
+                List<KeyValuePair<Element, Transform>> items = ColorRules.Elements(doc, r);
+                bool cut;
+                int tris = items.Count == 0 ? 0 : ColorOverlay.On(Slot, doc, items, (byte)r.R, (byte)r.G, (byte)r.B, out cut);
+                if (tris == 0)
+                {
+                    TaskDialog.Show("ModelProof", L.F("«{0}»: nessun elemento da colorare in questo modello.", r.Label) + "\n\n" + r.Describe());
+                    ColorButtons.Update(Slot, r, false);
+                    return Result.Succeeded;
+                }
+                ColorButtons.Update(Slot, r, true);
+                Log.Write("Colori", r.Label + ": " + items.Count + " elementi, " + tris + " triangoli" + (cut ? " (tagliato)" : ""));
+                if (!(doc.ActiveView is View3D))
+                    TaskDialog.Show("ModelProof", L.F("«{0}» acceso ({1} elementi): i colori si vedono nelle viste 3D.", r.Label, items.Count));
+                else if (cut)
+                    TaskDialog.Show("ModelProof", L.F("«{0}»: troppi elementi, ne è colorata solo una parte. Restringi la regola con un parametro.", r.Label));
+                uidoc.RefreshActiveView();
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Colori", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+    }
+
+    [Transaction(TransactionMode.ReadOnly)] public class ColorSlot1Command : ColorSlotCommand { protected override int Slot { get { return 0; } } }
+    [Transaction(TransactionMode.ReadOnly)] public class ColorSlot2Command : ColorSlotCommand { protected override int Slot { get { return 1; } } }
+    [Transaction(TransactionMode.ReadOnly)] public class ColorSlot3Command : ColorSlotCommand { protected override int Slot { get { return 2; } } }
+    [Transaction(TransactionMode.ReadOnly)] public class ColorSlot4Command : ColorSlotCommand { protected override int Slot { get { return 3; } } }
+    [Transaction(TransactionMode.ReadOnly)] public class ColorSlot5Command : ColorSlotCommand { protected override int Slot { get { return 4; } } }
+    [Transaction(TransactionMode.ReadOnly)] public class ColorSlot6Command : ColorSlotCommand { protected override int Slot { get { return 5; } } }
+
+    /// <summary>«Spegni colori»: spegne tutte le regole accese.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public class ColorsOffCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            ColorOverlay.AllOff();
+            List<ColorRule> rules = ColorRules.Load();
+            for (int i = 0; i < ColorRules.Slots; i++) ColorButtons.Update(i, rules[i], false);
+            try { commandData.Application.ActiveUIDocument.RefreshActiveView(); } catch { }
+            return Result.Succeeded;
+        }
+    }
+
+    /// <summary>«Configura colori»: regole dei sei pulsanti.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public class ColorRulesCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            try { return Configure(commandData, -1) ? Result.Succeeded : Result.Cancelled; }
+            catch (Exception ex)
+            {
+                Log.Error("Colori", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+
+        /// <summary>Apre la configurazione (con la riga «focus» selezionata); true se salvata.</summary>
+        public static bool Configure(ExternalCommandData data, int focus)
+        {
+            IntPtr owner = IntPtr.Zero;
+            try { owner = data.Application.MainWindowHandle; } catch { }
+            Document doc = data.Application.ActiveUIDocument.Document;
+            var cats = new List<KeyValuePair<string, string>>();   // OST_… → nome
+            foreach (Category c in doc.Settings.Categories)
+            {
+                try
+                {
+                    if (c.CategoryType != CategoryType.Model) continue;
+                    BuiltInCategory bic = (BuiltInCategory)(int)c.Id.Value;
+                    if (bic == BuiltInCategory.INVALID || !Enum.IsDefined(typeof(BuiltInCategory), bic)) continue;
+                    cats.Add(new KeyValuePair<string, string>(bic.ToString(), c.Name));
+                }
+                catch { }
+            }
+            cats.Sort((a, b) => string.Compare(a.Value, b.Value, StringComparison.CurrentCultureIgnoreCase));
+            List<ColorRule> rules = ColorRules.Load();
+            using (var f = new ColorRulesForm(rules, cats, focus))
+            {
+                if (f.ShowDialog(new OwnerWindow(owner)) != System.Windows.Forms.DialogResult.OK) return false;
+                ColorRules.Save(f.Rules);
+                // regola cambiata: se era accesa si spegne (il disegno sarebbe quello della regola vecchia)
+                for (int i = 0; i < ColorRules.Slots; i++)
+                {
+                    if (f.Changed.Contains(i)) ColorOverlay.Off(i);
+                    ColorButtons.Update(i, f.Rules[i], ColorOverlay.IsOn(i, null));
+                }
+                try { data.Application.ActiveUIDocument.RefreshActiveView(); } catch { }
+                return true;
+            }
+        }
+    }
+
+    /// <summary>Pulsanti della barra: testo, suggerimento e icona (quadrato pieno = acceso, bordo = spento).</summary>
+    internal static class ColorButtons
+    {
+        public static readonly PushButton[] Buttons = new PushButton[ColorRules.Slots];
+
+        public static void Update(int slot, ColorRule r, bool on)
+        {
+            PushButton b = slot >= 0 && slot < Buttons.Length ? Buttons[slot] : null;
+            if (b == null) return;
+            try
+            {
+                string label = r.IsEmpty ? L.F("Colore {0}", slot + 1) : r.Label;
+                if (label.Length > 22) label = label.Substring(0, 21) + "…";
+                b.ItemText = label;
+                b.ToolTip = (on ? L.T("Acceso – clic per spegnere. ") : L.T("Spento – clic per accendere. ")) + r.Describe();
+                b.Image = Icon(r, on, 16);
+                b.LargeImage = Icon(r, on, 32);
+            }
+            catch (Exception ex) { Log.Debug("Colori", ex.Message); }
+        }
+
+        /// <summary>Icona di «Configura colori»: quattro quadratini colorati.</summary>
+        public static BitmapSource Palette(int size)
+        {
+            WM.Color[] cs = { WM.Color.FromRgb(230, 60, 60), WM.Color.FromRgb(240, 190, 40), WM.Color.FromRgb(60, 170, 220), WM.Color.FromRgb(110, 190, 80) };
+            var dv = new WM.DrawingVisual();
+            using (WM.DrawingContext dc = dv.RenderOpen())
+            {
+                double h = size / 2.0, g = Math.Max(1, size / 16.0);
+                for (int i = 0; i < 4; i++)
+                    dc.DrawRoundedRectangle(new WM.SolidColorBrush(cs[i]), null, new W.Rect((i % 2) * h + g, (i / 2) * h + g, h - 2 * g, h - 2 * g), size / 10.0, size / 10.0);
+            }
+            var bmp = new RenderTargetBitmap(size, size, 96, 96, WM.PixelFormats.Pbgra32);
+            bmp.Render(dv);
+            bmp.Freeze();
+            return bmp;
+        }
+
+        public static BitmapSource Icon(ColorRule r, bool on, int size)
+        {
+            WM.Color c = r.IsEmpty ? WM.Color.FromRgb(180, 180, 180) : WM.Color.FromRgb((byte)r.R, (byte)r.G, (byte)r.B);
+            var dv = new WM.DrawingVisual();
+            using (WM.DrawingContext dc = dv.RenderOpen())
+            {
+                double m = size / 8.0, w = size / 8.0;
+                var rect = new W.Rect(m, m, size - 2 * m, size - 2 * m);
+                var pen = new WM.Pen(new WM.SolidColorBrush(c), Math.Max(1.5, w));
+                dc.DrawRoundedRectangle(on ? new WM.SolidColorBrush(c) : WM.Brushes.White, pen, rect, size / 6.0, size / 6.0);
+                if (!on)
+                {
+                    // spento: barra diagonale
+                    var p2 = new WM.Pen(new WM.SolidColorBrush(c), Math.Max(1, w * 0.8));
+                    dc.DrawLine(p2, new W.Point(m * 2, size - m * 2), new W.Point(size - m * 2, m * 2));
+                }
+            }
+            var bmp = new RenderTargetBitmap(size, size, 96, 96, WM.PixelFormats.Pbgra32);
+            bmp.Render(dv);
+            bmp.Freeze();
+            return bmp;
+        }
+    }
+}

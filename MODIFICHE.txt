@@ -1591,3 +1591,10 @@ ModelProof – registro delle modifiche
      in lettura (bloccato), lo si dice e l'annotazione resta da scrivere.
 
 314. Annotazioni: la categoria Toposolid si scrive «toposolid» anche in italiano (singolare e plurale), non «toposolido».
+
+315. Pannello «Colori»: sei pulsanti «Colore 1…6» che accendono e spengono una regola (categoria, condizione facoltativa
+     su un parametro di istanza o di tipo – uguale, diverso, contiene, non contiene, vuoto, non vuoto –, colore, anche
+     negli elementi dei collegamenti). Gli elementi si disegnano nel colore sopra le viste 3D (DirectContext3D): nessun
+     filtro, nessuna modifica al modello. Icona piena = acceso, con la barra = spento; il pulsante prende il nome della
+     regola. «Configura colori» per le regole (salvate per l'utente, valgono per tutti i modelli), «Spegni colori» per
+     spegnerle tutte. Il disegno è quello del momento in cui si accende: dopo modifiche si spegne e si riaccende.
