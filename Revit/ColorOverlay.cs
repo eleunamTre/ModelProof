@@ -59,13 +59,49 @@ namespace ModelProof
         public static void Off(string id)
         {
             if (_server == null) return;
-            lock (_server._lock) _server._layers.Remove(id);
+            lock (_server._lock)
+            {
+                Layer l;
+                if (_server._layers.TryGetValue(id, out l)) { Free(l); _server._layers.Remove(id); }
+                if (_server._layers.Count == 0) Activate(false);
+            }
         }
 
         public static void AllOff()
         {
             if (_server == null) return;
-            lock (_server._lock) _server._layers.Clear();
+            lock (_server._lock)
+            {
+                foreach (Layer l in _server._layers.Values) Free(l);
+                _server._layers.Clear();
+                Activate(false);
+            }
+        }
+
+        private static void Free(Layer l)
+        {
+            foreach (VertexBuffer v in l.Vb) try { v.Dispose(); } catch { }
+            foreach (IndexBuffer i in l.Ib) try { i.Dispose(); } catch { }
+            l.Vb.Clear(); l.Ib.Clear(); l.Counts.Clear();
+            l.Pos = new List<float>(); l.Nrm = new List<float>();
+        }
+
+        /// <summary>
+        /// Con tutti i colori spenti il disegno si toglie dai servizi attivi di Revit: così Revit non lo interpella a ogni
+        /// ridisegno di ogni vista. Si rimette alla prima regola accesa.
+        /// </summary>
+        private static void Activate(bool on)
+        {
+            try
+            {
+                var ms = ExternalServiceRegistry.GetService(ExternalServices.BuiltInExternalServices.DirectContext3DService) as MultiServerService;
+                if (ms == null) return;
+                IList<Guid> active = ms.GetActiveServerIds();
+                if (on == active.Contains(ServerId)) return;
+                if (on) active.Add(ServerId); else active.Remove(ServerId);
+                ms.SetActiveServers(active);
+            }
+            catch (Exception ex) { Log.Debug("Colori", ex.Message); }
         }
 
         /// <summary>Accende la regola: triangola gli elementi. Restituisce i triangoli (0 = niente da disegnare).</summary>
@@ -88,7 +124,13 @@ namespace ModelProof
             }
             int count = layer.Tris;
             if (count == 0) return 0;
-            lock (s._lock) s._layers[id] = layer;
+            lock (s._lock)
+            {
+                Layer old;
+                if (s._layers.TryGetValue(id, out old)) Free(old);
+                s._layers[id] = layer;
+            }
+            Activate(true);
             return count;
         }
 
@@ -245,6 +287,7 @@ namespace ModelProof
             foreach (VertexBuffer v in l.Vb) try { v.Dispose(); } catch { }
             foreach (IndexBuffer i in l.Ib) try { i.Dispose(); } catch { }
             l.Vb.Clear(); l.Ib.Clear(); l.Counts.Clear();
+            if (l.Tris == 0) return;
 
             // triangoli da disegnare: interi, oppure tagliati sul riquadro di sezione (nelle sue coordinate, a ventaglio)
             var pts = new List<XYZ>();

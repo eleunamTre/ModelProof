@@ -1654,3 +1654,6 @@ ModelProof – registro delle modifiche
      quando si era acceso), e la regola si vede in tutte le viste 3D, ognuna con il suo riquadro.
 
 333. «Accendi colori» con nessun occhio acceso: accende tutte le regole (e i loro occhi), invece di un messaggio.
+
+334. Colori: con tutto spento il disegno si toglie dai servizi attivi di Revit (non viene più interpellato a ogni
+     ridisegno) e la memoria delle regole spente si libera; si rimette alla prima regola accesa.
