@@ -137,6 +137,9 @@ il perimetro è già stato corretto) e portarli nei risultati come gli altri (14
     c. Raccordi che non tornano a vista: quasi allineamenti (scarti di 1–5 cm tra facce di muri quasi complanari, bordi
        di solai quasi sul muro, basi e quote quasi uguali, aperture quasi allineate in facciata): uno scarto quasi
        nullo ma non nullo è quasi sempre un errore.
+       Primo da fare, insieme alla correzione del controllo dei raccordi già presente: capi di muro non uniti
+       (nessun join) con la faccia o il capo di un altro muro a pochi mm (sotto 1 mm = unito, oltre 3–5 cm = voluto,
+       soglie nel file regole), e facce parallele sfalsate di 1–30 mm; riga con lo scarto in mm, ordinabile.
     d. «Trova simili»: da un'annotazione fatta a mano su elementi che il plugin non ha trovato, cercare nel modello
        gli elementi nella stessa situazione (stesso tipo, posizione relativa, parametro); se ricapita, diventa una
        regola.
