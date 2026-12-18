@@ -116,9 +116,8 @@ namespace ModelProof
             for (int i = 0; i < slotTypes.Length; i++)
                 slotData.Add(Push("ColorSlot" + (i + 1), "Colore " + (i + 1), asm, slotTypes[i], "color",
                     "Accende o spegne i colori di questa regola nelle viste 3D.", typeof(ProjectAvailability)));
-            IList<RibbonItem> stack1 = pColors.AddStackedItems(slotData[0], slotData[1], slotData[2]);
-            IList<RibbonItem> stack2 = pColors.AddStackedItems(slotData[3], slotData[4], slotData[5]);
-            for (int i = 0; i < 3; i++) { ColorButtons.Buttons[i] = stack1[i] as PushButton; ColorButtons.Buttons[i + 3] = stack2[i] as PushButton; }
+            // pulsanti grandi come gli altri; quelli senza regola restano nascosti
+            for (int i = 0; i < slotData.Count; i++) ColorButtons.Buttons[i] = pColors.AddItem(slotData[i]) as PushButton;
             pColors.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
                 "Spegne tutti i colori accesi.", typeof(ProjectAvailability)));
             try
