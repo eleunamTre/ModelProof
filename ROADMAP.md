@@ -96,3 +96,20 @@ sintesi e foto delle anomalie, verifica di più modelli insieme (ARC, MEP, URS).
     nome (famiglia e tipo) dopo averla normalizzata (minuscole, senza numeri e misure, parole ordinate) con una soglia
     di somiglianza, e conferma dell'utente sui casi dubbi («stessa cosa» / «cose diverse») ricordata nel registro, così
     la domanda non torna. Partire solo con l'elenco e gli avvisi a soglia alta; le conferme dopo.
+14. Controlli geometrici automatici come quelli informativi: ogni controllo geometrico diventa un «controllo = …» del
+    file regole (con tolleranze e scarti come chiavi, gravità, sezione) e parte con «Check Model». Righe nei risultati
+    con «Inquadra» sul punto del problema (tratto libero, raccordo mancante…), sezione ed esito nel report Excel, falsi
+    positivi al posto delle esclusioni separate, frasi della checklist come per gli altri. La vista colorata e il
+    disegno in giallo restano come azione sulla riga («Mostra nel 3D»). Opzione per un giro veloce senza i geometrici
+    (più lenti), o attivazione per regola.
+    Ordine: (1) perimetro di solai e controsoffitti; (2) raccordi tra muri e sovrapposizioni; (3) elementi a un'altra
+    quota; (4) poi la finestra e le esclusioni separate si tolgono o restano solo come vista di dettaglio.
+    Prima di passare ciascuno in automatico: verificarlo su un modello vero (script di sola lettura sulla copia aperta
+    in Revit, segnalazione per segnalazione) e correggere i falsi positivi del controllo.
+15. Confronto con la nuvola di punti in automatico, leggendo i risultati di PointDeviation: una regola «controllo =
+    scostamento dalla nuvola» con soglie (es. scostamento medio/massimo, percentuale di superficie fuori tolleranza,
+    elementi senza punti) per categoria, che segnala gli elementi fuori soglia nei risultati, nel report e nella
+    checklist come gli altri controlli. Da decidere con PointDeviation: da dove leggere i risultati (file di analisi
+    salvato accanto al modello, parametri scritti sugli elementi, o richiesta diretta all'altro plugin se caricato),
+    con data dell'analisi e nuvola usata (avviso se l'analisi è più vecchia delle modifiche agli elementi). Nessun dato
+    del progetto nel codice.
