@@ -1134,13 +1134,25 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Checklist del modello", ex); }
         }
 
-        /// <summary>La checklist sta sotto la cartella che contiene quella del modello (stesso progetto o edificio).</summary>
+        /// <summary>
+        /// La checklist è dello stesso progetto o edificio del modello: sta nella cartella del modello (o sotto), oppure
+        /// sotto la cartella superiore ma in una sottocartella senza modelli (es. «edificio\MODELLI» e
+        /// «edificio\DOCUMENTI»). Con i modelli direttamente nella cartella dell'edificio, la superiore contiene gli
+        /// altri edifici: la cartella di un altro edificio ha i suoi .rvt, quindi non è dello stesso progetto.
+        /// </summary>
         private static bool Related(string model, string checklist)
         {
-            string dir = Path.GetDirectoryName(model) ?? "";
-            string anchor = Path.GetDirectoryName(dir) ?? dir;
-            if (anchor.Length < 4) anchor = dir;
-            return checklist.StartsWith(anchor.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+            string dir = (Path.GetDirectoryName(model) ?? "").TrimEnd('\\');
+            if (dir.Length == 0) return false;
+            if (checklist.StartsWith(dir + "\\", StringComparison.OrdinalIgnoreCase)) return true;
+            string up = (Path.GetDirectoryName(dir) ?? "").TrimEnd('\\');
+            if (up.Length < 3 || !checklist.StartsWith(up + "\\", StringComparison.OrdinalIgnoreCase)) return false;
+            string rest = checklist.Substring(up.Length + 1);
+            int k = rest.IndexOf('\\');
+            if (k <= 0) return true;   // checklist direttamente nella cartella superiore
+            string sub = Path.Combine(up, rest.Substring(0, k));
+            try { return !Directory.EnumerateFiles(sub, "*.rvt").Any(); }
+            catch (Exception) { return false; }
         }
 
         private static string ChecklistFor(string model)

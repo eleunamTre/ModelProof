@@ -1578,3 +1578,9 @@ ModelProof – registro delle modifiche
 311. Checklist: con la finestra delle annotazioni aperta, passando in Revit a un altro modello la finestra lo segue: etichetta
      del file aggiornata e checklist di quel modello (o la domanda se tenere quella caricata). Prima restava sul modello
      da cui era stata aperta, e le annotazioni nuove finivano nella checklist di prima.
+
+312. Checklist «dello stesso progetto» del modello: anche con i modelli direttamente nella cartella dell'edificio. Prima
+     bastava che la checklist stesse sotto la cartella superiore, che in quel caso contiene tutti gli edifici, e una
+     checklist di un altro edificio veniva tenuta senza chiedere. Ora una sottocartella della superiore con dei .rvt è
+     un altro edificio; restano dello stesso progetto la cartella del modello e le sottocartelle senza modelli
+     (es. «MODELLI» e «DOCUMENTI» dello stesso edificio).
