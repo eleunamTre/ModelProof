@@ -956,6 +956,15 @@ namespace ModelProof
             d["Riaccendi\ncolori"] = "Colors\nback on";
             d["Riaccende i colori spenti ({0} regole)."] = "Turns back on the colors turned off ({0} rules).";
             d["Spegne tutti i colori accesi; un altro clic riaccende quelli che erano accesi."] = "Turns off all the colors that are on; another click turns those back on.";
+            d["Accendi\ncolori"] = "Colors\non";
+            d["Spegne tutti i colori; gli occhi nella finestra Colori restano come sono."] = "Turns all colors off; the eyes in the Colors window stay as they are.";
+            d["Riaccende i colori delle regole con l'occhio acceso nella finestra Colori."] = "Turns back on the colors of the rules with the eye on in the Colors window.";
+            d["Nessuna regola con l'occhio acceso: aprile da «Colori»."] = "No rule with the eye on: turn them on from «Colors».";
+            d["Colori spenti: gli occhi restano come sono, «Accendi colori» li riaccende."] = "Colors off: the eyes stay as they are, «Colors on» turns them back on.";
+            d["Nessuna regola con l'occhio acceso."] = "No rule with the eye on.";
+            d["Accendo i colori…"] = "Turning colors on…";
+            d["Spegni colori"] = "Colors off";
+            d["Accendi colori"] = "Colors on";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";

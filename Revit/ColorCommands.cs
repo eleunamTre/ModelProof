@@ -89,8 +89,8 @@ namespace ModelProof
     }
 
     /// <summary>
-    /// «Spegni colori» / «Riaccendi colori»: il primo clic spegne tutte le regole accese e se le ricorda, il secondo
-    /// riaccende proprio quelle (ricalcolate sul modello e sulla vista attivi).
+    /// «Spegni colori» / «Accendi colori»: interruttore generale. Spento, niente è colorato ma gli occhi della finestra
+    /// restano come sono; acceso, si colorano tutte le regole con l'occhio acceso (ricalcolate sulla vista attiva).
     /// </summary>
     [Transaction(TransactionMode.ReadOnly)]
     public class ColorsOffCommand : IExternalCommand
@@ -101,20 +101,22 @@ namespace ModelProof
             {
                 ColorHandler.Init();
                 UIDocument uidoc = commandData.Application.ActiveUIDocument;
-                List<string> on = ColorOverlay.OnIds();
-                if (on.Count > 0)
+                if (ColorToggle.MasterOn)
                 {
-                    ColorToggle.Remembered = on;
                     ColorOverlay.AllOff();
+                    ColorToggle.MasterOn = false;
                     ColorRulesForm.Refresh(null);
                 }
-                else if (ColorToggle.Remembered.Count > 0)
+                else
                 {
-                    var results = new List<ColorResult>();
-                    foreach (ColorRule r in ColorRules.Load().Where(x => ColorToggle.Remembered.Contains(x.Id)))
-                        results.Add(ColorHandler.TurnOn(uidoc.Document, r));
-                    ColorToggle.Remembered = new List<string>();
-                    ColorRulesForm.Refresh(results);
+                    List<ColorRule> visible = ColorRules.Load().Where(r => r.Visible).ToList();
+                    if (visible.Count == 0)
+                    {
+                        TaskDialog.Show("ModelProof", L.T("Nessuna regola con l'occhio acceso: aprile da «Colori»."));
+                        return Result.Succeeded;
+                    }
+                    ColorToggle.MasterOn = true;
+                    ColorRulesForm.Refresh(visible.Select(r => ColorHandler.TurnOn(uidoc.Document, r)).ToList());
                 }
                 ColorToggle.Update();
                 uidoc.RefreshActiveView();
@@ -129,24 +131,22 @@ namespace ModelProof
         }
     }
 
-    /// <summary>Pulsante «Spegni colori» / «Riaccendi colori» della barra e regole da riaccendere.</summary>
+    /// <summary>Interruttore generale dei colori e il suo pulsante nella barra.</summary>
     internal static class ColorToggle
     {
         public static PushButton Button;
-        public static List<string> Remembered = new List<string>();
+        /// <summary>Colori accesi: si disegnano le regole con l'occhio acceso.</summary>
+        public static bool MasterOn;   // all'avvio spenti: «Accendi colori» o un occhio li accendono
 
-        /// <summary>Testo e icona del pulsante secondo lo stato: qualcosa acceso → spegni; spento da qui → riaccendi.</summary>
         public static void Update()
         {
             if (Button == null) return;
             try
             {
-                if (ColorOverlay.OnIds().Count > 0) Remembered = new List<string>();   // acceso dalla finestra: si riparte da qui
-                bool relight = Remembered.Count > 0;
-                Button.ItemText = relight ? L.T("Riaccendi\ncolori") : L.T("Spegni\ncolori");
-                Button.ToolTip = relight ? L.F("Riaccende i colori spenti ({0} regole).", Remembered.Count)
-                                         : L.T("Spegne tutti i colori accesi; un altro clic riaccende quelli che erano accesi.");
-                string icon = relight ? "colors" : "colorsoff";
+                Button.ItemText = MasterOn ? L.T("Spegni\ncolori") : L.T("Accendi\ncolori");
+                Button.ToolTip = MasterOn ? L.T("Spegne tutti i colori; gli occhi nella finestra Colori restano come sono.")
+                                          : L.T("Riaccende i colori delle regole con l'occhio acceso nella finestra Colori.");
+                string icon = MasterOn ? "colorsoff" : "colors";
                 Button.LargeImage = App.Icon(icon, 32);
                 Button.Image = App.Icon(icon, 16);
             }
@@ -184,7 +184,8 @@ namespace ModelProof
             _event = ExternalEvent.Create(_instance);
         }
 
-        /// <summary>on = true accende (o ricalcola), false spegne; rule null = spegne tutte.</summary>
+        /// <summary>on = true accende (o ricalcola), false spegne; rule null = interruttore generale (on: tutte le regole
+        /// con l'occhio acceso, off: niente).</summary>
         public static void Request(ColorRule rule, bool on, Action<List<ColorResult>> done)
         {
             if (_event == null) return;
@@ -210,7 +211,13 @@ namespace ModelProof
                 foreach (var w in work)
                 {
                     ColorRule r = w.Item1;
-                    if (r == null) { ColorOverlay.AllOff(); continue; }
+                    if (r == null)
+                    {
+                        ColorOverlay.AllOff();
+                        ColorToggle.MasterOn = w.Item2;
+                        if (w.Item2) foreach (ColorRule v in ColorRules.Load().Where(x => x.Visible)) results.Add(TurnOn(doc, v));
+                        continue;
+                    }
                     var res = new ColorResult { Id = r.Id };
                     try
                     {

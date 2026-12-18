@@ -25,6 +25,7 @@ namespace ModelProof
         [DataMember] public string Value = "";
         [DataMember] public int R = 230, G = 40, B = 40;
         [DataMember] public bool Links;                  // anche gli elementi dei file collegati
+        [DataMember] public bool Visible;                // occhio acceso: si colora quando i colori sono accesi
 
         public bool IsEmpty { get { return string.IsNullOrWhiteSpace(Category); } }
 

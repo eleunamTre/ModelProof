@@ -1635,3 +1635,8 @@ ModelProof – registro delle modifiche
 327. «Spegni colori» diventa un interruttore: il primo clic spegne tutte le regole accese e se le ricorda (il pulsante
      diventa «Riaccendi colori», icona con l'occhio), il secondo riaccende proprio quelle, ricalcolate sulla vista
      attiva. Se nel frattempo si accende una regola dalla finestra, il pulsante torna «Spegni colori».
+
+328. Colori: l'occhio di ogni regola è uno stato salvato (visibile o no), e «Spegni / Accendi colori» (nella barra e
+     nella finestra) è un interruttore generale: spento non si colora niente ma gli occhi restano come sono; acceso si
+     colorano tutte le regole con l'occhio acceso, ricalcolate sulla vista attiva. All'avvio di Revit i colori sono
+     spenti; accendere un occhio con i colori spenti li riaccende.

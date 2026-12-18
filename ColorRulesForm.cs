@@ -18,10 +18,10 @@ namespace ModelProof
 
         private readonly DataGridView _grid;
         private readonly Label _status;
+        private readonly RoundButton _master;
         private List<KeyValuePair<string, string>> _cats;
         private Dictionary<string, List<string>> _pars;   // categoria → parametri dei suoi elementi
         private readonly List<ColorRule> _rules;
-        private readonly HashSet<string> _on = new HashSet<string>();
         private readonly HashSet<string> _busy = new HashSet<string>();
         private bool _filling;
         private const string None = "—";
@@ -56,10 +56,9 @@ namespace ModelProof
         {
             ColorRulesForm f = _instance;
             if (f == null || f.IsDisposed) return;
+            f.PaintMaster();
             if (results != null) { f.Done(results); return; }
-            f._on.Clear();
-            foreach (DataGridViewRow g in f._grid.Rows) f.PaintEye(g);
-            f._status.Text = L.T("Colori spenti.");
+            f._status.Text = L.T("Colori spenti: gli occhi restano come sono, «Accendi colori» li riaccende.");
         }
 
         private ColorRulesForm(List<KeyValuePair<string, string>> categories, Dictionary<string, List<string>> parameters)
@@ -67,7 +66,6 @@ namespace ModelProof
             _cats = categories ?? new List<KeyValuePair<string, string>>();
             _pars = parameters ?? new Dictionary<string, List<string>>();
             _rules = ColorRules.Load();
-            foreach (ColorRule r in _rules) if (ColorOverlay.IsOn(r.Id, null)) _on.Add(r.Id);
 
             Text = L.T("ModelProof – Colori");
             StartPosition = FormStartPosition.CenterParent;
@@ -179,7 +177,7 @@ namespace ModelProof
             var bar = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0, 8, 0, 0), BackColor = UiTheme.Panel };
             var add = new RoundButton { Text = L.T("+ Nuova regola"), AutoSize = true };
             var remove = new RoundButton { Text = L.T("Elimina"), AutoSize = true };
-            var allOff = new RoundButton { Text = L.T("Spegni tutte"), AutoSize = true };
+            _master = new RoundButton { AutoSize = true };
             var close = new RoundButton { Text = L.T("Chiudi"), AutoSize = true };
             add.Click += (s, e) =>
             {
@@ -196,21 +194,22 @@ namespace ModelProof
                 if (_grid.CurrentCell == null) return;
                 DataGridViewRow g = _grid.Rows[_grid.CurrentCell.RowIndex];
                 var r = (ColorRule)g.Tag;
-                if (_on.Contains(r.Id)) ColorHandler.Request(r, false, Done);
-                _on.Remove(r.Id);
+                if (ColorOverlay.IsOn(r.Id, null)) ColorHandler.Request(r, false, Done);
                 _rules.Remove(r);
                 _grid.Rows.Remove(g);
                 ColorRules.Save(_rules);
             };
-            allOff.Click += (s, e) =>
+            _master.Click += (s, e) =>
             {
-                ColorHandler.Request(null, false, Done);
-                _on.Clear();
-                foreach (DataGridViewRow g in _grid.Rows) PaintEye(g);
-                _status.Text = L.T("Colori spenti.");
+                bool on = !ColorToggle.MasterOn;
+                if (on && !_rules.Any(r => r.Visible)) { _status.Text = L.T("Nessuna regola con l'occhio acceso."); return; }
+                ColorToggle.MasterOn = on;
+                PaintMaster();
+                _status.Text = on ? L.T("Accendo i colori…") : L.T("Colori spenti: gli occhi restano come sono, «Accendi colori» li riaccende.");
+                ColorHandler.Request(null, on, Done);
             };
             close.Click += (s, e) => Close();
-            bar.Controls.Add(add); bar.Controls.Add(remove); bar.Controls.Add(allOff); bar.Controls.Add(close);
+            bar.Controls.Add(add); bar.Controls.Add(remove); bar.Controls.Add(_master); bar.Controls.Add(close);
             root.Controls.Add(bar);
             _status = new Label { AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 6, 0, 0) };
             root.Controls.Add(_status);
@@ -220,6 +219,7 @@ namespace ModelProof
             UiTheme.FitWidth(bar, root);
             UiTheme.Apply(this, add);
             FormClosed += (s, e) => { if (_instance == this) _instance = null; };
+            PaintMaster();
             if (_rules.Count == 0) _status.Text = L.T("Nessuna regola: «+ Nuova regola» per aggiungerne una.");
         }
 
@@ -304,16 +304,28 @@ namespace ModelProof
             r.Value = S(g.Cells["val"].Value);
             r.Links = g.Cells["lnk"].Value is bool && (bool)g.Cells["lnk"].Value;
             ColorRules.Save(_rules);
-            if (redraw && _on.Contains(r.Id)) Request(g, true);
+            if (redraw && r.Visible && ColorToggle.MasterOn) Request(g, true);
         }
 
         private void Toggle(DataGridViewRow g)
         {
             var r = (ColorRule)g.Tag;
             if (_busy.Contains(r.Id)) return;
-            bool on = !_on.Contains(r.Id);
+            bool on = !r.Visible;
             if (on && r.IsEmpty) { _status.Text = L.F("«{0}»: scegli prima la categoria.", RuleName(r, g)); return; }
-            Request(g, on);
+            r.Visible = on;
+            ColorRules.Save(_rules);
+            PaintEye(g);
+            if (on && !ColorToggle.MasterOn)
+            {
+                // colori spenti: accendere un occhio li riaccende tutti (quelli con l'occhio acceso)
+                ColorToggle.MasterOn = true;
+                PaintMaster();
+                _status.Text = L.T("Accendo i colori…");
+                ColorHandler.Request(null, true, Done);
+                return;
+            }
+            if (on || ColorOverlay.IsOn(r.Id, null)) Request(g, on);
         }
 
         private void Request(DataGridViewRow g, bool on)
@@ -340,7 +352,6 @@ namespace ModelProof
                 foreach (ColorResult res in results)
                 {
                     _busy.Remove(res.Id);
-                    if (res.On) _on.Add(res.Id); else _on.Remove(res.Id);
                     DataGridViewRow g = _grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(x => ((ColorRule)x.Tag).Id == res.Id);
                     if (g == null) continue;
                     PaintEye(g);
@@ -351,6 +362,7 @@ namespace ModelProof
                             + (res.Cut ? " " + L.T("Troppi elementi: colorata solo una parte, restringi con un parametro.") : "")
                             + (res.Not3D ? " " + L.T("I colori si vedono nelle viste 3D.") : "");
                 }
+                PaintMaster();
                 if (msg != null) _status.Text = msg;
                 else if (results.Count > 0 && _status.Text.EndsWith("…")) _status.Text = "";
             }));
@@ -361,9 +373,17 @@ namespace ModelProof
         private void PaintEye(DataGridViewRow g)
         {
             var r = (ColorRule)g.Tag;
-            bool on = _on.Contains(r.Id);
+            bool on = r.Visible;
             g.Cells["eye"].Value = on ? EyeOn : EyeOff;
             g.Cells["eye"].ToolTipText = on ? L.T("Acceso: clic per spegnere") : L.T("Spento: clic per accendere");
+        }
+
+        /// <summary>Pulsante dell'interruttore generale (come quello della barra).</summary>
+        private void PaintMaster()
+        {
+            if (_master == null) return;
+            _master.Text = ColorToggle.MasterOn ? L.T("Spegni colori") : L.T("Accendi colori");
+            ColorToggle.Update();
         }
 
         private static void PaintColor(DataGridViewRow g)
