@@ -168,6 +168,7 @@ namespace ModelProof
         /// </summary>
         /// <summary>L'ultima WriteWord ha scritto nel Word aperto (da salvare in Word).</summary>
         public bool WordWasOpen;
+        public bool WordOpened;   // ultima scrittura: Word era chiuso e il plugin l'ha aperto
         /// <summary>Copia del Word fatta prima dell'ultima scrittura.</summary>
         public string WordBackup;
 
@@ -208,6 +209,7 @@ namespace ModelProof
         public string WriteWord(List<ChecklistItem> items)
         {
             WordWasOpen = false;
+            WordOpened = false;
             if (WordTarget.Length > 0)
             {
                 if (!File.Exists(WordTarget)) throw new FileNotFoundException(L.F("Word non trovato: {0}", WordTarget));
@@ -220,6 +222,9 @@ namespace ModelProof
                 var remove = news.Where(e => e.ReplaceInWord && !string.IsNullOrEmpty(e.WordText)).Select(e => e.WordText).Distinct().ToList();
                 object doc = WordLive.Document(WordTarget);
                 WordWasOpen = doc != null;
+                // Word chiuso: si apre il documento in Word e si scrive lì (resta aperto); senza Word, nel file
+                if (doc == null) { doc = WordLive.Open(WordTarget); WordOpened = doc != null; }
+                else WordOpened = false;
                 if (doc != null) WordLive.InsertOrdered(doc, byFile, remove);
                 else DocxReport.Insert(WordTarget, byFile, remove);
                 foreach (NoteEntry e in news) { e.InWord = true; e.ReplaceInWord = false; e.WordText = DocxReport.EntryText(e); }

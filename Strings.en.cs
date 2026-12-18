@@ -901,6 +901,8 @@ namespace ModelProof
             d["Immagine della vista non riuscita: l'annotazione va nel Word senza immagine."] = "View image failed: the note goes to Word without an image.";
             d["Immagine della vista non disponibile: riapri la finestra dal pulsante della barra."] = "View image not available: reopen the window from the ribbon button.";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
+            d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
+            d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";
             d["Report Word: {0}"] = "Word report: {0}";
             d["Invia al Word (senza nuova immagine)"] = "Send to Word (no new image)";
             d["Togli dal Word"] = "Remove from Word";

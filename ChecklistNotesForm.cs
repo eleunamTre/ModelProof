@@ -4149,7 +4149,7 @@ namespace ModelProof
                 if (manualCopy != null) Log.Write("Checklist", "copia delle modifiche a mano: " + manualCopy);
                 _status.Text = (live ? L.F("Scritte e salvate {0} voci nell'Excel aperto. Copia del file com'era in {1}.", voci, Path.GetDirectoryName(backup))
                                      : L.F("Scritte {0} voci. Copia del file precedente in {1}.", voci, Path.GetDirectoryName(backup))) +
-                    (word != null ? " " + (_notes.WordWasOpen ? L.F("Word aperto aggiornato e salvato ({0}).", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
+                    (word != null ? " " + (_notes.WordOpened ? L.F("Word aperto e aggiornato ({0}), salvato.", Path.GetFileName(word)) : _notes.WordWasOpen ? L.F("Word aperto aggiornato e salvato ({0}).", Path.GetFileName(word)) : L.F("Report Word: {0}", Path.GetFileName(word))) : "") +
                     (wordError != null ? " " + wordError : "") + (problems.Length > 0 ? " " + problems.Trim() : "") +
                     (manualCopy != null ? " " + L.F("C'erano modifiche fatte a mano nell'Excel: copia in più, che non si cancella, «{0}».", Path.GetFileName(manualCopy)) : "");
                 if (_notes.SkipWithoutImage)

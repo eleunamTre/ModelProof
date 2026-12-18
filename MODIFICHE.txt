@@ -1584,3 +1584,8 @@ ModelProof – registro delle modifiche
      checklist di un altro edificio veniva tenuta senza chiedere. Ora una sottocartella della superiore con dei .rvt (in
      sé o un livello sotto) è un altro edificio; restano dello stesso progetto la cartella del modello e le sottocartelle senza modelli
      (es. «MODELLI» e «DOCUMENTI» dello stesso edificio).
+
+313. Word: se il Word scelto per le annotazioni è chiuso, «Scrivi nella checklist» lo apre in Word (resta aperto) e ci
+     scrive come nel Word aperto, poi lo salva. Prima si scriveva direttamente nel file: a volte il Word non veniva
+     aggiornato o l'immagine non compariva. Senza Word installato si scrive ancora nel file. Se il Word si apre solo
+     in lettura (bloccato), lo si dice e l'annotazione resta da scrivere.

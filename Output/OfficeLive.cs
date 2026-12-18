@@ -638,6 +638,39 @@ namespace ModelProof
 
         public static object App() { return Com.Active("Word.Application"); }
 
+        /// <summary>
+        /// Apre il documento in Word (avviandolo se è chiuso) e lo lascia aperto e visibile, così le annotazioni si
+        /// inseriscono come nel Word aperto. null se Word non c'è o non riesce ad aprirlo.
+        /// </summary>
+        public static object Open(string path)
+        {
+            try
+            {
+                object app = App();
+                if (app == null)
+                {
+                    Type t = Type.GetTypeFromProgID("Word.Application");
+                    if (t == null) return null;
+                    app = Activator.CreateInstance(t);
+                }
+                Com.Set(app, "Visible", true);
+                object doc = Com.Call(Com.Get(app, "Documents"), "Open", path);
+                if (doc != null && true.Equals(Com.Get(doc, "ReadOnly")))
+                {
+                    try { Com.Call(doc, "Close", false); } catch { }
+                    throw new OfficeBusyException(L.T("Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."));
+                }
+                return doc;
+            }
+            catch (OfficeBusyException) { throw; }
+            catch (Exception ex)
+            {
+                if (Com.IsBusy(ex)) throw new OfficeBusyException(L.T("Word è occupato (una finestra aperta in Word?): chiudila e riprova."));
+                Log.Error("Apertura del Word", ex);
+                return null;
+            }
+        }
+
         /// <summary>Documento aperto con quel percorso, oppure null.</summary>
         public static object Document(string path)
         {
