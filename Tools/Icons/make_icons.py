@@ -90,6 +90,8 @@ ICONS["colors"] = svg(box(13, 27, 10, 11, "#F2B8B6", RED, "#B5413D")
     + f'<circle cx="24" cy="23" r="7" fill="{F}" stroke="{K}" stroke-width="1"/>'
     + f'<path d="M18.8,23 Q24,17.6 29.2,23 Q24,28.4 18.8,23 Z" fill="{BL}" stroke="{B}" stroke-width="1.2"/>'
     + f'<circle cx="24" cy="23" r="1.9" fill="{B}"/>')
+ICONS["colorsoff"] = svg(box(14, 28, 11, 12, F, G, G2)
+    + f'<circle cx="23" cy="23" r="6.5" fill="{F}" stroke="{RED}" stroke-width="2"/>' + ln(18.6, 27.4, 27.4, 18.6, RED, 2))
 # -------------------------------------------------------------- Impostazioni
 ICONS["settings"] = svg(gear(16, 16, 13, 9))
 ICONS["log"] = svg(poly([(6.5, 3.5), (19.5, 3.5), (25.5, 9.5), (25.5, 28.5), (6.5, 28.5)], F)

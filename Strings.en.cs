@@ -952,6 +952,7 @@ namespace ModelProof
             d["«{0}»: {1} elementi colorati."] = "«{0}»: {1} elements colored.";
             d["«{0}»: {1}."] = "«{0}»: {1}.";
             d["Regole colore: per ogni regola (categoria, condizione facoltativa su un parametro, colore, anche nei collegamenti) un occhio accende e spegne i colori nelle viste 3D. Il modello non cambia: il colore è disegnato sopra la vista."] = "Color rules: for each rule (category, optional condition on a parameter, color, also in links) an eye turns the colors on and off in 3D views. The model does not change: the color is drawn over the view.";
+            d["Spegne tutti i colori accesi dalla finestra Colori, senza aprirla."] = "Turns off all the colors turned on from the Colors window, without opening it.";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";

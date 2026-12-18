@@ -88,6 +88,19 @@ namespace ModelProof
         }
     }
 
+    /// <summary>«Spegni colori»: spegne tutte le regole accese, senza aprire la finestra.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public class ColorsOffCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            ColorOverlay.AllOff();
+            ColorRulesForm.AllTurnedOff();
+            try { commandData.Application.ActiveUIDocument.RefreshActiveView(); } catch { }
+            return Result.Succeeded;
+        }
+    }
+
     /// <summary>Esito dell'accensione di una regola, per la riga della finestra.</summary>
     internal sealed class ColorResult
     {

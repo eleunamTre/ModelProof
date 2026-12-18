@@ -87,6 +87,8 @@ namespace ModelProof
             pGeo.AddItem(Push("Colors", "Colori", asm, typeof(ColorsCommand), "colors",
                 "Regole colore: per ogni regola (categoria, condizione facoltativa su un parametro, colore, anche nei collegamenti) un occhio accende e spegne i colori nelle viste 3D. Il modello non cambia: il colore è disegnato sopra la vista.",
                 typeof(ProjectAvailability)));
+            pGeo.AddItem(Push("ColorsOff", "Spegni\ncolori", asm, typeof(ColorsOffCommand), "colorsoff",
+                "Spegne tutti i colori accesi dalla finestra Colori, senza aprirla.", typeof(ProjectAvailability)));
             pGeo.AddSeparator();
             // pulsante diviso: un clic rilancia l'ultimo controllo usato, la freccia apre gli altri
             var checks = (SplitButton)pGeo.AddItem(new SplitButtonData("GeometryChecks", L.T("Controlli\ngeometrici")));

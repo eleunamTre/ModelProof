@@ -1626,3 +1626,6 @@ ModelProof – registro delle modifiche
      regole; ogni riga ha l'occhio per accendere e spegnere i colori, le regole sono quante si vuole («+ Nuova regola»,
      «Elimina», «Spegni tutte») e le modifiche si salvano subito; una regola accesa si ricalcola quando cambia. Tolti i
      sei pulsanti «Colore 1…6» e «Spegni colori» (la barra non si riempie di pulsanti).
+
+325. Di nuovo «Spegni colori» nella barra, accanto a «Colori»: spegne tutto senza aprire la finestra (se è aperta, gli
+     occhi tornano spenti).
