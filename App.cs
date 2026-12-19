@@ -93,6 +93,9 @@ namespace ModelProof
             checks.AddPushButton(Push("WallJoins", "Raccordi\nmuri", asm, typeof(WallJoinsCommand), "walljoins",
                 "Elenca i muri con un'estremità non raccordata ma vicina a un altro muro: tocca o entra nel muro senza raccordo, ne è staccata fino a 30 cm, oppure il raccordo è disattivato. Le estremità libere lontane da altri muri non contano. Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));
+            checks.AddPushButton(Push("Voids", "Vuoti", asm, typeof(VoidsCommand), "voids",
+                "Elenca tutti i vuoti del modello (famiglie che tagliano con un vuoto, modelli generici di soli vuoti, aperture) e cosa tagliano; anche quelli che non tagliano niente. Selezionando una riga si selezionano il vuoto e gli elementi tagliati.",
+                typeof(ProjectAvailability)));
             checks.AddPushButton(Push("Perimeter", "Perimetro\nsolai", asm, typeof(PerimeterCommand), "perimeter",
                 "Elenca i solai e i controsoffitti il cui bordo non corre lungo i muri per più di 20 cm (ogni punto del bordo deve stare dentro lo spessore di un muro, con 2 cm di tolleranza). Esclusioni salvate per il progetto.",
                 typeof(ProjectAvailability)));

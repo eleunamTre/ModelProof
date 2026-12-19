@@ -18,6 +18,7 @@ namespace ModelProof
         public const string KindWallContact = "contatto_muri";
         public const string KindPerimeter = "perimetri";
         public const string KindWallJoins = "raccordi_muri";
+        public const string KindVoids = "vuoti";
 
         private sealed class Saved
         {
@@ -283,7 +284,9 @@ namespace ModelProof
         private void Repaint(bool activate)
         {
             if (_all == null) return;
-            GeometryPaint.Request(_kind, _docKey, _all.Where(g => !CoveredByType(g) && !_excluded.Contains(g.Id)).Select(g => g.Id), activate);
+            // vuoti: si colorano gli elementi tagliati (il vuoto non si vede)
+            IEnumerable<GeoItem> shown = _all.Where(g => !CoveredByType(g) && !_excluded.Contains(g.Id));
+            GeometryPaint.Request(_kind, _docKey, shown.SelectMany(g => g.Cut != null && g.Cut.Length > 0 ? g.Cut.Concat(new[] { g.Id }) : new[] { g.Id }).Distinct(), activate);
         }
 
         private void FillList()
@@ -427,7 +430,9 @@ namespace ModelProof
 
         private void ShowInRevit(ShowMode mode)
         {
-            var ids = _list.SelectedItems.Cast<ListViewItem>().Select(i => ((GeoItem)i.Tag).Id).ToList();
+            // vuoti: con il vuoto anche gli elementi che taglia
+            var ids = _list.SelectedItems.Cast<ListViewItem>().Select(i => (GeoItem)i.Tag)
+                .SelectMany(g => g.Cut != null ? new[] { g.Id }.Concat(g.Cut) : new[] { g.Id }).Distinct().ToList();
             if (ids.Count == 0 || _docKey.Length == 0) return;
             _lastSent = new HashSet<long>(ids);
             ShowElementHandler.Request(_docKey, ids, mode);

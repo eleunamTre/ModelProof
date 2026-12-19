@@ -968,6 +968,12 @@ namespace ModelProof
             d["Nessuna regola con l'occhio acceso: accendi l'occhio delle regole da colorare."] = "No rule with the eye on: turn on the eye of the rules to color.";
             d["Trovati"] = "Found";
             d["{0} risultati, {1} con tutti i {2} cercati (in cima, in grassetto)."] = "{0} results, {1} with all {2} searched (at the top, in bold).";
+            d["Vuoti"] = "Voids";
+            d["ospite"] = "host";
+            d["attraversati (dall'ingombro)"] = "crossed (from the bounding box)";
+            d["non taglia niente"] = "cuts nothing";
+            d["taglia {0}: "] = "cuts {0}: ";
+            d["Elenca tutti i vuoti del modello (famiglie che tagliano con un vuoto, modelli generici di soli vuoti, aperture) e cosa tagliano; anche quelli che non tagliano niente. Selezionando una riga si selezionano il vuoto e gli elementi tagliati."] = "Lists all voids in the model (families cutting with a void, generic models made only of voids, openings) and what they cut; also those that cut nothing. Selecting a row selects the void and the elements it cuts.";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";

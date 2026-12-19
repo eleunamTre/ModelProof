@@ -1670,3 +1670,8 @@ ModelProof – registro delle modifiche
 
 338. «Cerca»: i risultati con più ID cercati vengono prima (quelli con tutti in cima e in grassetto), colonna «Trovati»
      (es. 3/3), e nel testo gli ID e le parole cercate sono evidenziati in giallo.
+
+339. Controlli geometrici, «Vuoti»: elenco di tutti i vuoti del modello (famiglie che tagliano con un vuoto, modelli
+     generici fatti solo di vuoti, aperture nei muri e nei solai, aperture verticali) con cosa tagliano, anche quelli che
+     non tagliano niente. Selezionando una riga si selezionano in Revit il vuoto e gli elementi tagliati; doppio clic:
+     riquadro di sezione attorno al vuoto. Nella vista del controllo si colorano gli elementi tagliati.

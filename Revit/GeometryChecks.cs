@@ -20,6 +20,8 @@ namespace ModelProof
         /// <summary>Perimetro: ingombro del tratto libero (minX, minY, minZ, maxX, maxY, maxZ) e i suoi punti (x, y, z…) per
         /// il riquadro di sezione e il disegno del tratto; null = tutto l'elemento.</summary>
         public double[] Box, Path;
+        /// <summary>Vuoti: elementi tagliati (si selezionano e si colorano insieme al vuoto).</summary>
+        public long[] Cut;
     }
 
     /// <summary>
@@ -28,6 +30,105 @@ namespace ModelProof
     /// </summary>
     internal static class GeometryChecks
     {
+        // ------------------------------------------------------------------ vuoti
+
+        /// <summary>
+        /// Tutti i vuoti del modello e cosa tagliano: istanze di famiglia che tagliano con un vuoto (taglio dei vuoti di
+        /// Revit), modelli generici senza geometria visibile (famiglie di soli vuoti, anche se non tagliano niente, con il
+        /// loro ospite se ne hanno uno), aperture (nel muro, nel solaio, verticali: per queste gli elementi attraversati).
+        /// </summary>
+        public static List<GeoItem> Voids(Document doc)
+        {
+            var res = new List<GeoItem>();
+            var opt = new Options { DetailLevel = ViewDetailLevel.Coarse, IncludeNonVisibleObjects = false };
+            foreach (FamilyInstance fi in new FilteredElementCollector(doc).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType().Cast<FamilyInstance>())
+            {
+                try
+                {
+                    List<ElementId> cut = null;
+                    bool cutting = false;
+                    try
+                    {
+                        cutting = InstanceVoidCutUtils.IsVoidInstanceCuttingElement(fi);
+                        if (cutting) cut = InstanceVoidCutUtils.GetElementsBeingCut(fi).ToList();
+                    }
+                    catch { }
+                    bool generic = fi.Category != null && fi.Category.Id.Value == (long)BuiltInCategory.OST_GenericModel;
+                    if (!cutting && !(generic && !HasSolid(fi.get_Geometry(opt)))) continue;
+                    string how = null;
+                    if ((cut == null || cut.Count == 0) && fi.Host != null && !(fi.Host is Level) && !(fi.Host is ReferencePlane))
+                    {
+                        cut = new List<ElementId> { fi.Host.Id };
+                        how = L.T("ospite");
+                    }
+                    res.Add(VoidItem(doc, fi, cut ?? new List<ElementId>(), how));
+                }
+                catch { }
+            }
+            foreach (Opening op in new FilteredElementCollector(doc).OfClass(typeof(Opening)).Cast<Opening>())
+            {
+                try
+                {
+                    var cut = new List<ElementId>();
+                    string how = null;
+                    if (op.Host != null) cut.Add(op.Host.Id);
+                    else
+                    {
+                        // apertura verticale (cavedio): elementi orizzontali che attraversa, dall'ingombro
+                        BoundingBoxXYZ bb = op.get_BoundingBox(null);
+                        if (bb != null)
+                        {
+                            var cats = new List<BuiltInCategory> { BuiltInCategory.OST_Floors, BuiltInCategory.OST_Roofs, BuiltInCategory.OST_Ceilings, BuiltInCategory.OST_StructuralFraming };
+                            cut.AddRange(new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(cats)).WhereElementIsNotElementType()
+                                .WherePasses(new BoundingBoxIntersectsFilter(new Outline(bb.Min, bb.Max))).ToElementIds());
+                            how = L.T("attraversati (dall'ingombro)");
+                        }
+                    }
+                    res.Add(VoidItem(doc, op, cut, how));
+                }
+                catch { }
+            }
+            return res;
+        }
+
+        private static bool HasSolid(GeometryElement ge)
+        {
+            if (ge == null) return false;
+            foreach (GeometryObject o in ge)
+            {
+                var s = o as Solid;
+                if (s != null && s.Volume > 1e-9) return true;
+                var gi = o as GeometryInstance;
+                if (gi != null && HasSolid(gi.GetInstanceGeometry())) return true;
+                if (o is Mesh && ((Mesh)o).NumTriangles > 0) return true;
+            }
+            return false;
+        }
+
+        private static GeoItem VoidItem(Document doc, Element v, List<ElementId> cut, string how)
+        {
+            GeoItem g = Item(doc, v, "", cut.Count);
+            g.Cut = cut.Select(x => x.Value).ToArray();
+            if (cut.Count == 0) g.Problem = L.T("non taglia niente");
+            else
+            {
+                var parts = cut.Take(30).Select(id =>
+                {
+                    Element e = doc.GetElement(id);
+                    string c = e != null && e.Category != null ? e.Category.Name.ToLowerInvariant() : "";
+                    return (c.Length > 0 ? c + " " : "") + "#" + id.Value;
+                });
+                g.Problem = L.F("taglia {0}: ", cut.Count) + string.Join(", ", parts) + (cut.Count > 30 ? ", …" : "") + (how != null ? " (" + how + ")" : "");
+            }
+            BoundingBoxXYZ bb = v.get_BoundingBox(null);
+            if (bb != null)
+            {
+                const double m = 1.0;   // un po' di margine attorno al vuoto
+                g.Box = new[] { bb.Min.X - m, bb.Min.Y - m, bb.Min.Z - m, bb.Max.X + m, bb.Max.Y + m, bb.Max.Z + m };
+            }
+            return g;
+        }
+
         // ------------------------------------------------------------------ muri a contatto
 
         /// <summary>
@@ -753,6 +854,17 @@ namespace ModelProof
         }
     }
 
+    /// <summary>«Vuoti»: ogni vuoto del modello e cosa taglia.</summary>
+    [Transaction(TransactionMode.Manual)]
+    public class VoidsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            return GeometryCommand.Run(commandData, ref message, GeometryResultsForm.KindVoids, L.T("Vuoti"),
+                doc => Tuple.Create(GeometryChecks.Voids(doc), (string)null));
+        }
+    }
+
     /// <summary>Raccordi tra muri: estremità non raccordate ma vicine a un altro muro.</summary>
     [Transaction(TransactionMode.Manual)]
     public class WallJoinsCommand : IExternalCommand
@@ -835,7 +947,8 @@ namespace ModelProof
         public static string ViewName(string kind)
         {
             string name = kind == GeometryResultsForm.KindWallContact ? L.T("Contatto muri")
-                : kind == GeometryResultsForm.KindWallJoins ? L.T("Raccordi muri") : L.T("Perimetro solai");
+                : kind == GeometryResultsForm.KindWallJoins ? L.T("Raccordi muri")
+                : kind == GeometryResultsForm.KindVoids ? L.T("Vuoti") : L.T("Perimetro solai");
             return "ModelProof – " + name;
         }
 
