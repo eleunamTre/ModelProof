@@ -1667,3 +1667,6 @@ ModelProof – registro delle modifiche
 
 337. Colori: gli elementi selezionati in Revit (anche quelli dei collegamenti) non si colorano, così si vede
      l'evidenziazione blu della selezione; tornano colorati quando si deselezionano.
+
+338. «Cerca»: i risultati con più ID cercati vengono prima (quelli con tutti in cima e in grassetto), colonna «Trovati»
+     (es. 3/3), e nel testo gli ID e le parole cercate sono evidenziati in giallo.

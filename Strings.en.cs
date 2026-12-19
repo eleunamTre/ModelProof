@@ -966,6 +966,8 @@ namespace ModelProof
             d["Spegni colori"] = "Colors off";
             d["Accendi colori"] = "Colors on";
             d["Nessuna regola con l'occhio acceso: accendi l'occhio delle regole da colorare."] = "No rule with the eye on: turn on the eye of the rules to color.";
+            d["Trovati"] = "Found";
+            d["{0} risultati, {1} con tutti i {2} cercati (in cima, in grassetto)."] = "{0} results, {1} with all {2} searched (at the top, in bold).";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";
