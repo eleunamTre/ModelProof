@@ -1449,7 +1449,7 @@ namespace ModelProof
         /// [FRASI_CHECKLIST] del file regole: regola, il messaggio contiene (vuoto o «-» = qualsiasi; «a + b» = tutti e due),
         /// tema, frase, nota, file (facoltativo: etichetta del file al posto di quella della riga; «{entrambi}» = il file
         /// della riga e l'altro citato nel messaggio, per i confronti tra due file).
-        /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {valore}, {valori} (valori
+        /// Segnaposto: {elementi} (muri ID: 1,2 e porte ID: 3), {ids} (ID: 1,2,3), {campo}, {modello} (ARC, IMP, URS), {valore}, {valori} (valori
         /// diversi delle righe, separati da virgole), {categoria}, {categorie} (nomi italiani delle categorie delle righe, separati
         /// da virgole: righe di categorie diverse in un'annotazione sola), {categorie_revit} (le stesse con il nome di Revit, in
         /// ordine alfabetico), {messaggi} (messaggi diversi delle righe), {1*} {2*} (valori diversi di quella parte del
@@ -1572,6 +1572,7 @@ namespace ModelProof
                 .Replace("{ids}", els.Count > 0 ? "ID: " + string.Join(",", els.Select(e => e.Id.ToString(CultureInfo.InvariantCulture))) : "")
                 .Replace("{valori}", string.Join(", ", rows.Select(i => (i.Value ?? "").Length > 0 ? i.Value : i.Field ?? "").Where(v => v.Length > 0).Distinct()))
                 .Replace("{campo}", first.Field ?? "")
+                .Replace("{modello}", first.Role ?? "")   // ruolo del file della riga (ARC, IMP, URS)
                 .Replace("{valore}", first.Value ?? "")
                 .Replace("{categorie_revit}", string.Join(", ", rows.Select(i => i.Category ?? "").Where(c => c.Length > 0).Distinct()
                     .OrderBy(c => c, StringComparer.CurrentCultureIgnoreCase)))

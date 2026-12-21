@@ -1702,3 +1702,5 @@ ModelProof – registro delle modifiche
      (con il solo nome diverso) dà una riga sola «stesso livello (stessa quota) in URS con nome …» invece di «non
      presente» + «mancante»; se uno solo dei due nomi rispetta il formato della regola dei nomi dei livelli, la riga dice
      quale va corretto (in URS, giusto quello del file ARC/IMP, oppure in questo modello).
+
+346. Frasi della checklist: segnaposto {modello} = ruolo del file della riga (ARC, IMP, URS).
