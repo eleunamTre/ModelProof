@@ -102,6 +102,12 @@ namespace ModelProof
         [DataMember] public long ExcelWrittenTicks;
         // annotazioni scritte che mancano nell'Excel perché tolte dall'utente («voce\ttesto»): non si richiede più
         [DataMember] public List<string> LeftOut = new List<string>();
+
+        /// <summary>Annotazione tolta dall'Excel e tenuta nel plugin con «Lasciale»: non si riscrive.</summary>
+        public bool IsLeftOut(NoteEntry e)
+        {
+            return e != null && LeftOut != null && LeftOut.Contains(e.Voce + "\t" + NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"));
+        }
         // pezzi scritti a mano che l'utente ha deciso di lasciare a mano («voce\ttesto»): non si propongono più da soli
         [DataMember] public List<string> HandIgnored = new List<string>();
         public DateTime ExcelWritten

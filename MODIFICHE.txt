@@ -1767,3 +1767,6 @@ ModelProof – registro delle modifiche
 
 363. Righe trascinate e testo con i propri «ID: …»: come per la selezione in Revit, vale il testo così com'è, senza gli
      elementi divisi per categoria davanti (salvo l'impostazione «metti lo stesso davanti gli elementi selezionati»).
+
+364. Elenco delle annotazioni: quelle tolte dall'Excel e tenute nel plugin con «Lasciale» hanno «tolta dall'Excel» nella
+     colonna Scritta (prima «sì», e non si capiva perché non venivano riscritte).

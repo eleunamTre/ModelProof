@@ -2631,7 +2631,7 @@ namespace ModelProof
                     bool waits = WaitsForWord(e);
                     string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image2.Length > 0 ? (e.ImagesStacked ? L.T("da inserire, con 2 immagini una sotto l'altra") : L.T("da inserire, con 2 immagini affiancate")) : e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
                         : e.Image2.Length > 0 ? (e.ImagesStacked ? L.T("con 2 immagini una sotto l'altra") : L.T("con 2 immagini affiancate")) : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
-                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, string.Join(",", e.AllNotes().Distinct()), e.Written ? L.T("sì") : L.T("da scrivere"), word }) { Tag = e };
+                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, string.Join(",", e.AllNotes().Distinct()), e.Written ? (_notes.IsLeftOut(e) ? L.T("tolta dall'Excel") : L.T("sì")) : L.T("da scrivere"), word }) { Tag = e };
                     // colori come nella vista a destra: blu = ancora da scrivere, verde = già nel file
                     it.UseItemStyleForSubItems = false;
                     Color pendingBlue = Color.FromArgb(24, 95, 165), doneGreen = Color.FromArgb(59, 109, 17);

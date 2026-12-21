@@ -666,6 +666,7 @@ namespace ModelProof
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
             d["campi in più ammessi: {0}"] = "allowed extra fields: {0}";
+            d["tolta dall'Excel"] = "removed from Excel";
             d["Frasi del file regole: scrivi anche i dettagli facoltativi tra [[ ]] (es. il valore trovato; le righe con dettagli diversi vanno in annotazioni separate)"] = "Rules-file phrases: also write the optional details between [[ ]] (e.g. the value found; rows with different details go into separate annotations)";
             d["dal lato vuoto un altro locale a meno di 3 m (cavedio o nicchia senza locale)"] = "on the empty side another room within 3 m (shaft or niche without a room)";
             d["manca il campo «{0}»"] = "field «{0}» is missing";
