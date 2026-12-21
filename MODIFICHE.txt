@@ -1761,3 +1761,6 @@ ModelProof – registro delle modifiche
 361. Annotazioni uguali (stesso tema e testo) per più file nella stessa voce: scritte una volta sola con «File URS e
      MEP - …». Frasi della checklist: nella colonna del file si possono usare i segnaposto (es. «File {1}»: il file da
      correggere citato nel messaggio), così l'annotazione nasce già con il file giusto.
+
+362. Parametri condivisi: tipo di dato diverso da quello dell'elenco (es. Lunghezza invece di Testo) è un errore con la
+     gravità della regola, non più un avviso.

@@ -321,7 +321,8 @@ namespace ModelProof
                     InternalDefinition d = sp != null ? sp.GetDefinition() : null;
                     ForgeTypeId actual = d != null ? d.GetDataType() : null;
                     if (actual != null && !actual.Equals(expected))
-                        rr.Issues.Add(locate(ControlIssue(rule, false, L.T("Parametro"), name,
+                        // tipo di dato diverso da quello dell'elenco: è un errore (con la gravità della regola), non un avviso
+                        rr.Issues.Add(locate(ControlIssue(rule, rule.Severity == "errore", L.T("Parametro"), name,
                             L.F("tipo di dato «{0}», nell'elenco «{1}»", SpecLabel(actual), SpecLabel(expected)))));
                 }
                 catch { }
