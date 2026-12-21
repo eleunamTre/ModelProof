@@ -1739,3 +1739,7 @@ ModelProof – registro delle modifiche
 355. Funzione muri, meno falsi positivi: muro esterno con locali dai due lati in basso ma più su un lato senza locali
      (sopra un tetto più basso) → ok; muro interno con un lato vuoto ma un altro locale entro 3 m (cavedio, nicchia
      senza locale) → ok.
+
+356. Funzione muri: tolta la prima parte della 355 (muro esterno con locali dai due lati in basso e più su un lato
+     vuoto → ok). Dai locali non si distingue un muro in parte esterno (da dividere nel modello) da un muro interno dove
+     un locale finisce più in basso: resta segnalato. Resta il caso del cavedio o della nicchia.

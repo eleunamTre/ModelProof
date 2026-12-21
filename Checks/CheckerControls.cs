@@ -1456,13 +1456,12 @@ namespace ModelProof
                 }
                 if (sides < 0) continue;   // geometria non leggibile
                 string found = L.F("locali trovati: {0} lati su 2", sides);
-                // muro esterno con locali dai due lati in basso, ma più su un lato senza locali e l'altro sì: è esterno
-                // nella parte alta (es. sopra un tetto più basso, tra due sottotetti o sopra un'aula alta)
-                if (ext && sides == 2 && OpenHigher(w, phase))
-                    rr.Issues.Add(MakeOkFor(rule, t, L.T("Locali ai lati"), "2", L.T("locali dai due lati in basso, più su da un lato l'esterno (sopra un tetto più basso)")));
+                // (muro esterno con locali dai due lati in basso e più su un lato vuoto: resta segnalato. Può essere un
+                // muro in parte interno e in parte esterno, da dividere nel modello, oppure un muro interno dove un locale
+                // finisce più in basso: dai locali non si distinguono)
                 // muro interno con un lato vuoto, ma oltre uno spazio di meno di 3 m un altro locale: cavedio, nicchia o
                 // intercapedine non disegnati come locale
-                else if (inn && sides == 1 && RoomBeyondGap(w, phase))
+                if (inn && sides == 1 && RoomBeyondGap(w, phase))
                     rr.Issues.Add(MakeOkFor(rule, t, L.T("Locali ai lati"), "1", L.T("dal lato vuoto un altro locale a meno di 3 m (cavedio o nicchia senza locale)")));
                 else if (ext && sides == 2)
                     rr.Issues.Add(TypeIssue(rule, false, t, L.T("Locali ai lati"), "2", L.F("muro esterno («{0}») con locali da entrambi i lati", fu)));
@@ -1970,25 +1969,6 @@ namespace ModelProof
             n = n.Normalize();
             o = d.Origin;
             return true;
-        }
-
-        /// <summary>Più su lungo l'altezza del muro, a una quota c'è un locale da un lato solo.</summary>
-        private bool OpenHigher(Wall w, Phase phase)
-        {
-            try
-            {
-                XYZ o, n;
-                BoundingBoxXYZ bb = w.get_BoundingBox(null);
-                if (bb == null || !MidFrame(w, out o, out n)) return false;
-                double off = w.Width / 2.0 + 1.0;
-                for (double z = bb.Min.Z + 1.5 / 0.3048; z < bb.Max.Z - 0.2 / 0.3048; z += 0.5 / 0.3048)
-                {
-                    bool a = RoomAtAny(new XYZ(o.X, o.Y, z) + n * off, phase) != null, b = RoomAtAny(new XYZ(o.X, o.Y, z) - n * off, phase) != null;
-                    if (a != b) return true;
-                }
-            }
-            catch { }
-            return false;
         }
 
         /// <summary>Dal lato senza locali, entro 3 m c'è un altro locale (dietro un cavedio o una nicchia).</summary>
