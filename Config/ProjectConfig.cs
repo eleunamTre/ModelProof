@@ -145,6 +145,8 @@ namespace ModelProof
         public string Row;             // es. 6.4
         public string Title;
         public List<string> Rules = new List<string>();
+        /// <summary>Regola → aspetto tra parentesi, es. «coordinate (nord reale)»: la voce vale solo per quel campo.</summary>
+        public Dictionary<string, string> Aspects = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
         public string Part;            // -, mancanti, formato
         public List<string> Models = new List<string>();
         public List<string> Refs = new List<string>();   // rimandi «Vedasi punto …»
@@ -599,6 +601,8 @@ namespace ModelProof
                     if (name == "-") continue;
                     string clean = StripParenthesis(name);
                     link.Rules.Add(clean);
+                    int p = name.IndexOf('(');
+                    if (p > 0) link.Aspects[clean] = name.Substring(p + 1).Trim().TrimEnd(')').Trim();
                     if (FindRule(clean) == null) Add(IssueLevel.Errore, row.Line, where, L.F("regola «{0}» non trovata", clean));
                 }
                 if (link.Part != "-" && link.Part != "mancanti" && link.Part != "formato")

@@ -1675,3 +1675,8 @@ ModelProof – registro delle modifiche
      generici fatti solo di vuoti, aperture nei muri e nei solai, aperture verticali) con cosa tagliano, anche quelli che
      non tagliano niente. Selezionando una riga si selezionano in Revit il vuoto e gli elementi tagliati; doppio clic:
      riquadro di sezione attorno al vuoto. Nella vista del controllo si colorano gli elementi tagliati.
+
+340. Voce della checklist dalle righe dei risultati: l'aspetto tra parentesi nelle regole di [CHECKLIST] (es.
+     «coordinate (nord reale)») ora conta: la riga va nella voce con l'aspetto uguale al suo campo (anche tradotto),
+     altrimenti in quella senza aspetto. Prima le parentesi si ignoravano e tutte le righe di una regola andavano nella
+     prima voce (es. il nord reale in 4.2 invece di 4.5).

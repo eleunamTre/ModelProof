@@ -2355,6 +2355,21 @@ namespace ModelProof
         /// il valore è vuoto, «formato» altrimenti); più regole: la voce più frequente. Restituisce il messaggio per la
         /// barra di stato (null se nessuna voce trovata).
         /// </summary>
+        private static string AspectOf(ChecklistLink c, string rule)
+        {
+            string a;
+            return c.Aspects.TryGetValue(rule ?? "", out a) && a.Length > 0 ? a : null;
+        }
+
+        /// <summary>Aspetto della voce (scritto in italiano nelle regole) e campo della riga (anche tradotto).</summary>
+        private static bool SameAspect(string aspect, string field)
+        {
+            if (string.IsNullOrEmpty(field)) return false;
+            if (string.Equals(aspect, field, StringComparison.CurrentCultureIgnoreCase)) return true;
+            string cap = char.ToUpper(aspect[0]) + aspect.Substring(1);
+            return string.Equals(L.T(cap), field, StringComparison.CurrentCultureIgnoreCase);
+        }
+
         private string PickVoceForRules(List<Issue> rows)
         {
             if (_cfg == null || _cfg.Checklist.Count == 0) return null;
@@ -2363,6 +2378,15 @@ namespace ModelProof
             {
                 if (string.IsNullOrEmpty(i.Rule)) continue;
                 var links = _cfg.Checklist.Where(c => c.Rules.Any(r => string.Equals(r, i.Rule, StringComparison.CurrentCultureIgnoreCase))).ToList();
+                // voci con l'aspetto tra parentesi (es. «coordinate (nord reale)»): valgono solo per quel campo; se una
+                // corrisponde al campo della riga si sceglie quella, le altre con un aspetto diverso si scartano
+                var aspectHit = links.Where(c => AspectOf(c, i.Rule) != null && SameAspect(AspectOf(c, i.Rule), i.Field)).ToList();
+                if (aspectHit.Count > 0) links = aspectHit;
+                else
+                {
+                    var plain = links.Where(c => AspectOf(c, i.Rule) == null).ToList();
+                    if (plain.Count > 0) links = plain;
+                }
                 if (links.Count == 0) continue;
                 // «mancanti» = parametro assente o non compilato; tutto il resto (formato, elenco, coerenza, doppioni…) è
                 // «formato» (prima si guardava se il valore era vuoto: i doppioni, senza valore, finivano tra i mancanti)
