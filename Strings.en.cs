@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace ModelProof
 {
@@ -665,6 +665,7 @@ namespace ModelProof
             d["Riapre l'elenco dell'ultima analisi di «Colora per livello» del progetto attivo, con le esclusioni fatte, senza rifarla."] = "Reopens the list of the last «Color by level» analysis of the active project, with your exclusions, without running it again.";
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
+            d["campi in più ammessi: {0}"] = "allowed extra fields: {0}";
             d["manca il campo «{0}»"] = "field «{0}» is missing";
             d["Nome abaco"] = "Schedule name";
             d["categoria"] = "category";

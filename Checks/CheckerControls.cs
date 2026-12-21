@@ -573,6 +573,25 @@ namespace ModelProof
             List<string> wanted = ProjectConfig.SplitList(rule.Get("campi", "Family ; Type"), ';');
             string only = rule.Get("solo_questi").Trim().ToLowerInvariant();
             bool onlyThese = only == "si" || only == "sì" || only == "yes";
+            // campi in più ammessi per categoria: «Categoria: campo ; campo | Categoria: campo» (avviso, non errore)
+            var allowedByCat = new Dictionary<long, List<string>>();
+            foreach (string part in rule.Get("campi_ammessi").Split('|'))
+            {
+                int colon = part.IndexOf(':');
+                if (colon <= 0) continue;
+                List<string> fl = ProjectConfig.SplitList(part.Substring(colon + 1), ';');
+                string cn = part.Substring(0, colon).Trim();
+                var ids = RevitUtil.CategoryIds(cn);   // nome inglese, oppure come lo mostra Revit
+                if (ids.Count == 0)
+                    foreach (Category dc in _doc.Settings.Categories)
+                        if (string.Equals(dc.Name, cn, StringComparison.OrdinalIgnoreCase)) ids.Add(dc.Id.Value);
+                foreach (long id in ids)
+                {
+                    List<string> l;
+                    if (!allowedByCat.TryGetValue(id, out l)) allowedByCat[id] = l = new List<string>();
+                    l.AddRange(fl);
+                }
+            }
 
             // altri nomi delle categorie (es. in italiano) dall'elenco della regola: colonna del nome inglese e colonna
             // dei nomi in altre lingue (più nomi separati da «;» o «/»)
@@ -682,7 +701,9 @@ namespace ModelProof
                 ViewSchedule vs = list[0];
                 var notes = new List<string>();
                 if (list.Count > 1) notes.Add(L.F("più abachi per la stessa categoria: {0}", string.Join(", ", list.Select(x => x.Name))));
-                List<string> problems = FieldProblems(vs, wanted, onlyThese);
+                List<string> allowedHere, allowedFound;
+                allowedByCat.TryGetValue(c.Id.Value, out allowedHere);
+                List<string> problems = FieldProblems(vs, wanted, onlyThese, allowedHere, out allowedFound);
                 var fields = new List<ScheduleField>();
                 try { ScheduleDefinition def = vs.Definition; foreach (ScheduleFieldId id in def.GetFieldOrder()) fields.Add(def.GetField(id)); } catch { }
 
@@ -691,8 +712,27 @@ namespace ModelProof
                     notes.Add(L.F("nome costruito diversamente dagli altri abachi del file (di solito «{0}»)", common));
 
                 Func<string> fieldList = () => string.Join(", ", fields.Select(f => { try { return f.GetName(); } catch { return "?"; } }));
+                // campi in più ammessi: avviso a parte (si sa che ci sono, ma non sono un errore)
+                if (allowedFound.Count > 0)
+                {
+                    Issue a = ControlIssue(rule, false, L.T("Abaco"), vs.Name, L.F("campi in più ammessi: {0}", string.Join(", ", allowedFound)));
+                    a.Category = c.Name;
+                    a.ElementId = vs.Id.Value;
+                    rr.Issues.Add(a);
+                }
+                // campi in più: riga a parte (la frase della checklist li elenca da sola)
+                string extraP = problems.FirstOrDefault(x => x.StartsWith(L.F("campi in più: {0}", ""), StringComparison.Ordinal));
+                if (extraP != null && problems.Count > 1)
+                {
+                    problems.Remove(extraP);
+                    Issue x2 = ControlIssue(rule, error, L.T("Abaco"), vs.Name, extraP);
+                    x2.Category = c.Name;
+                    x2.ElementId = vs.Id.Value;
+                    rr.Issues.Add(x2);
+                }
                 Issue i;
                 if (problems.Count > 0) i = ControlIssue(rule, error, L.T("Abaco"), vs.Name, string.Join("; ", problems));
+                else if (allowedFound.Count > 0 && notes.Count == 0) continue;
                 else if (notes.Count > 0) i = ControlIssue(rule, false, L.T("Abaco"), vs.Name, string.Join("; ", notes));
                 else i = OkRow(rule, _info.FileName, _info.RoleText, L.T("Abaco"), vs.Name, fieldList());
                 i.Category = c.Name;
@@ -763,6 +803,17 @@ namespace ModelProof
         /// <summary>Campi mancanti (o in più, con solo_questi) di un abaco rispetto a quelli richiesti.</summary>
         private static List<string> FieldProblems(ViewSchedule vs, List<string> wanted, bool onlyThese)
         {
+            List<string> ok;
+            return FieldProblems(vs, wanted, onlyThese, null, out ok);
+        }
+
+        /// <summary>
+        /// Come sopra; i campi in più che sono tra «allowed» (campi_ammessi per la categoria) non sono un problema e si
+        /// restituiscono in «allowedFound» (diventano un avviso).
+        /// </summary>
+        private static List<string> FieldProblems(ViewSchedule vs, List<string> wanted, bool onlyThese, List<string> allowed, out List<string> allowedFound)
+        {
+            allowedFound = new List<string>();
             var problems = new List<string>();
             var fields = new List<ScheduleField>();
             var filterFields = new HashSet<int>();   // campi usati solo per filtrare (es. Category): non contano come «in più»
@@ -782,8 +833,13 @@ namespace ModelProof
             }
             if (onlyThese)
             {
-                var extra = fields.Where((f, k) => !matched.Contains(k) && !filterFields.Contains(f.FieldId.IntegerValue))
-                    .Select(f => { try { return f.GetName(); } catch { return "?"; } }).ToList();
+                var extra = new List<string>();
+                foreach (ScheduleField f in fields.Where((f, k) => !matched.Contains(k) && !filterFields.Contains(f.FieldId.IntegerValue)))
+                {
+                    string name; try { name = f.GetName(); } catch { name = "?"; }
+                    if (allowed != null && allowed.Any(a => FieldIs(f, a))) allowedFound.Add(name);
+                    else extra.Add(name);
+                }
                 if (extra.Count > 0) problems.Add(L.F("campi in più: {0}", string.Join(", ", extra)));
             }
             return problems;
