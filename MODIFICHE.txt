@@ -1787,3 +1787,6 @@ ModelProof – registro delle modifiche
 368. Diagnostica: se l'anteprima della checklist nella finestra delle annotazioni si ridisegna di continuo (più di 15
      volte al secondo per 3 s), lo scrive nel registro con le misure (per capire la vista di Revit che non si muove
      con la finestra aperta).
+
+369. Finestra delle annotazioni: chiusura vera, per farla ripartire da capo: Maiusc + X, oppure clic destro sulla barra
+     del titolo (anche sulla X) → «Chiudi del tutto». La X normale continua a nasconderla.

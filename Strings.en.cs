@@ -666,6 +666,7 @@ namespace ModelProof
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
             d["campi in più ammessi: {0}"] = "allowed extra fields: {0}";
+            d["Chiudi del tutto (alla prossima apertura riparte da capo)"] = "Close completely (starts afresh next time)";
             d["Incongruenze"] = "Inconsistencies";
             d["Tutto quello che tra annotazioni ed Excel non torna: annotazioni non più nell'Excel o tolte, corrette o scritte a mano, note incoerenti, da scrivere, doppioni."] = "Everything that does not match between annotations and Excel: annotations no longer in Excel or removed, corrected or written by hand, inconsistent notes, to write, duplicates.";
             d["Le trovi quando vuoi in «Incongruenze»."] = "You can find them any time in «Inconsistencies».";

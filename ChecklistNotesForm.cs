@@ -191,6 +191,41 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Annotazioni checklist", ex); }
         }
 
+        private bool _closeForGood;
+        private const int WM_SYSCOMMAND = 0x0112, SC_CLOSE_FOR_GOOD = 0x1F10;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool bRevert);
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern bool AppendMenu(IntPtr hMenu, int uFlags, int uIDNewItem, string lpNewItem);
+
+        /// <summary>Menu della barra del titolo (clic destro, anche sulla X): «Chiudi del tutto».</summary>
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                IntPtr m = GetSystemMenu(Handle, false);
+                if (m != IntPtr.Zero)
+                {
+                    AppendMenu(m, 0x800, 0, null);   // separatore
+                    AppendMenu(m, 0, SC_CLOSE_FOR_GOOD, L.T("Chiudi del tutto (alla prossima apertura riparte da capo)"));
+                }
+            }
+            catch { }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_SYSCOMMAND && ((int)m.WParam.ToInt64() & 0xFFF0) == SC_CLOSE_FOR_GOOD)
+            {
+                _closeForGood = true;
+                Close();
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
         private RoundToggle _pin;                          // 📌 Tieni la selezione
         private List<PickedElement> _revitWhilePinned;     // selezione di Revit arrivata mentre era tenuta
 
@@ -816,7 +851,11 @@ namespace ModelProof
             FormClosing += (s, e) =>
             {
                 if (_notes != null) _notes.UpdateSidecar();   // copia accanto all'Excel aggiornata
-                if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); }
+                // X: la finestra si nasconde (si riapre subito, con testo in sospeso e annulla). Chiusura vera, per farla
+                // ripartire da capo: Maiusc + X, oppure clic destro sulla barra del titolo (o sulla X) → «Chiudi del tutto»
+                bool forGood = _closeForGood || (ModifierKeys & Keys.Shift) == Keys.Shift;
+                if (e.CloseReason == CloseReason.UserClosing && !forGood) { e.Cancel = true; Hide(); return; }
+                if (forGood) Log.Write("Apertura", "finestra chiusa del tutto: alla prossima apertura si ricrea");
             };
             // Ctrl+Z: nei campi di testo annulla la scrittura come sempre, altrove le modifiche alle annotazioni
             KeyPreview = true;
