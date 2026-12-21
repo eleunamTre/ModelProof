@@ -1555,6 +1555,19 @@ namespace ModelProof
                             if (!any) empty.Add(new EmptySide { CX = c.X, CY = c.Y, Dir = new XYZ(sign * dir.X, sign * dir.Y, 0), Half = half, Zs = zs });
                         }
                         if (empty.Count > 0) _emptySides[e.Id.Value] = empty;
+                        // pezzi corti (fino a 60 cm, es. il risvolto del rivestimento di un bagno sulla spalletta della
+                        // porta) con un lato senza locali: anche i locali tutt'intorno, come per gli elementi senza lati
+                        double len = Math.Max(bb.Max.X - bb.Min.X, bb.Max.Y - bb.Min.Y);
+                        if (empty.Count > 0 && len <= 2.0 && !(e is Floor || e is RoofBase || e is Ceiling))
+                            foreach (double rr in new[] { len / 2.0 + 1.0, len / 2.0 + 3.0 })
+                                foreach (double z in zs)
+                                    for (int k = 0; k < 8; k++)
+                                    {
+                                        double ang = k * Math.PI / 4;
+                                        XYZ pt = new XYZ(c.X + Math.Cos(ang) * rr, c.Y + Math.Sin(ang) * rr, z);
+                                        if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
+                                        else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                                    }
                     }
                     // elementi orizzontali tra due piani (solai, tetti, controsoffitti e ciò che vi è ospitato: lucernari,
                     // botole…): stanno tra il locale sotto e quello sopra, come una porta tra due locali; vale l'uno o
@@ -1597,6 +1610,16 @@ namespace ModelProof
                     {
                         List<Phase> phases = RoomPhases();
                         double rad = Math.Max(bb.Max.X - bb.Min.X, bb.Max.Y - bb.Min.Y) / 2.0 + 1.0;
+                        // secondo giro più largo (60 cm in più): un pilastro dentro un muro spesso, con il primo giro si
+                        // finiva nel muro e si trovava il locale di un lato solo
+                        foreach (double z in new[] { bb.Min.Z + 0.1, c.Z })
+                            for (int k = 0; k < 8; k++)
+                            {
+                                double ang = k * Math.PI / 4;
+                                XYZ pt = new XYZ(c.X + Math.Cos(ang) * (rad + 2.0), c.Y + Math.Sin(ang) * (rad + 2.0), z);
+                                if (phases.Count == 0) add(_doc.GetRoomAtPoint(pt));
+                                else foreach (Phase ph in phases) add(_doc.GetRoomAtPoint(pt, ph));
+                            }
                         foreach (double z in new[] { bb.Min.Z + 0.1, c.Z, bb.Max.Z + 0.3 })
                         {
                             // anche il centro: un elemento dentro un locale (es. una scala) è di quel locale

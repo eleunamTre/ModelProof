@@ -1776,3 +1776,7 @@ ModelProof – registro delle modifiche
      mano, scritte a mano non acquisite, note (la verifica di prima), da scrivere, doppioni. Azioni sulle righe
      selezionate: Rimetti, Aggiorna nel plugin, Acquisisci, Lascia / ignora, Elimina dal plugin, Scrivi, Vai alla voce.
      Rispondendo «più tardi» ai messaggi, la barra di stato ricorda che si ritrovano lì.
+
+366. Coerenza con i locali (ZBS ecc.): pilastri e altri elementi senza due lati, anche un secondo giro di punti 60 cm più
+     largo (un pilastro dentro un muro spesso trovava solo il locale di un lato); pezzi corti fino a 60 cm con un lato
+     senza locali (es. risvolto del rivestimento sulla spalletta di una porta), anche i locali tutt'intorno.
