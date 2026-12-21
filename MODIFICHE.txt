@@ -1713,3 +1713,6 @@ ModelProof – registro delle modifiche
      «Lasciale» (prima «No, le ho tolte io») c'è «Eliminale dal plugin». La domanda arriva prima di scrivere e anche
      dopo aver acquisito il testo scritto a mano (es. annotazione riscritta a mano: il testo nuovo si acquisisce, quella
      vecchia si elimina). Nessun abbinamento automatico tra testi diversi.
+
+349. ZBS / codice locale: montanti e pannelli di una facciata continua valgono anche per i locali di tutta la facciata
+     (come il muro). Prima un montante finito nel locale vicino era segnalato mentre la sua facciata no.

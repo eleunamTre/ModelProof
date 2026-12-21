@@ -1435,6 +1435,12 @@ namespace ModelProof
             Action<Room> add = r => { if (r != null && !list.Any(x => x.Id == r.Id)) list.Add(r); };
             try
             {
+                // montanti e pannelli di una facciata continua: valgono anche i locali di tutta la facciata (come il muro,
+                // che non era segnalato mentre i suoi montanti in un locale vicino sì)
+                Element curtainHost = e is Mullion ? ((Mullion)e).Host : e is Panel ? ((Panel)e).Host : null;
+                var hw = curtainHost as Wall;
+                if (hw != null && hw.Id != e.Id && hw.WallType != null && hw.WallType.Kind == WallKind.Curtain)
+                    foreach (Room r in RoomsOf(hw)) add(r);
                 var fi = e as FamilyInstance;
                 if (fi != null)
                     foreach (Room r in new[] { fi.Room, fi.ToRoom, fi.FromRoom }) add(r);
