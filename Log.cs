@@ -107,6 +107,8 @@ namespace ModelProof
         [DataMember] public int ResultsInNotesWidth;
         /// <summary>Copie di sicurezza tenute per ogni file (checklist Excel, Word): le più vecchie si cancellano. 0 = 20, negativo = tutte.</summary>
         [DataMember] public int BackupMax = 20;
+        /// <summary>Frasi del file regole: le parti facoltative tra [[ ]] (es. il valore trovato) si scrivono.</summary>
+        [DataMember] public bool ChecklistPhraseDetails;
 
         private static Settings _current;
 

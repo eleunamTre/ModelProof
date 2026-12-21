@@ -1525,7 +1525,7 @@ namespace ModelProof
         private string PhraseKey(Issue i)
         {
             ChecklistPhrase p = Phrase(i);
-            string all = p.Theme + "|" + p.Text;
+            string all = OptionalParts(p.Theme) + "|" + OptionalParts(p.Text);
             string[] args;
             L.Italian(i.Message ?? "", out args);
             var key = new System.Text.StringBuilder(p.Index.ToString(CultureInfo.InvariantCulture));
@@ -1538,8 +1538,22 @@ namespace ModelProof
             return key.ToString();
         }
 
+        private static readonly System.Text.RegularExpressions.Regex RxOptional =
+            new System.Text.RegularExpressions.Regex(@"\[\[(.*?)\]\]", System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        /// <summary>
+        /// Parti facoltative delle frasi del file regole, tra [[ ]] (es. il valore trovato): con l'impostazione «dettagli
+        /// nelle frasi» restano (senza le parentesi), altrimenti si tolgono. Valgono anche per come si raggruppano le righe.
+        /// </summary>
+        private static string OptionalParts(string t)
+        {
+            if (string.IsNullOrEmpty(t) || t.IndexOf("[[", StringComparison.Ordinal) < 0) return t ?? "";
+            return RxOptional.Replace(t, Settings.Current.ChecklistPhraseDetails ? "$1" : "");
+        }
+
         private string ExpandPhrase(string template, List<Issue> rows, string file)
         {
+            template = OptionalParts(template);
             Issue first = rows[0];
             string[] args;
             string msg = L.Italian(first.Message ?? "", out args);

@@ -51,6 +51,7 @@ namespace ModelProof
             var clearAfter = Check(notes, L.T("Svuota tema e nota dopo ogni «Nuova annotazione» (anche dal tasto destro su ✕)"), st.ChecklistClearAfterAdd);
             var selectInRevit = Check(notes, L.T("Selezionando un'annotazione, seleziona in Revit i suoi elementi (anche dal tasto destro nell'elenco)"), !st.ChecklistNoSelectInRevit);
             var withIds = Check(notes, L.T("Con «ID: …» scritti nel testo, aggiungi lo stesso davanti gli elementi selezionati in Revit"), st.ChecklistSelectionWithOwnIds);
+            var details = Check(notes, L.T("Frasi del file regole: scrivi anche i dettagli facoltativi tra [[ ]] (es. il valore trovato; le righe con dettagli diversi vanno in annotazioni separate)"), st.ChecklistPhraseDetails);
             var resultsIn = Check(notes, L.T("Risultati della verifica come barra a sinistra nella finestra delle annotazioni (altrimenti in una finestra a parte; anche con «⇤ Nelle annotazioni» / «⧉ In una finestra a parte»)"), st.ResultsInNotes);
 
             // ---------------------------------------------------------------- Checklist aperta
@@ -88,6 +89,7 @@ namespace ModelProof
                 st.ChecklistNoSelectInRevit = !selectInRevit.Checked;
                 st.ChecklistSelectionWithOwnIds = withIds.Checked;
                 st.ResultsInNotes = resultsIn.Checked;
+                st.ChecklistPhraseDetails = details.Checked;
                 st.Save();
                 L.Apply(st.Language);
                 if (open != null && !string.IsNullOrEmpty(open.ChecklistPath) &&

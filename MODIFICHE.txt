@@ -1746,3 +1746,7 @@ ModelProof – registro delle modifiche
 
 357. Correzioni a mano (350): il numero della nota subito dopo il testo è riconosciuto anche senza il segno dell'apice
      (cella letta da Excel aperto, dove l'apice non sempre arriva). Prima «…continuità2» sembrava una correzione a mano.
+
+358. Frasi della checklist: parti facoltative tra [[ ]] (es. il valore trovato). Si scrivono solo con la nuova
+     impostazione «Frasi del file regole: scrivi anche i dettagli facoltativi» (Impostazioni → Annotazioni); valgono
+     anche per come si raggruppano le righe (spenta: un'annotazione con tutti gli elementi).
