@@ -1508,7 +1508,10 @@ namespace ModelProof
 
         private ChecklistPhrase Phrase(Issue i)
         {
-            string msg = ItalianMessage(i);
+            // «contiene» guarda anche il campo (in italiano), es. «Survey Point + diverso da»: lo stesso messaggio vale
+            // per campi diversi
+            string[] fa;
+            string msg = ItalianMessage(i) + " | " + L.Italian(i.Field ?? "", out fa);
             return Phrases().FirstOrDefault(p => !p.Text.StartsWith("+", StringComparison.Ordinal) && string.Equals(p.Rule, i.Rule ?? "", StringComparison.OrdinalIgnoreCase) &&
                 (p.Contains.Length == 0 || p.Contains.Split(new[] { " + " }, StringSplitOptions.RemoveEmptyEntries)
                     .All(part => msg.IndexOf(part.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)));   // «a + b» = deve contenere a e b

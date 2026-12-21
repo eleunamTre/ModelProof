@@ -1680,3 +1680,6 @@ ModelProof – registro delle modifiche
      «coordinate (nord reale)») ora conta: la riga va nella voce con l'aspetto uguale al suo campo (anche tradotto),
      altrimenti in quella senza aspetto. Prima le parentesi si ignoravano e tutte le righe di una regola andavano nella
      prima voce (es. il nord reale in 4.2 invece di 4.5).
+
+341. Frasi della checklist: «contiene» guarda anche il campo della riga (in italiano), es. «Survey Point + diverso da»:
+     lo stesso messaggio di campi diversi può avere frasi diverse.
