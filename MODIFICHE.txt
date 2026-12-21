@@ -1743,3 +1743,6 @@ ModelProof – registro delle modifiche
 356. Funzione muri: tolta la prima parte della 355 (muro esterno con locali dai due lati in basso e più su un lato
      vuoto → ok). Dai locali non si distingue un muro in parte esterno (da dividere nel modello) da un muro interno dove
      un locale finisce più in basso: resta segnalato. Resta il caso del cavedio o della nicchia.
+
+357. Correzioni a mano (350): il numero della nota subito dopo il testo è riconosciuto anche senza il segno dell'apice
+     (cella letta da Excel aperto, dove l'apice non sempre arriva). Prima «…continuità2» sembrava una correzione a mano.

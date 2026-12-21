@@ -1010,6 +1010,9 @@ namespace ModelProof
             for (int at = c.IndexOf(t, StringComparison.Ordinal); at >= 0; at = c.IndexOf(t, at + 1, StringComparison.Ordinal))
             {
                 string rest = c.Substring(at + t.Length).TrimStart(' ');
+                // numero della nota senza il segno dell'apice (cella letta da Excel aperto: l'apice non sempre arriva)
+                System.Text.RegularExpressions.Match nm = System.Text.RegularExpressions.Regex.Match(rest, @"^\d{1,2}(?=$|[;)\r\n ])");
+                if (nm.Success) rest = rest.Substring(nm.Length).TrimStart(' ');
                 if (rest.Length == 0 || rest[0] == ';' || rest[0] == ')' || rest[0] == '\n' || rest[0] == '\r') return true;
             }
             return false;
