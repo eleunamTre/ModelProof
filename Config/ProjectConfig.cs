@@ -594,8 +594,6 @@ namespace ModelProof
                     Line = row.Line
                 };
                 string where = L.F("checklist {0}", link.Row);
-                if (Checklist.Any(c => c.Row == link.Row))
-                    Add(IssueLevel.Errore, row.Line, where, L.T("riga della checklist ripetuta"));
                 foreach (string name in SplitList(row.Cell(2), ';'))
                 {
                     if (name == "-") continue;
@@ -605,6 +603,11 @@ namespace ModelProof
                     if (p > 0) link.Aspects[clean] = name.Substring(p + 1).Trim().TrimEnd(')').Trim();
                     if (FindRule(clean) == null) Add(IssueLevel.Errore, row.Line, where, L.F("regola «{0}» non trovata", clean));
                 }
+                // la stessa voce può avere più righe (es. una per i parametri «mancanti», una per un altro controllo); ripetuta
+                // è solo se una regola c'è già nella stessa voce con la stessa parte
+                if (Checklist.Any(c => c.Row == link.Row && c.Part == link.Part
+                        && c.Rules.Intersect(link.Rules, StringComparer.CurrentCultureIgnoreCase).Any()))
+                    Add(IssueLevel.Errore, row.Line, where, L.T("riga della checklist ripetuta"));
                 if (link.Part != "-" && link.Part != "mancanti" && link.Part != "formato")
                     Add(IssueLevel.Errore, row.Line, where, L.T("la colonna «parte» deve essere -, mancanti o formato"));
                 string models = row.Cell(4);

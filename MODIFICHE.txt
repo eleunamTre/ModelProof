@@ -1732,3 +1732,6 @@ ModelProof – registro delle modifiche
 
 353. Frasi della checklist: nuovo segnaposto {ids_nomi} = «ID: 1 "nome", 2 "nome"» (nome della colonna Famiglia / tipo
      della riga: tipo, materiale, locale…), per risalire agli elementi anche dal nome.
+
+354. [CHECKLIST]: la stessa voce può avere più righe (es. una per i parametri mancanti e una per un altro controllo).
+     «Riga della checklist ripetuta» solo se una regola è già nella stessa voce con la stessa parte.
