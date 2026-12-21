@@ -666,6 +666,8 @@ namespace ModelProof
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
             d["campi in più ammessi: {0}"] = "allowed extra fields: {0}";
+            d["locali dai due lati in basso, più su da un lato l'esterno (sopra un tetto più basso)"] = "rooms on both sides at the bottom, higher up outside on one side (above a lower roof)";
+            d["dal lato vuoto un altro locale a meno di 3 m (cavedio o nicchia senza locale)"] = "on the empty side another room within 3 m (shaft or niche without a room)";
             d["manca il campo «{0}»"] = "field «{0}» is missing";
             d["Nome abaco"] = "Schedule name";
             d["categoria"] = "category";

@@ -1735,3 +1735,7 @@ ModelProof – registro delle modifiche
 
 354. [CHECKLIST]: la stessa voce può avere più righe (es. una per i parametri mancanti e una per un altro controllo).
      «Riga della checklist ripetuta» solo se una regola è già nella stessa voce con la stessa parte.
+
+355. Funzione muri, meno falsi positivi: muro esterno con locali dai due lati in basso ma più su un lato senza locali
+     (sopra un tetto più basso) → ok; muro interno con un lato vuoto ma un altro locale entro 3 m (cavedio, nicchia
+     senza locale) → ok.
