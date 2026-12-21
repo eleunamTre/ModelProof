@@ -1686,3 +1686,9 @@ ModelProof – registro delle modifiche
 
 342. «Cerca»: il testo dell'Excel uguale a un'annotazione del plugin della stessa voce non si mostra più come riga «Excel»
      (era un doppione); restano solo i pezzi dell'Excel dove l'ID compare fuori dalle annotazioni del plugin.
+
+343. Due sessioni di Revit sulla stessa checklist: prima di salvare, se l'altra finestra ha salvato nel frattempo, le
+     annotazioni si uniscono (si parte da quelle dell'altra e si rifanno sopra aggiunte, modifiche e cancellazioni fatte
+     qui) invece di sovrascriverle; quando la finestra torna attiva si riprendono le annotazioni salvate dall'altra.
+     Prima ogni finestra teneva la sua copia: un'annotazione aggiunta in una risultava «scritta a mano» nell'altra e
+     poteva sparire dal plugin al salvataggio dell'altra.

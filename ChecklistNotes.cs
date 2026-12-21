@@ -503,6 +503,62 @@ namespace ModelProof
             }
         }
 
+        private static string EntryJson(NoteEntry e)
+        {
+            using (var ms = new MemoryStream())
+            {
+                new DataContractJsonSerializer(typeof(NoteEntry)).WriteObject(ms, e);
+                return Encoding.UTF8.GetString(ms.ToArray());
+            }
+        }
+
+        /// <summary>
+        /// Unione a tre vie, per due finestre (due sessioni di Revit) sulla stessa checklist: <paramref name="baseState"/> è
+        /// com'erano le annotazioni quando questa finestra le ha lette o salvate l'ultima volta, <paramref name="mine"/> come
+        /// sono qui, <paramref name="disk"/> come le ha salvate l'altra. Si parte da quelle dell'altra e si rifanno sopra
+        /// le modifiche fatte qui (aggiunte, modifiche, cancellazioni), riconoscendo le annotazioni dal numero d'ordine.
+        /// Il resto (note, Word, impostazioni) è quello di qui se qui è cambiato, altrimenti quello dell'altra.
+        /// </summary>
+        public static ChecklistNotes Merge(string baseState, ChecklistNotes mine, ChecklistNotes disk)
+        {
+            ChecklistNotes b = FromSnapshot(baseState, mine.ChecklistPath);
+            var baseBy = new Dictionary<long, string>();
+            foreach (NoteEntry e in b.Entries) if (!baseBy.ContainsKey(e.Order)) baseBy[e.Order] = EntryJson(e);
+            var mineOrders = new HashSet<long>(mine.Entries.Select(e => e.Order));
+            List<NoteEntry> result = FromSnapshot(disk.Snapshot(), mine.ChecklistPath).Entries;
+            // cancellate qui (se l'altra non le ha cambiate)
+            foreach (var kv in baseBy)
+                if (!mineOrders.Contains(kv.Key)) result.RemoveAll(e => e.Order == kv.Key && EntryJson(e) == kv.Value);
+            long next = Math.Max(mine.NextOrder, disk.NextOrder);
+            if (result.Count > 0) next = Math.Max(next, result.Max(e => e.Order) + 1);
+            foreach (NoteEntry m in FromSnapshot(mine.Snapshot(), mine.ChecklistPath).Entries)
+            {
+                string bj;
+                bool inBase = baseBy.TryGetValue(m.Order, out bj);
+                if (inBase && bj == EntryJson(m)) continue;   // non cambiata qui
+                if (inBase)
+                {
+                    int k = result.FindIndex(e => e.Order == m.Order);
+                    if (k >= 0) result[k] = m; else result.Add(m);   // cambiata qui: vale questa
+                }
+                else
+                {
+                    if (result.Any(e => e.Order == m.Order)) m.Order = next++;   // nuova qui, numero già usato dall'altra
+                    result.Add(m);
+                }
+            }
+            // impostazioni: quelle di qui se qui sono cambiate
+            ChecklistNotes mineBare = FromSnapshot(mine.Snapshot(), mine.ChecklistPath), baseBare = FromSnapshot(baseState, mine.ChecklistPath);
+            mineBare.Entries = new List<NoteEntry>(); baseBare.Entries = new List<NoteEntry>();
+            mineBare.NextOrder = baseBare.NextOrder = 0;
+            ChecklistNotes res = mineBare.Snapshot() != baseBare.Snapshot()
+                ? FromSnapshot(mine.Snapshot(), mine.ChecklistPath)
+                : FromSnapshot(disk.Snapshot(), mine.ChecklistPath);
+            res.Entries = result.OrderBy(e => e.Order).ToList();
+            res.NextOrder = Math.Max(next, res.Entries.Count > 0 ? res.Entries.Max(e => e.Order) + 1 : 1);
+            return res;
+        }
+
         public static ChecklistNotes FromSnapshot(string state, string checklist)
         {
             ChecklistNotes n;

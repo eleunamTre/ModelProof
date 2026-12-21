@@ -974,6 +974,8 @@ namespace ModelProof
             d["non taglia niente"] = "cuts nothing";
             d["taglia {0}: "] = "cuts {0}: ";
             d["Elenca tutti i vuoti del modello (famiglie che tagliano con un vuoto, modelli generici di soli vuoti, aperture) e cosa tagliano; anche quelli che non tagliano niente. Selezionando una riga si selezionano il vuoto e gli elementi tagliati."] = "Lists all voids in the model (families cutting with a void, generic models made only of voids, openings) and what they cut; also those that cut nothing. Selecting a row selects the void and the elements it cuts.";
+            d["Unite le annotazioni salvate da un'altra finestra di Revit sulla stessa checklist."] = "Merged the annotations saved by another Revit window on the same checklist.";
+            d["Annotazioni aggiornate: un'altra finestra di Revit ha salvato sulla stessa checklist."] = "Annotations updated: another Revit window saved on the same checklist.";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";

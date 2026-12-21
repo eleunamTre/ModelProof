@@ -211,6 +211,8 @@ namespace ModelProof
 
         private ChecklistNotesForm()
         {
+            // un'altra sessione di Revit può aver salvato sulla stessa checklist: si riprendono le sue annotazioni
+            Activated += (s0, e0) => { try { SyncOnActivate(); } catch (Exception ex) { Log.Error("Annotazioni checklist", ex); } };
             Text = L.T("ModelProof – Annotazioni checklist");
             StartPosition = FormStartPosition.Manual;
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
@@ -3725,14 +3727,63 @@ namespace ModelProof
                 _undo.Add(_saved);
                 if (_undo.Count > 30) _undo.RemoveAt(0);
             }
+            bool merged = MergeFromOther();
             _notes.Save();
+            MarkSynced();
             _saved = _notes.Snapshot();
+            if (merged) { FillList(); _status.Text = L.T("Unite le annotazioni salvate da un'altra finestra di Revit sulla stessa checklist."); }
+        }
+
+        // ------------------------------------------------------------------ due finestre sulla stessa checklist
+
+        private string _syncPath, _syncBase;     // checklist e annotazioni com'erano all'ultima lettura o salvataggio
+        private DateTime _syncStamp;             // data del salvataggio su disco a quel momento
+
+        private void MarkSynced()
+        {
+            if (_notes == null) return;
+            _syncPath = _notes.ChecklistPath;
+            _syncBase = _notes.Snapshot();
+            _syncStamp = ChecklistNotes.SavedUtc(_notes.ChecklistPath);
+        }
+
+        /// <summary>
+        /// Un'altra finestra (un'altra sessione di Revit) ha salvato le annotazioni di questa checklist dopo di noi: si
+        /// uniscono le sue con le modifiche fatte qui, invece di sovrascriverle. true se si è unito qualcosa.
+        /// </summary>
+        private bool MergeFromOther()
+        {
+            if (_notes == null) return false;
+            if (_syncPath == null || !string.Equals(_syncPath, _notes.ChecklistPath, StringComparison.OrdinalIgnoreCase)) { MarkSynced(); return false; }
+            DateTime disk = ChecklistNotes.SavedUtc(_notes.ChecklistPath);
+            if (disk <= _syncStamp) return false;
+            try
+            {
+                ChecklistNotes other = ChecklistNotes.Load(_notes.ChecklistPath);
+                _notes = ChecklistNotes.Merge(_syncBase, _notes, other);
+                Log.Write("Annotazioni checklist", "unite con quelle salvate da un'altra finestra: " + _notes.Entries.Count + " annotazioni");
+                return true;
+            }
+            catch (Exception ex) { Log.Error("Annotazioni checklist", ex); return false; }
+        }
+
+        /// <summary>Finestra di nuovo attiva: se un'altra sessione ha salvato nel frattempo, si riprendono le sue annotazioni.</summary>
+        private void SyncOnActivate()
+        {
+            if (_notes == null || _editing != null) return;
+            if (!MergeFromOther()) return;
+            _notes.Save();
+            MarkSynced();
+            ResetUndo();
+            FillList();
+            _status.Text = L.T("Annotazioni aggiornate: un'altra finestra di Revit ha salvato sulla stessa checklist.");
         }
 
         private void ResetUndo()
         {
             _undo.Clear();
             _saved = _notes != null ? _notes.Snapshot() : null;
+            MarkSynced();   // annotazioni appena lette o salvate: base per l'unione con un'altra finestra
         }
 
         /// <summary>Riporta le annotazioni a com'erano prima dell'ultima modifica (fino a 30 passi, non oltre l'ultima scrittura).</summary>
