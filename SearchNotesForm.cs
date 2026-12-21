@@ -176,9 +176,16 @@ namespace ModelProof
                         string cell;
                         try { cell = _xlsx.GetText(item.Row, "M") ?? ""; } catch (Exception) { continue; }
                         if (cell.Length == 0) continue;
+                        // testo delle annotazioni del plugin di questa voce: nell'Excel non si mostra di nuovo (sarebbe un doppione)
+                        var mine = _notes != null
+                            ? _notes.Entries.Where(e => e.Voce == item.Id).Select(e => NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"))
+                                .Where(t => t.Length > 0).OrderByDescending(t => t.Length).ToList()
+                            : new List<string>();
                         foreach (string part in Parts(cell))
                         {
-                            int n = Matched(part);
+                            string rest = part;
+                            foreach (string t in mine) rest = rest.Replace(t, "");
+                            int n = Matched(rest);
                             if (n == 0) continue;
                             var it = new ListViewItem(new[] { n + "/" + _terms.Count, item.Id, L.T("Excel"), "", "", part, "" })
                             { Tag = new Hit { Voce = item.Id, Found = n }, ToolTipText = cell, ForeColor = UiTheme.Muted };

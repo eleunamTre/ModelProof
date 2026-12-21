@@ -1683,3 +1683,6 @@ ModelProof – registro delle modifiche
 
 341. Frasi della checklist: «contiene» guarda anche il campo della riga (in italiano), es. «Survey Point + diverso da»:
      lo stesso messaggio di campi diversi può avere frasi diverse.
+
+342. «Cerca»: il testo dell'Excel uguale a un'annotazione del plugin della stessa voce non si mostra più come riga «Excel»
+     (era un doppione); restano solo i pezzi dell'Excel dove l'ID compare fuori dalle annotazioni del plugin.
