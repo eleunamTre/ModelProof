@@ -1692,3 +1692,8 @@ ModelProof – registro delle modifiche
      qui) invece di sovrascriverle; quando la finestra torna attiva si riprendono le annotazioni salvate dall'altra.
      Prima ogni finestra teneva la sua copia: un'annotazione aggiunta in una risultava «scritta a mano» nell'altra e
      poteva sparire dal plugin al salvataggio dell'altra.
+
+344. Colonna delle note: alla scrittura i numeri delle note a inizio riga («1 Gli ID …», «2 Vedasi nota …») tornano
+     sempre in apice rosso e lo spazio dopo del colore normale, anche nel testo scritto a mano. Le riscritture della
+     cella con l'Excel aperto perdevano apice e rosso del primo numero (rimesso solo dopo la parte rimasta uguale) o
+     li avevano spostati sullo spazio dopo.

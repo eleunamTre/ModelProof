@@ -579,9 +579,7 @@ namespace ModelProof
                 {
                     int n = r.Text.Length;
                     if (n > 0 && r.Superscript)
-                    {
-                        if (pos > common) NoteNumber(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"));
-                    }
+                        NoteNumber(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"));   // anche nella parte uguale (si perdevano)
                     else if (n > 0 && (r.Color ?? "").Length == 6)
                         Com.Set(Com.Get(Com.Get(cell, "Characters", pos, n), "Font"), "Color", Bgr(r.Color));   // annotazione colorata
                     else if (n > 0 && r.Uncolor)

@@ -1490,7 +1490,7 @@ namespace ModelProof
                 List<TextRun> all = compose(null, "");
                 string allText = Plain(all);
                 if (allText.Length == 0) return false;
-                x.SetRuns(row, col, all);
+                SetCell(x, row, col, all);
                 SetGenerated(key, allText);
                 return true;
             }
@@ -1511,7 +1511,7 @@ namespace ModelProof
                     bool differs = allText != existingText;
                     if (differs)
                     {
-                        x.SetRuns(row, col, all);
+                        SetCell(x, row, col, all);
                         Log.Write("Checklist", L.F("voce {0}: commenti tutti di annotazioni, ricomposti per intero", voce));
                     }
                     SetGenerated(key, allText);
@@ -1533,7 +1533,7 @@ namespace ModelProof
                 if (Plain(added).Length == 0)
                 {
                     // nessuna annotazione rimasta nella voce (spostate o eliminate): resta solo il testo dell'utente
-                    x.SetRuns(row, col, Cut(existing, Plain(existing).TrimEnd().Length));
+                    SetCell(x, row, col, Cut(existing, Plain(existing).TrimEnd().Length));
                     SetGenerated(key, "");
                     return true;
                 }
@@ -1550,7 +1550,7 @@ namespace ModelProof
                 HashSet<NoteEntry> merged = col == "M" ? MergeIntoFileBlocks(ref existing, voce, e => !e.Written && !fixedHere.Contains(e)) : new HashSet<NoteEntry>();
                 existingText = Plain(existing);
                 added = compose(e => !e.Written && !fixedHere.Contains(e) && !merged.Contains(e), existingText);
-                if ((fixedHere.Count > 0 || removedHere || merged.Count > 0) && Plain(added).Length == 0) { x.SetRuns(row, col, existing); return true; }
+                if ((fixedHere.Count > 0 || removedHere || merged.Count > 0) && Plain(added).Length == 0) { SetCell(x, row, col, existing); return true; }
             }
             else
             {
@@ -1561,7 +1561,7 @@ namespace ModelProof
                 HashSet<NoteEntry> merged = col == "M" ? MergeIntoFileBlocks(ref existing, voce, null) : new HashSet<NoteEntry>();
                 notesFixed |= merged.Count > 0;
                 added = compose(e => !merged.Contains(e), Plain(existing));
-                if (notesFixed && Plain(added).Length == 0) { x.SetRuns(row, col, Cut(existing, Plain(existing).TrimEnd().Length)); return true; }
+                if (notesFixed && Plain(added).Length == 0) { SetCell(x, row, col, Cut(existing, Plain(existing).TrimEnd().Length)); return true; }
             }
             string addedText = Plain(added);
             if (addedText.Length == 0) return false;
@@ -1576,13 +1576,63 @@ namespace ModelProof
                 result.Add(sep);
                 string generated = "\n\n" + addedText;
                 result.AddRange(added);
-                x.SetRuns(row, col, result);
+                SetCell(x, row, col, result);
                 SetGenerated(key, generated);
                 return true;
             }
-            x.SetRuns(row, col, added);
+            SetCell(x, row, col, added);
             SetGenerated(key, addedText);
             return true;
+        }
+
+        /// <summary>Scrive la cella; nella colonna delle note con i numeri delle note a inizio riga in apice rosso.</summary>
+        private static void SetCell(ChecklistXlsx x, int row, string col, List<TextRun> runs)
+        {
+            x.SetRuns(row, col, col == "N" ? NoteNumbersAtLineStart(runs) : runs);
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxNoteStart =
+            new System.Text.RegularExpressions.Regex(@"(?m)^(\d{1,2})(?= )");
+
+        /// <summary>
+        /// Colonna delle note: ogni riga che comincia con il numero della nota («1 Gli ID …», «2 Vedasi nota …») ha quel
+        /// numero in apice rosso e lo spazio dopo del colore normale, anche nel testo scritto a mano. Le riscritture
+        /// della cella perdevano l'apice e il rosso del primo numero o li spostavano sullo spazio dopo.
+        /// </summary>
+        internal static List<TextRun> NoteNumbersAtLineStart(List<TextRun> runs)
+        {
+            if (runs == null || runs.Count == 0) return runs;
+            string text = string.Concat(runs.Select(r => r.Text ?? "")).Replace("\r\n", "\n");
+            if (text.Length != string.Concat(runs.Select(r => r.Text ?? "")).Length) return runs;   // a capo «\r\n»: si lascia com'è
+            var nums = new List<int[]>();   // inizio, lunghezza
+            foreach (System.Text.RegularExpressions.Match m in RxNoteStart.Matches(text)) nums.Add(new[] { m.Index, m.Length });
+            if (nums.Count == 0) return runs;
+            var cuts = new SortedSet<int>();
+            foreach (int[] n in nums) { cuts.Add(n[0]); cuts.Add(n[0] + n[1]); cuts.Add(n[0] + n[1] + 1); }
+            var res = new List<TextRun>();
+            int pos = 0;
+            foreach (TextRun r in runs)
+            {
+                string t = r.Text ?? "";
+                int start = pos, end = pos + t.Length;
+                int a = start;
+                foreach (int c in cuts.Where(c => c > start && c < end).Concat(new[] { end }))
+                {
+                    if (c <= a) continue;
+                    string piece = t.Substring(a - start, c - a);
+                    int[] num = nums.FirstOrDefault(n => n[0] == a && n[1] == piece.Length);
+                    bool isSpace = nums.Any(n => n[0] + n[1] == a) && piece == " ";
+                    if (num != null)
+                        res.Add(new TextRun(piece, true) { Color = "FF0000", Bold = r.Bold });
+                    else if (isSpace)
+                        res.Add(new TextRun(piece) { Uncolor = true });
+                    else
+                        res.Add(new TextRun(piece, r.Superscript) { RawProps = r.RawProps, Color = r.Color, Generated = r.Generated, Uncolor = r.Uncolor, Bold = r.Bold });
+                    a = c;
+                }
+                pos = end;
+            }
+            return res;
         }
 
         /// <summary>
