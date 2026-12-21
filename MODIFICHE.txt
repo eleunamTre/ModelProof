@@ -1721,3 +1721,7 @@ ModelProof – registro delle modifiche
      dopo il testo. Ora un'annotazione è «corretta a mano» solo se il suo testo non c'è più nella cella come pezzo finito
      (seguito da fine, «;», «)» o a capo, numeri delle note tolti): «Vedasi punto 4.4» dentro «Vedasi punto 4.4 e 4.5» sì,
      il testo tra parentesi o con la nota no.
+
+351. Annotazioni da righe trascinate: non prendono più il tema rimasto nel campo (es. il tema dell'annotazione di
+     prima). Rifare l'elenco dei temi, aprire o chiudere la modifica di un'annotazione segnava il tema come «scelto»;
+     ora vale solo un tema scelto o scritto apposta.

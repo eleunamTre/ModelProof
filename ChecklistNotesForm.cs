@@ -1241,6 +1241,7 @@ namespace ModelProof
             _filling = false;
             // temi: dal file regole ([TEMI_CHECKLIST]: voce, tema, nota) e quelli già usati nella voce
             string keep = _theme.Text;
+            bool chosen = _themeChosen;   // rifare l'elenco dei temi non è «scegliere» il tema (valeva poi per le righe trascinate)
             _theme.Items.Clear();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             CodeList list;
@@ -1258,6 +1259,7 @@ namespace ModelProof
                 foreach (SavedTheme t in ChecklistNotes.LoadThemes().Where(x => x.Voce == voce))
                     if (seen.Add(t.Theme)) _theme.Items.Add(new ThemeOption { Text = t.Theme, Note = t.Note });
             _theme.Text = keep;
+            _themeChosen = chosen;
             // file proposti
             _file.Items.Clear();
             foreach (string f in new[] { "File ARC", "File MEP", "File URS", "" }) _file.Items.Add(f);
@@ -2711,6 +2713,7 @@ namespace ModelProof
         private void ClearThemeAndNote()
         {
             _theme.Text = "";
+            _themeChosen = false;
             _note.Value = 0;
         }
 
@@ -2730,6 +2733,7 @@ namespace ModelProof
             _editing = e;
             _file.Text = e.File;
             _theme.Text = e.Theme;
+            _themeChosen = false;   // tema dell'annotazione aperta, non scelto per le prossime righe
             _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, e.Note));
             _toWord.Checked = e.ToWord;
             SetColor(e.Color);
@@ -2798,6 +2802,7 @@ namespace ModelProof
             _editing = null;
             _file.Text = _editFile ?? "";
             _theme.Text = _editTheme ?? "";
+            _themeChosen = false;
             _note.Value = Math.Max(_note.Minimum, Math.Min(_note.Maximum, _editNote));
             _toWord.Checked = _editWord;
             SetColor(_editColor);
