@@ -1780,3 +1780,6 @@ ModelProof – registro delle modifiche
 366. Coerenza con i locali (ZBS ecc.): pilastri e altri elementi senza due lati, anche un secondo giro di punti 60 cm più
      largo (un pilastro dentro un muro spesso trovava solo il locale di un lato); pezzi corti fino a 60 cm con un lato
      senza locali (es. risvolto del rivestimento sulla spalletta di una porta), anche i locali tutt'intorno.
+
+367. Classe IFC: nuova chiave «classi_funzione = CAT.fn: classe ; classe | …»: per categoria + funzione valgono quelle
+     classi al posto di quelle della categoria (es. rivestimenti dei muri come IfcCovering e non IfcWall).

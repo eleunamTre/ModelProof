@@ -536,6 +536,19 @@ namespace ModelProof
                 foreach (string c in r.Cell(cIfc - 1).Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
                     if (c.Trim().Length > 0 && !l.Contains(c.Trim())) l.Add(c.Trim());
             }
+            // classi per categoria + funzione, al posto di quelle della sola categoria: «CAT.fn: classe ; classe | …»
+            // (es. «WA.ri: IfcCovering» per i rivestimenti, che non sono muri)
+            string fnPart = Part(rule, "parte_funzione", "fn");
+            var byFunction = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (string item in rule.Get("classi_funzione").Split('|'))
+            {
+                int colon = item.IndexOf(':');
+                if (colon <= 0) continue;
+                string key = item.Substring(0, colon).Trim();
+                var l = item.Substring(colon + 1).Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+                if (key.Length > 0 && l.Count > 0) byFunction[key] = l;
+            }
             foreach (Target t in Targets("tipi"))
             {
                 string text;
@@ -543,7 +556,9 @@ namespace ModelProof
                 if (!m.Success || !m.Groups[part].Success) continue;
                 string code = m.Groups[part].Value;
                 List<string> allowed;
-                if (!classes.TryGetValue(code, out allowed) || allowed.Count == 0) continue;
+                if (m.Groups[fnPart].Success && byFunction.TryGetValue(code + "." + m.Groups[fnPart].Value, out allowed))
+                    code = code + "." + m.Groups[fnPart].Value;
+                else if (!classes.TryGetValue(code, out allowed) || allowed.Count == 0) continue;
                 string value = RevitUtil.ValueOf(RevitUtil.FindParameter(t.Type, field), _doc);
                 if (string.IsNullOrWhiteSpace(value)) continue;
                 rr.Checked++;
