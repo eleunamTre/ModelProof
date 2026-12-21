@@ -1571,6 +1571,13 @@ namespace ModelProof
             string t = template
                 .Replace("{Elementi}", items.Length > 0 ? char.ToUpper(items[0], CultureInfo.CurrentCulture) + items.Substring(1) : "")   // con la maiuscola (a inizio frase)
                 .Replace("{elementi}", items)
+                // {ids_nomi}: ID e nome (tipo, materiale, locale…) di ogni elemento, es. ID: 12 "A", 15 "B"
+                .Replace("{ids_nomi}", els.Count > 0 ? "ID: " + string.Join(", ", els.Select(e =>
+                {
+                    Issue r = rows.FirstOrDefault(x => x.ElementId == e.Id && (x.FamilyType ?? "").Length > 0);
+                    string id = e.Id.ToString(CultureInfo.InvariantCulture);
+                    return r != null ? id + " \"" + r.FamilyType + "\"" : id;
+                })) : "")
                 .Replace("{ids}", els.Count > 0 ? "ID: " + string.Join(",", els.Select(e => e.Id.ToString(CultureInfo.InvariantCulture))) : "")
                 .Replace("{valori}", string.Join(", ", rows.Select(i => (i.Value ?? "").Length > 0 ? i.Value : i.Field ?? "").Where(v => v.Length > 0).Distinct()))
                 .Replace("{campo}", first.Field ?? "")

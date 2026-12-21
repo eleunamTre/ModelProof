@@ -1729,3 +1729,6 @@ ModelProof – registro delle modifiche
 352. Abachi per categoria: nuova chiave «campi_ammessi = Categoria: campo ; campo | Categoria: …» (nome inglese o di
      Revit). Quei campi in più danno un avviso a parte («campi in più ammessi: …») e non l'errore. I campi in più non
      ammessi, se ci sono anche campi mancanti, vanno in una riga a parte (la frase della checklist li elenca da sola).
+
+353. Frasi della checklist: nuovo segnaposto {ids_nomi} = «ID: 1 "nome", 2 "nome"» (nome della colonna Famiglia / tipo
+     della riga: tipo, materiale, locale…), per risalire agli elementi anche dal nome.
