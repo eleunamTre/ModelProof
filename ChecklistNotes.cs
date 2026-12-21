@@ -858,23 +858,6 @@ namespace ModelProof
                         }
                     }
                 }
-                // annotazioni il cui testo non c'è più nella cella e pezzi nuovi nella stessa voce: è la stessa annotazione
-                // riscritta a mano (es. «Vedasi punto 4.4» → «Vedasi punti 4.4 e 4.5», somiglianza bassa). Uno contro uno
-                // si abbinano sempre; più di uno, per somiglianza (almeno 0,5). Così non diventano un'annotazione in più.
-                var gone = Entries.Where(n => n.Voce == item.Id && n.Written && PlainText(n).Length > 0 && !whole.Contains(PlainText(n))
-                    && (fixes == null || !fixes.Any(hf => hf.Entry == n))).ToList();
-                var fresh = res.Where(h => h.Voce == item.Id).ToList();
-                while (gone.Count > 0 && fresh.Count > 0)
-                {
-                    bool oneToOne = gone.Count == 1 && fresh.Count == 1;
-                    var best = gone.SelectMany(g => fresh.Select(f => new { g, f, s = Similarity(PlainText(g), NoteEntry.RxMark.Replace(f.Text, "$1").Trim()) }))
-                        .OrderByDescending(t => t.s).First();
-                    if (!oneToOne && best.s < 0.5) break;
-                    if (fixes != null) fixes.Add(new HandFix { Entry = best.g, NewText = best.f.Text.Trim().TrimEnd(';', ' ') });
-                    res.Remove(best.f);
-                    gone.Remove(best.g);
-                    fresh.Remove(best.f);
-                }
             }
             return res;
         }
