@@ -1750,3 +1750,6 @@ ModelProof – registro delle modifiche
 358. Frasi della checklist: parti facoltative tra [[ ]] (es. il valore trovato). Si scrivono solo con la nuova
      impostazione «Frasi del file regole: scrivi anche i dettagli facoltativi» (Impostazioni → Annotazioni); valgono
      anche per come si raggruppano le righe (spenta: un'annotazione con tutti gli elementi).
+
+359. Più annotazioni dalle righe trascinate: se hanno tutte lo stesso tema, si vede nel campo Tema; un tema scelto
+     apposta dopo il trascinamento vale per tutte le righe.

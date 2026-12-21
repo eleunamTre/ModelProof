@@ -2525,7 +2525,15 @@ namespace ModelProof
                 _dropped = null;
                 _textFromDrop = true;
                 _filling = true;
-                try { _free.Text = string.Join("\r\n", preview.Select(d => d.Text)); } finally { _filling = false; }
+                try
+                {
+                    _free.Text = string.Join("\r\n", preview.Select(d => d.Text));
+                    // stesso tema per tutte: si vede nel campo (non conta come scelto: ogni riga tiene il suo)
+                    var themes = preview.Select(d => d.Theme ?? "").Distinct().ToList();
+                    _theme.Text = themes.Count == 1 ? themes[0] : "";
+                }
+                finally { _filling = false; }
+                _themeChosen = false;
                 _free.Height = 150;   // più righe: il riquadro si allarga
                 _selection.Text = L.F("Dai risultati: {0} annotazioni, una per riga nel riquadro sotto. Ritoccale lì (cancella una riga per toglierla); a destra si vede come finiranno nella cella.", preview.Count);
                 _status.Text = (voceNote != null ? voceNote + " " : "") + L.T("Ritocca le righe se serve, poi «＋ Nuova annotazione».");
@@ -2565,7 +2573,8 @@ namespace ModelProof
                 if (best != null && score >= 0.35)
                 {
                     free.Remove(best);
-                    res.Add(new DropNote { File = best.File, Theme = best.Theme, Text = line, Note = best.Note });
+                    // un tema scelto apposta dopo il trascinamento vale per tutte le righe
+                    res.Add(new DropNote { File = best.File, Theme = _themeChosen ? _theme.Text.Trim() : best.Theme, Text = line, Note = best.Note });
                 }
                 else res.Add(new DropNote { File = _file.Text.Trim(), Theme = _theme.Text.Trim(), Text = line, Note = (int)_note.Value });
             }
