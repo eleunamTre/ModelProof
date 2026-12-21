@@ -1753,3 +1753,7 @@ ModelProof – registro delle modifiche
 
 359. Più annotazioni dalle righe trascinate: se hanno tutte lo stesso tema, si vede nel campo Tema; un tema scelto
      apposta dopo il trascinamento vale per tutte le righe.
+
+360. Testo scritto a mano con una parentesi (es. «viste di lavoro (sia 2D che 3D)»): non diventa più un tema. Un pezzo
+     «A (B)» è un gruppo di un tema solo con più pezzi «;» dentro, il numero di una nota dopo, oppure se A è un tema
+     conosciuto (della voce, salvato con ★ o del file regole).

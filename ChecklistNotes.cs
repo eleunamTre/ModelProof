@@ -729,6 +729,25 @@ namespace ModelProof
         private static readonly System.Text.RegularExpressions.Regex RxThemed =
             new System.Text.RegularExpressions.Regex(@"^(?<t>[^()]+?)\s*\((?<in>.*)\)\s*(\^(?<n>\d{1,2}))?\s*$", System.Text.RegularExpressions.RegexOptions.Singleline);
 
+        /// <summary>
+        /// «Testo (altro)» scritto a mano è un gruppo di un tema solo se lo sembra davvero: più pezzi separati da «;»
+        /// dentro le parentesi, il numero di una nota dopo, oppure un tema conosciuto (della voce, salvato con ★ o del
+        /// file regole). Altrimenti è testo con una parentesi (es. «viste di lavoro (sia 2D che 3D)»).
+        /// </summary>
+        private bool IsThemeGroup(System.Text.RegularExpressions.Match tm, string voce)
+        {
+            if (tm.Groups["n"].Success) return true;
+            if (SplitTop(tm.Groups["in"].Value, ';').Count(x => x.Trim().Length > 0) > 1) return true;
+            string t = tm.Groups["t"].Value.Trim();
+            if (Entries.Any(e => e.Voce == voce && string.Equals(e.Theme, t, StringComparison.CurrentCultureIgnoreCase))) return true;
+            if (ConfigThemes.Contains(t)) return true;
+            try { if (LoadThemes().Any(x => string.Equals(x.Theme, t, StringComparison.CurrentCultureIgnoreCase))) return true; } catch { }
+            return false;
+        }
+
+        /// <summary>Temi del file regole ([TEMI_CHECKLIST] e [FRASI_CHECKLIST]): messi dalla finestra con ReadNoFile.</summary>
+        public static HashSet<string> ConfigThemes = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+
         /// <summary>Divide al carattere <paramref name="sep"/> fuori dalle parentesi.</summary>
         private static List<string> SplitTop(string s, char sep)
         {
@@ -782,7 +801,7 @@ namespace ModelProof
                     foreach (string sg in SplitTop(ln, ';'))
                     {
                         System.Text.RegularExpressions.Match tm0 = RxThemed.Match(sg.Trim());
-                        foreach (string inner in tm0.Success ? SplitTop(tm0.Groups["in"].Value, ';') : new List<string> { sg })
+                        foreach (string inner in tm0.Success && IsThemeGroup(tm0, item.Id) ? SplitTop(tm0.Groups["in"].Value, ';') : new List<string> { sg })
                             whole.Add(NoteEntry.RxMark.Replace(inner, "$1").Trim());
                     }
                 }
@@ -803,7 +822,7 @@ namespace ModelProof
                         if (s.Length == 0) continue;
                         var pieces = new List<Tuple<string, string, int>>();   // tema, testo, nota
                         System.Text.RegularExpressions.Match tm = RxThemed.Match(s);
-                        if (tm.Success)
+                        if (tm.Success && IsThemeGroup(tm, item.Id))
                         {
                             int n = 0;
                             if (tm.Groups["n"].Success) int.TryParse(tm.Groups["n"].Value, out n);
@@ -1121,6 +1140,17 @@ namespace ModelProof
             }
             catch { }
             NoFileVoci = set;
+            var themes = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+            try
+            {
+                CodeList l;
+                if (cfg != null && cfg.Lists.TryGetValue("TEMI_CHECKLIST", out l))
+                    foreach (ConfigRow r in l.Rows) if (r.Cell(1).Trim().Length > 0) themes.Add(r.Cell(1).Trim());
+                if (cfg != null && cfg.Lists.TryGetValue("FRASI_CHECKLIST", out l))
+                    foreach (ConfigRow r in l.Rows) { string t = r.Cell(2).Trim(); if (t.Length > 0 && t != "-" && t.IndexOf('{') < 0) themes.Add(t); }
+            }
+            catch { }
+            ConfigThemes = themes;
         }
 
         public List<TextRun> Compose(string voce, Func<NoteEntry, bool> filter = null, bool includeHand = false)
