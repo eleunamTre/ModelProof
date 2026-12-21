@@ -3350,6 +3350,46 @@ namespace ModelProof
         /// Al caricamento e a «Ricarica»: se nei commenti c'è testo scritto a mano nuovo (non annotazioni del plugin e non
         /// già lasciato a mano), si chiede se acquisirlo, così il plugin lo riconosce e non lo ripete scrivendo.
         /// </summary>
+        /// <summary>
+        /// Annotazioni già scritte che nell'Excel non ci sono più (cancellate o riscritte a mano, o checklist rimessa da
+        /// una copia): si chiede se rimetterle, eliminarle dal plugin o lasciarle come sono. false = annullato.
+        /// </summary>
+        private bool AskMissing(ChecklistXlsx x, bool beforeWrite)
+        {
+            List<NoteEntry> missing = _notes.MissingFromExcel(x);
+            if (missing.Count == 0) return true;
+            // l'elenco di cosa manca (voce, file, testo); tutto nel registro, le prime nella domanda
+            Func<NoteEntry, string> line = e =>
+            {
+                string t = NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1");
+                if ((e.Theme ?? "").Length > 0) t = e.Theme + " (" + t + ")";
+                return "• " + e.Voce + ((e.File ?? "").Length > 0 ? "  " + e.File : "") + "  " + t;
+            };
+            var ordered = missing.OrderBy(e => _items.FindIndex(i => i.Id == e.Voce)).ThenBy(e => e.Order).ToList();
+            foreach (NoteEntry e in ordered) Log.Write("Checklist", L.T("non più nell'Excel:") + " " + line(e).Substring(2));
+            const int shown = 10;
+            string list = string.Join("\n", ordered.Take(shown).Select(e => { string l = line(e); return l.Length > 110 ? l.Substring(0, 110) + "…" : l; }))
+                + (ordered.Count > shown ? "\n" + L.F("… e altre {0} (l'elenco completo è nel registro)", ordered.Count - shown) : "");
+            int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più: per esempio il testo è stato cancellato o riscritto a mano, o la checklist è stata rimessa da una copia.", missing.Count) + "\n\n" + list + "\n\n" +
+                L.T("Cosa ne faccio? «Rimettile» le riscrive nell'Excel (solo quelle che mancano); «Eliminale dal plugin» le toglie dalle annotazioni (es. le hai riscritte a mano e le hai appena acquisite); «Lasciale» le tiene nel plugin senza riscriverle."),
+                L.T("Rimettile"), L.T("Eliminale dal plugin"), L.T("Lasciale"), beforeWrite ? L.T("Annulla") : L.T("Più tardi"));
+            if (c < 0 || c == 3) return !beforeWrite;
+            if (c == 0) foreach (NoteEntry e in missing) e.Written = false;
+            else if (c == 1)
+            {
+                foreach (NoteEntry e in missing) _notes.Entries.Remove(e);
+                Log.Write("Checklist", missing.Count + " annotazioni non più nell'Excel eliminate dal plugin");
+            }
+            else
+            {
+                if (_notes.LeftOut == null) _notes.LeftOut = new List<string>();
+                foreach (NoteEntry e in missing) _notes.LeftOut.Add(e.Voce + "\t" + NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"));
+            }
+            Commit();
+            FillList();
+            return true;
+        }
+
         private void OfferHandWritten()
         {
             if (_notes == null || _xlsx == null) return;
@@ -3371,6 +3411,10 @@ namespace ModelProof
                 foreach (var p in parts) _notes.HandIgnored.Add(HandKey(p));
                 Commit();
             }
+            // annotazioni il cui testo non c'è più (es. riscritte a mano e appena acquisite): si chiede se toglierle
+            if (c == 0 && _xlsx != null)
+                try { AskMissing(_xlsx, false); }
+                catch (Exception ex) { Log.Error("Annotazioni non più nell'Excel", ex); }
         }
 
         /// <summary>
@@ -4116,32 +4160,7 @@ namespace ModelProof
                 bool live = ExcelLive.FillLive(x);
                 // annotazioni scritte che nell'Excel non ci sono più (es. file rimesso da una copia): si chiede se rimetterle,
                 // solo quelle (le altre ci sono già: niente doppioni)
-                List<NoteEntry> missing = _notes.MissingFromExcel(x);
-                if (missing.Count > 0)
-                {
-                    // l'elenco di cosa manca (voce, file, testo); tutto nel registro, le prime nella domanda
-                    Func<NoteEntry, string> line = e =>
-                    {
-                        string t = NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1");
-                        if ((e.Theme ?? "").Length > 0) t = e.Theme + " (" + t + ")";
-                        return "• " + e.Voce + ((e.File ?? "").Length > 0 ? "  " + e.File : "") + "  " + t;
-                    };
-                    var ordered = missing.OrderBy(e => _items.FindIndex(i => i.Id == e.Voce)).ThenBy(e => e.Order).ToList();
-                    foreach (NoteEntry e in ordered) Log.Write("Checklist", L.T("non più nell'Excel:") + " " + line(e).Substring(2));
-                    const int shown = 10;
-                    string list = string.Join("\n", ordered.Take(shown).Select(e => { string l = line(e); return l.Length > 110 ? l.Substring(0, 110) + "…" : l; }))
-                        + (ordered.Count > shown ? "\n" + L.F("… e altre {0} (l'elenco completo è nel registro)", ordered.Count - shown) : "");
-                    int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più: per esempio la checklist è stata rimessa da una copia, o il testo è stato cancellato a mano.", missing.Count) + "\n\n" + list + "\n\n" +
-                        L.T("Le rimetto? Si aggiungono solo quelle che mancano, le altre restano come sono."),
-                        L.T("Rimettile"), L.T("No, le ho tolte io"), L.T("Annulla"));
-                    if (c < 0 || c == 2) return;
-                    if (c == 0) foreach (NoteEntry e in missing) e.Written = false;
-                    else
-                    {
-                        if (_notes.LeftOut == null) _notes.LeftOut = new List<string>();
-                        foreach (NoteEntry e in missing) _notes.LeftOut.Add(e.Voce + "\t" + NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"));
-                    }
-                }
+                if (!AskMissing(x, true)) return;
                 // correzioni fatte a mano nell'Excel sul testo del plugin (es. un errore di battitura): si dice prima di scrivere
                 try
                 {

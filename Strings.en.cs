@@ -979,6 +979,10 @@ namespace ModelProof
             d["stesso livello (stessa quota) in {0} con nome «{1}»: va corretto il nome in {0}, giusto quello del file {2}"] = "same level (same elevation) in {0} named «{1}»: the name in {0} must be corrected, the {2} file one is right";
             d["stesso livello (stessa quota) in {0} con nome «{1}»: va corretto il nome in questo modello"] = "same level (same elevation) in {0} named «{1}»: the name in this model must be corrected";
             d["stesso livello (stessa quota) in {0} con nome «{1}»: nomi diversi"] = "same level (same elevation) in {0} named «{1}»: different names";
+            d["{0} annotazioni risultano già scritte ma nell'Excel non ci sono più: per esempio il testo è stato cancellato o riscritto a mano, o la checklist è stata rimessa da una copia."] = "{0} annotations are marked as written but are no longer in Excel: for example the text was deleted or rewritten by hand, or the checklist was restored from a copy.";
+            d["Cosa ne faccio? «Rimettile» le riscrive nell'Excel (solo quelle che mancano); «Eliminale dal plugin» le toglie dalle annotazioni (es. le hai riscritte a mano e le hai appena acquisite); «Lasciale» le tiene nel plugin senza riscriverle."] = "What should I do? «Put them back» rewrites them in Excel (only the missing ones); «Delete from the plugin» removes them from the annotations (e.g. you rewrote them by hand and just imported them); «Leave them» keeps them in the plugin without rewriting them.";
+            d["Eliminale dal plugin"] = "Delete from the plugin";
+            d["Lasciale"] = "Leave them";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";

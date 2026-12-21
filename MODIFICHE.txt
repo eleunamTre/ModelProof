@@ -1708,3 +1708,8 @@ ModelProof – registro delle modifiche
 347. Annotazioni corrette a mano nell'Excel: anche un testo allungato o accorciato (es. «Vedasi punto 4.4» → «Vedasi punto
      4.4 e 4.5») si riconosce come correzione e si propone di aggiornarla nel plugin. Prima un testo che conteneva
      quello dell'annotazione contava come «già l'annotazione» e la modifica passava inosservata.
+
+348. (sostituisce la 348 annullata) Annotazioni già scritte che nell'Excel non ci sono più: oltre a «Rimettile» e
+     «Lasciale» (prima «No, le ho tolte io») c'è «Eliminale dal plugin». La domanda arriva prima di scrivere e anche
+     dopo aver acquisito il testo scritto a mano (es. annotazione riscritta a mano: il testo nuovo si acquisisce, quella
+     vecchia si elimina). Nessun abbinamento automatico tra testi diversi.
