@@ -136,6 +136,7 @@ namespace ModelProof
         /// <summary>Calcola la posizione dei riquadri e l'altezza totale (per lo scorrimento).</summary>
         private void LayoutBlocks()
         {
+            CountPaint(true);
             int y = Gap, w = ContentWidth;
             foreach (SheetBlock b in _blocks)
             {
@@ -169,8 +170,30 @@ namespace ModelProof
             }
         }
 
+        // ridisegni troppo frequenti (la finestra aperta che rallenta Revit): si contano e si scrive nel registro
+        private int _paints, _layouts;
+        private DateTime _paintFrom = DateTime.UtcNow, _paintLogged = DateTime.MinValue;
+
+        private void CountPaint(bool layout)
+        {
+            if (layout) _layouts++; else _paints++;
+            DateTime now = DateTime.UtcNow;
+            double secs = (now - _paintFrom).TotalSeconds;
+            if (secs < 3) return;
+            if ((_paints + _layouts) / secs > 15 && (now - _paintLogged).TotalSeconds > 60)
+            {
+                _paintLogged = now;
+                Log.Write("Checklist", string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "anteprima della checklist ridisegnata di continuo: {0} ridisegni e {1} ridisposizioni in {2:0.0} s (riquadro {3}x{4}, contenuto {5}, barra {6})",
+                    _paints, _layouts, secs, ClientSize.Width, ClientSize.Height, AutoScrollMinSize.Height, VerticalScroll.Visible));
+            }
+            _paints = _layouts = 0;
+            _paintFrom = now;
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
+            CountPaint(false);
             Graphics g = e.Graphics;
             g.Clear(BackColor);
             if (_message.Length > 0)

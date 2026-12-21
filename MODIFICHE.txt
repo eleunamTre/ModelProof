@@ -1783,3 +1783,7 @@ ModelProof – registro delle modifiche
 
 367. Classe IFC: nuova chiave «classi_funzione = CAT.fn: classe ; classe | …»: per categoria + funzione valgono quelle
      classi al posto di quelle della categoria (es. rivestimenti dei muri come IfcCovering e non IfcWall).
+
+368. Diagnostica: se l'anteprima della checklist nella finestra delle annotazioni si ridisegna di continuo (più di 15
+     volte al secondo per 3 s), lo scrive nel registro con le misure (per capire la vista di Revit che non si muove
+     con la finestra aperta).
