@@ -1161,8 +1161,12 @@ namespace ModelProof
             var list = Entries.Where(e => e.Voce == voce && (includeHand || !(e.Hand && (e.Written || !string.IsNullOrEmpty(e.OldText)))) && (filter == null || filter(e)))
                 .OrderBy(e => e.Order).ToList();
             bool firstBlock = true;
-            foreach (var byFile in list.GroupBy(e => e.File).OrderBy(g => FileRank(g.Key)).ThenBy(g => g.Min(e => e.Order)))
+            Dictionary<NoteEntry, string> labels = MergedLabels(list, voce);
+            foreach (var block in list.GroupBy(e => labels[e]).OrderBy(g => FileRank(g.Key)).ThenBy(g => g.Min(e => e.Order)))
             {
+                // stessa annotazione per più file (stesso tema e testo): una volta sola nel blocco «File A e B - »
+                var byFile = block.GroupBy(e => (e.Theme ?? "") + "\u0001" + SameTextKey(e)).Select(g => g.OrderBy(e => e.Order).First())
+                    .GroupBy(e => block.Key).First();
                 if (!firstBlock) runs.Add(new TextRun("\n\n"));
                 firstBlock = false;
                 if (byFile.Key.Length > 0 && !NoFileVoci.Contains(voce)) runs.Add(new TextRun(byFile.Key + " - "));
@@ -1218,6 +1222,50 @@ namespace ModelProof
             runs.RemoveAll(r => r.Text.Length == 0 && !r.Superscript);
             foreach (TextRun r in runs) r.Generated = true;
             return runs;
+        }
+
+        private static string SameTextKey(NoteEntry e)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"), @"\s+", " ").Trim();
+        }
+
+        /// <summary>
+        /// Etichetta del blocco di ogni annotazione: il suo file, oppure «File A e B» quando la stessa annotazione (stesso
+        /// tema e testo) c'è per più file nella voce: si scrive una volta sola per tutti.
+        /// </summary>
+        private static Dictionary<NoteEntry, string> MergedLabels(List<NoteEntry> list, string voce)
+        {
+            var res = list.ToDictionary(e => e, e => e.File ?? "");
+            if (NoFileVoci.Contains(voce)) return res;
+            foreach (var g in list.Where(e => (e.File ?? "").Length > 0).GroupBy(e => (e.Theme ?? "") + "\u0001" + SameTextKey(e)))
+            {
+                var files = g.Select(e => e.File).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (files.Count < 2) continue;
+                string label = JoinLabels(files);
+                foreach (NoteEntry e in g) res[e] = label;
+            }
+            return res;
+        }
+
+        /// <summary>«File URS», «File MEP» → «File URS e MEP» (in ordine dei file).</summary>
+        public static string JoinLabels(IEnumerable<string> files)
+        {
+            var l = files.Where(f => !string.IsNullOrEmpty(f)).OrderBy(f => FileRank(f)).ToList();
+            if (l.Count <= 1) return l.FirstOrDefault() ?? "";
+            return l.All(f => f.StartsWith("File ", StringComparison.Ordinal))
+                ? "File " + string.Join(", ", l.Take(l.Count - 1).Select(f => f.Substring(5))) + " e " + l.Last().Substring(5)
+                : string.Join(", ", l.Take(l.Count - 1)) + " e " + l.Last();
+        }
+
+        /// <summary>L'etichetta di un blocco («File URS e MEP», «File ARC») comprende il file <paramref name="file"/>.</summary>
+        public static bool LabelHas(string label, string file)
+        {
+            label = (label ?? "").Trim(); file = (file ?? "").Trim();
+            if (string.Equals(label, file, StringComparison.OrdinalIgnoreCase)) return true;
+            if (!label.StartsWith("File ", StringComparison.Ordinal) || !file.StartsWith("File ", StringComparison.Ordinal)) return false;
+            string want = file.Substring(5).Trim();
+            return System.Text.RegularExpressions.Regex.Split(label.Substring(5), @"\s*,\s*|\s+e\s+")
+                .Any(x => string.Equals(x.Trim(), want, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>Tema «gruppo in fondo»: finisce con i due punti (es. «Codifica X:»).</summary>
@@ -1734,7 +1782,7 @@ namespace ModelProof
                 int dash = before.IndexOf(" - ", label, StringComparison.Ordinal);
                 if (dash < 0) dash = before.IndexOf(" – ", label, StringComparison.Ordinal);
                 string file = dash > label ? before.Substring(label, dash - label).Trim() : before.Substring(label).Trim();
-                if (string.Equals(file, e.File.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+                if (LabelHas(file, e.File)) return true;
             }
             return false;
         }
@@ -1978,7 +2026,7 @@ namespace ModelProof
             {
                 string plain = Plain(runs);
                 var heads = RxFileBlock.Matches(plain).Cast<System.Text.RegularExpressions.Match>().ToList();
-                var mine = heads.LastOrDefault(m => string.Equals(m.Groups[1].Value, g.Key, StringComparison.OrdinalIgnoreCase));
+                var mine = heads.LastOrDefault(m => string.Equals(m.Groups[1].Value.Trim(), g.Key, StringComparison.OrdinalIgnoreCase));
                 if (mine == null) continue;
                 int from = mine.Index + mine.Length;
                 var next = heads.FirstOrDefault(m => m.Index > mine.Index);

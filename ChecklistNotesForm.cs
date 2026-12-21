@@ -1483,7 +1483,14 @@ namespace ModelProof
         private string PhraseFile(string spec, List<Issue> rows, string rowFile)
         {
             if (string.IsNullOrEmpty(spec)) return rowFile;
-            if (!spec.Contains("{entrambi}")) return spec;
+            if (!spec.Contains("{entrambi}"))
+            {
+                // segnaposto della frase (es. «File {1}»: il file da correggere citato nel messaggio)
+                if (spec.IndexOf('{') < 0) return spec;
+                string f = ExpandPhrase(spec, rows, rowFile).Trim();
+                if (f.Length == 0) return rowFile;
+                return f.StartsWith("File ", StringComparison.OrdinalIgnoreCase) ? f : "File " + f;
+            }
             var labels = new List<string> { rowFile };
             foreach (Issue i in rows)
             {
