@@ -772,6 +772,20 @@ namespace ModelProof
                 if (cell.Trim().Length == 0) continue;
                 var mine = Entries.Where(e => e.Voce == item.Id).Select(e => PlainText(e)).Where(t => t.Length > 0).ToList();
                 string cellPlain = NoteEntry.RxMark.Replace(cell, "$1");
+                // pezzi interi della cella (come sotto): per capire se il testo di un'annotazione c'è ancora tale e quale
+                var whole = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string rl in cell.Split('\n'))
+                {
+                    string ln = rl;
+                    System.Text.RegularExpressions.Match fm0 = RxFilePrefix.Match(ln.Trim());
+                    if (fm0.Success) ln = ln.Trim().Substring(fm0.Length);
+                    foreach (string sg in SplitTop(ln, ';'))
+                    {
+                        System.Text.RegularExpressions.Match tm0 = RxThemed.Match(sg.Trim());
+                        foreach (string inner in tm0.Success ? SplitTop(tm0.Groups["in"].Value, ';') : new List<string> { sg })
+                            whole.Add(NoteEntry.RxMark.Replace(inner, "$1").Trim());
+                    }
+                }
                 int cursor = 0;
                 foreach (string rawLine in cell.Split('\n'))
                 {
@@ -802,7 +816,20 @@ namespace ModelProof
                             string plain = NoteEntry.RxMark.Replace(p.Item2, "$1").Trim();
                             if (plain.Length < 4) continue;
                             // già un'annotazione del plugin (uguale, contenuta o molto simile)
-                            if (mine.Any(m => m.Contains(plain) || plain.Contains(m))) continue;
+                            if (mine.Any(m => m == plain)) continue;
+                            var inside = mine.Where(m => m.Contains(plain) || plain.Contains(m)).ToList();
+                            if (inside.Count > 0)
+                            {
+                                // testo dell'annotazione allungato o accorciato a mano (es. «Vedasi punto 4.4» → «… 4.4 e
+                                // 4.5»): se il testo dell'annotazione non c'è più come pezzo intero, è una correzione
+                                if (fixes != null)
+                                {
+                                    NoteEntry fe = Entries.FirstOrDefault(n => n.Voce == item.Id && n.Written && inside.Contains(PlainText(n))
+                                        && !whole.Contains(PlainText(n)) && !fixes.Any(hf => hf.Entry == n));
+                                    if (fe != null) fixes.Add(new HandFix { Entry = fe, NewText = p.Item2.Trim().TrimEnd(';', ' ') });
+                                }
+                                continue;
+                            }
                             if (mine.Any(m => Similarity(m, plain) >= 0.75))
                             {
                                 // annotazione del plugin corretta a mano nell'Excel (es. un errore di battitura): il suo

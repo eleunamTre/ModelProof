@@ -1704,3 +1704,7 @@ ModelProof – registro delle modifiche
      quale va corretto (in URS, giusto quello del file ARC/IMP, oppure in questo modello).
 
 346. Frasi della checklist: segnaposto {modello} = ruolo del file della riga (ARC, IMP, URS).
+
+347. Annotazioni corrette a mano nell'Excel: anche un testo allungato o accorciato (es. «Vedasi punto 4.4» → «Vedasi punto
+     4.4 e 4.5») si riconosce come correzione e si propone di aggiornarla nel plugin. Prima un testo che conteneva
+     quello dell'annotazione contava come «già l'annotazione» e la modifica passava inosservata.
