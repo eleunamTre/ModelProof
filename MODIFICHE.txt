@@ -1764,3 +1764,6 @@ ModelProof – registro delle modifiche
 
 362. Parametri condivisi: tipo di dato diverso da quello dell'elenco (es. Lunghezza invece di Testo) è un errore con la
      gravità della regola, non più un avviso.
+
+363. Righe trascinate e testo con i propri «ID: …»: come per la selezione in Revit, vale il testo così com'è, senza gli
+     elementi divisi per categoria davanti (salvo l'impostazione «metti lo stesso davanti gli elementi selezionati»).

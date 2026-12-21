@@ -1733,8 +1733,9 @@ namespace ModelProof
             if (!Ready()) return;
             if (textOnly && _free.Text.Trim().Length == 0 && _drafts == null) { _status.Text = L.T("Scrivi prima il testo del commento."); return; }
             bool hasElements = !textOnly && !_textFromDrop && (_dropped != null || _picked.Count > 0);
-            // ID scritti a mano nel testo: vale il testo così com'è, senza gli elementi selezionati in Revit davanti
-            bool ownIds = hasElements && _dropped == null && !Settings.Current.ChecklistSelectionWithOwnIds &&
+            // ID scritti a mano nel testo: vale il testo così com'è, senza gli elementi selezionati in Revit (o delle righe
+            // trascinate) davanti divisi per categoria
+            bool ownIds = hasElements && !Settings.Current.ChecklistSelectionWithOwnIds &&
                 System.Text.RegularExpressions.Regex.IsMatch(_free.Text ?? "", @"\bID\s*:?\s*\d{4,}");   // «ID: 123456» nel testo
             if (ownIds) hasElements = false;
             _textFromDrop = false;
@@ -1747,6 +1748,7 @@ namespace ModelProof
             }
             else AddSelection();
             if (ownIds && _notes.Entries.Count > before) _status.Text = L.T("Aggiunto il testo con i tuoi ID, senza gli elementi selezionati in Revit.");
+            if (ownIds) _dropped = null;
             if (Settings.Current.ChecklistClearAfterAdd && _notes != null && _notes.Entries.Count > before) ClearThemeAndNote();
             // il colore vale per l'annotazione appena aggiunta: dopo si torna al normale (se restasse acceso, tutte le
             // annotazioni seguenti diventerebbero rosse senza accorgersene)
