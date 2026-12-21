@@ -14,7 +14,7 @@ namespace ModelProof
     /// trascinate dai risultati della verifica diventano annotazioni («muri ID: …»), raggruppate per file e tema come le
     /// scrive l'utente. «Scrivi nella checklist» le aggiunge in coda alle celle del file Excel (testo a mano conservato).
     /// </summary>
-    internal sealed class ChecklistNotesForm : MpForm
+    internal sealed partial class ChecklistNotesForm : MpForm
     {
         public const string DragFormat = "ModelProof.Issues";
         /// <summary>Ultime righe trascinate dai risultati.</summary>
@@ -748,9 +748,9 @@ namespace ModelProof
                 m.Items.Add(here);
                 m.Show(package, new Point(0, package.Height));
             };
-            var checkNotes = new RoundButton { Text = L.T("Verifica note"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
-            new ToolTip().SetToolTip(checkNotes, L.T("Controlla le note di tutta la checklist: note scritte ma non richiamate, numeri in apice senza nota, rimandi («Vedasi nota 2 al punto 10.1») che non corrispondono."));
-            checkNotes.Click += (s, e) => CheckNotesCoherence();
+            var checkNotes = new RoundButton { Text = L.T("Incongruenze"), AutoSize = true, Margin = new Padding(4, 3, 0, 0) };
+            new ToolTip().SetToolTip(checkNotes, L.T("Tutto quello che tra annotazioni ed Excel non torna: annotazioni non più nell'Excel o tolte, corrette o scritte a mano, note incoerenti, da scrivere, doppioni."));
+            checkNotes.Click += (s, e) => ShowIssues();
             bar.Controls.Add(reload); bar.Controls.Add(rewriteAll); bar.Controls.Add(importHand); bar.Controls.Add(checkNotes); bar.Controls.Add(package); bar.Controls.Add(_onlyFilled); bar.Controls.Add(_replace); bar.Controls.Add(_source);
             right.Controls.Add(bar);
             _sheet = new ChecklistSheetView { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 0) };
@@ -3417,7 +3417,7 @@ namespace ModelProof
             int c = Choice(L.F("{0} annotazioni risultano già scritte ma nell'Excel non ci sono più: per esempio il testo è stato cancellato o riscritto a mano, o la checklist è stata rimessa da una copia.", missing.Count) + "\n\n" + list + "\n\n" +
                 L.T("Cosa ne faccio? «Rimettile» le riscrive nell'Excel (solo quelle che mancano); «Eliminale dal plugin» le toglie dalle annotazioni (es. le hai riscritte a mano e le hai appena acquisite); «Lasciale» le tiene nel plugin senza riscriverle."),
                 L.T("Rimettile"), L.T("Eliminale dal plugin"), L.T("Lasciale"), beforeWrite ? L.T("Annulla") : L.T("Più tardi"));
-            if (c < 0 || c == 3) return !beforeWrite;
+            if (c < 0 || c == 3) { _status.Text = L.T("Le trovi quando vuoi in «Incongruenze»."); return !beforeWrite; }
             if (c == 0) foreach (NoteEntry e in missing) e.Written = false;
             else if (c == 1)
             {
@@ -3450,6 +3450,7 @@ namespace ModelProof
                 L.T("Lo acquisisco come annotazioni? Così il plugin lo riconosce: non lo riscrive e puoi modificarlo, colorarlo e spostarlo."),
                 L.T("Scegli quali…"), L.T("No, lascialo a mano"), L.T("Più tardi"));
             if (c == 0) ImportHandWritten(true);
+            else if (c != 1) _status.Text = L.T("Le trovi quando vuoi in «Incongruenze».");
             else if (c == 1)
             {
                 foreach (var p in parts) _notes.HandIgnored.Add(HandKey(p));
@@ -3498,6 +3499,7 @@ namespace ModelProof
                 int fc = Choice(L.F("{0} annotazioni sono state corrette a mano nell'Excel:", fixes.Count) + "\n\n" + list + "\n\n" +
                     L.T("Aggiorno il testo nel plugin? Così resta collegato alla cella (colore, modifiche, Word)."),
                     L.T("Aggiorna nel plugin"), L.T("Lascia com'è"), L.T("Più tardi"));
+                if (fc < 0 || fc == 2) _status.Text = L.T("Le trovi quando vuoi in «Incongruenze».");
                 if (fc < 0) return false;
                 if (fc == 0) { _notes.AdoptFixes(fixes); Commit(); FillList(); RenderSheet(); }
                 else if (fc == 1) { foreach (var f in fixes) _notes.HandIgnored.Add(FixKey(f)); Commit(); }

@@ -1770,3 +1770,9 @@ ModelProof – registro delle modifiche
 
 364. Elenco delle annotazioni: quelle tolte dall'Excel e tenute nel plugin con «Lasciale» hanno «tolta dall'Excel» nella
      colonna Scritta (prima «sì», e non si capiva perché non venivano riscritte).
+
+365. Finestra delle annotazioni: pulsante «Incongruenze» (al posto di «Verifica note»), sempre consultabile, con tutto
+     quello che tra annotazioni ed Excel non torna, a gruppi: non più nell'Excel, tolte dall'Excel («Lasciale»), corrette a
+     mano, scritte a mano non acquisite, note (la verifica di prima), da scrivere, doppioni. Azioni sulle righe
+     selezionate: Rimetti, Aggiorna nel plugin, Acquisisci, Lascia / ignora, Elimina dal plugin, Scrivi, Vai alla voce.
+     Rispondendo «più tardi» ai messaggi, la barra di stato ricorda che si ritrovano lì.

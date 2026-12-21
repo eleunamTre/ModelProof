@@ -1230,7 +1230,7 @@ namespace ModelProof
             return runs;
         }
 
-        private static string SameTextKey(NoteEntry e)
+        internal static string SameTextKey(NoteEntry e)
         {
             return System.Text.RegularExpressions.Regex.Replace(NoteEntry.RxMark.Replace((e.Text ?? "").TrimEnd(';', ' '), "$1"), @"\s+", " ").Trim();
         }
