@@ -1708,3 +1708,8 @@ ModelProof – registro delle modifiche
 347. Annotazioni corrette a mano nell'Excel: anche un testo allungato o accorciato (es. «Vedasi punto 4.4» → «Vedasi punto
      4.4 e 4.5») si riconosce come correzione e si propone di aggiornarla nel plugin. Prima un testo che conteneva
      quello dell'annotazione contava come «già l'annotazione» e la modifica passava inosservata.
+
+348. Annotazione riscritta a mano nell'Excel con un testo poco simile (es. «Vedasi punto 4.4» → «Vedasi punti 4.4 e 4.5»):
+     se nella voce il testo dell'annotazione non c'è più e c'è un pezzo nuovo, si abbinano (uno contro uno sempre, più
+     di uno per somiglianza ≥ 0,5) e si propone la correzione, invece di acquisire il pezzo nuovo come annotazione in
+     più (doppione).
