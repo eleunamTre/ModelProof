@@ -825,7 +825,7 @@ namespace ModelProof
                                 if (fixes != null)
                                 {
                                     NoteEntry fe = Entries.FirstOrDefault(n => n.Voce == item.Id && n.Written && inside.Contains(PlainText(n))
-                                        && !whole.Contains(PlainText(n)) && !fixes.Any(hf => hf.Entry == n));
+                                        && !PresentWhole(cell, n.Text) && !fixes.Any(hf => hf.Entry == n));
                                     if (fe != null) fixes.Add(new HandFix { Entry = fe, NewText = p.Item2.Trim().TrimEnd(';', ' ') });
                                 }
                                 continue;
@@ -994,6 +994,25 @@ namespace ModelProof
             if (composed.Length == 0) return;
             if (cell.EndsWith("\n\n" + composed, StringComparison.Ordinal)) SetGenerated(voce + "|M", "\n\n" + composed);
             else if (cell == composed) SetGenerated(voce + "|M", composed);
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex RxNoteMark = new System.Text.RegularExpressions.Regex(@"\^\d{1,2}");
+
+        /// <summary>
+        /// Il testo dell'annotazione c'è ancora nella cella come pezzo finito (seguito da fine, «;», «)» o a capo; numeri
+        /// delle note tolti da tutti e due): allora non è stato corretto a mano, anche se nella cella sta dentro parentesi o
+        /// ha la nota dopo. «Vedasi punto 4.4» dentro «Vedasi punto 4.4 e 4.5» invece non è finito: è stato allungato.
+        /// </summary>
+        private static bool PresentWhole(string cell, string text)
+        {
+            string c = RxNoteMark.Replace(cell ?? "", ""), t = RxNoteMark.Replace((text ?? "").TrimEnd(';', ' '), "").Trim();
+            if (t.Length == 0) return true;
+            for (int at = c.IndexOf(t, StringComparison.Ordinal); at >= 0; at = c.IndexOf(t, at + 1, StringComparison.Ordinal))
+            {
+                string rest = c.Substring(at + t.Length).TrimStart(' ');
+                if (rest.Length == 0 || rest[0] == ';' || rest[0] == ')' || rest[0] == '\n' || rest[0] == '\r') return true;
+            }
+            return false;
         }
 
         private static string PlainText(NoteEntry e)
