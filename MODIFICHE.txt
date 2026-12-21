@@ -1697,3 +1697,8 @@ ModelProof – registro delle modifiche
      sempre in apice rosso e lo spazio dopo del colore normale, anche nel testo scritto a mano. Le riscritture della
      cella con l'Excel aperto perdevano apice e rosso del primo numero (rimesso solo dopo la parte rimasta uguale) o
      li avevano spostati sullo spazio dopo.
+
+345. «Livelli uguali al riferimento»: un livello che manca per nome ma ha un livello del riferimento alla stessa quota
+     (con il solo nome diverso) dà una riga sola «stesso livello (stessa quota) in URS con nome …» invece di «non
+     presente» + «mancante»; se uno solo dei due nomi rispetta il formato della regola dei nomi dei livelli, la riga dice
+     quale va corretto (in URS, giusto quello del file ARC/IMP, oppure in questo modello).

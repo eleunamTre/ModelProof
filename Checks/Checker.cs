@@ -1210,11 +1210,37 @@ namespace ModelProof
             }
             Dictionary<string, double> theirs = SharedLevelElevations(reference.Doc);
             Transform toShared = _doc.ActiveProjectLocation.GetTotalTransform().Inverse;
+            // livelli con nome diverso ma alla stessa quota: è lo stesso livello codificato in due modi. Quale nome è giusto
+            // lo dice la regola del formato dei nomi dei livelli (oggetto livelli, campo Nome), se uno solo lo rispetta
+            var mineNames = new HashSet<string>(_levels.Select(x => x.Name), StringComparer.Ordinal);
+            var freeTheirs = theirs.Where(x => !mineNames.Contains(x.Key)).ToList();
+            var renamed = new Dictionary<string, string>(StringComparer.Ordinal);   // nome qui → nome nel riferimento
+            foreach (Level l in _levels.Where(x => !theirs.ContainsKey(x.Name)))
+            {
+                double z = toShared.OfPoint(new XYZ(0, 0, l.ProjectElevation)).Z;
+                var same = freeTheirs.Where(t => Math.Abs(t.Value - z) * FeetToMm <= rule.ToleranceMm && !renamed.ContainsValue(t.Key)).ToList();
+                var mineSame = _levels.Where(x => !theirs.ContainsKey(x.Name) && Math.Abs(toShared.OfPoint(new XYZ(0, 0, x.ProjectElevation)).Z - z) * FeetToMm <= rule.ToleranceMm).ToList();
+                if (same.Count == 1 && mineSame.Count == 1) renamed[l.Name] = same[0].Key;
+            }
+            Rule nameRule = _cfg.Rules.FirstOrDefault(r => !r.IsControl && string.Equals(r.Object, "livelli", StringComparison.OrdinalIgnoreCase)
+                && r.Fields.Any(f => string.Equals(f, "Nome", StringComparison.OrdinalIgnoreCase) || string.Equals(f, "Name", StringComparison.OrdinalIgnoreCase)) && r.Regex != null);
             foreach (Level l in _levels)
             {
                 rr.Checked++;
                 double z = toShared.OfPoint(new XYZ(0, 0, l.ProjectElevation)).Z;
                 double other;
+                string refName;
+                if (renamed.TryGetValue(l.Name, out refName))
+                {
+                    bool mineOk = nameRule != null && SafeMatch(nameRule.Regex, l.Name).Success, refOk = nameRule != null && SafeMatch(nameRule.Regex, refName).Success;
+                    string msg = mineOk && !refOk
+                        ? L.F("stesso livello (stessa quota) in {0} con nome «{1}»: va corretto il nome in {0}, giusto quello del file {2}", RefName(rule), refName, _info.RoleText)
+                        : refOk && !mineOk
+                        ? L.F("stesso livello (stessa quota) in {0} con nome «{1}»: va corretto il nome in questo modello", RefName(rule), refName)
+                        : L.F("stesso livello (stessa quota) in {0} con nome «{1}»: nomi diversi", RefName(rule), refName);
+                    rr.Issues.Add(ControlIssue(rule, error, L.T("Nome"), l.Name, msg, l));
+                    continue;
+                }
                 if (!theirs.TryGetValue(l.Name, out other))
                 {
                     rr.Issues.Add(ControlIssue(rule, error, L.T("Nome"), l.Name, L.F("livello non presente in {0}", RefName(rule)), l));
@@ -1228,7 +1254,7 @@ namespace ModelProof
                         L.F("in {0} la quota è {1} m: scarto {2:F1} mm", RefName(rule), (other * 0.3048).ToString("F3", CultureInfo.InvariantCulture), d), l));
             }
             var mine = new HashSet<string>(_levels.Select(l => l.Name), StringComparer.Ordinal);
-            foreach (var kv in theirs.Where(x => !mine.Contains(x.Key)))
+            foreach (var kv in theirs.Where(x => !mine.Contains(x.Key) && !renamed.ContainsValue(x.Key)))
                 rr.Issues.Add(ControlIssue(rule, error, L.T("Nome"), kv.Key, L.F("livello di {0} mancante in questo modello", RefName(rule))));
         }
 

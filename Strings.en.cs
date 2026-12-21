@@ -976,6 +976,9 @@ namespace ModelProof
             d["Elenca tutti i vuoti del modello (famiglie che tagliano con un vuoto, modelli generici di soli vuoti, aperture) e cosa tagliano; anche quelli che non tagliano niente. Selezionando una riga si selezionano il vuoto e gli elementi tagliati."] = "Lists all voids in the model (families cutting with a void, generic models made only of voids, openings) and what they cut; also those that cut nothing. Selecting a row selects the void and the elements it cuts.";
             d["Unite le annotazioni salvate da un'altra finestra di Revit sulla stessa checklist."] = "Merged the annotations saved by another Revit window on the same checklist.";
             d["Annotazioni aggiornate: un'altra finestra di Revit ha salvato sulla stessa checklist."] = "Annotations updated: another Revit window saved on the same checklist.";
+            d["stesso livello (stessa quota) in {0} con nome «{1}»: va corretto il nome in {0}, giusto quello del file {2}"] = "same level (same elevation) in {0} named «{1}»: the name in {0} must be corrected, the {2} file one is right";
+            d["stesso livello (stessa quota) in {0} con nome «{1}»: va corretto il nome in questo modello"] = "same level (same elevation) in {0} named «{1}»: the name in this model must be corrected";
+            d["stesso livello (stessa quota) in {0} con nome «{1}»: nomi diversi"] = "same level (same elevation) in {0} named «{1}»: different names";
             d["Il Word è aperto: chiudilo e riprova."] = "The Word file is open: close it and try again.";
             d["Word aperto e aggiornato ({0}), salvato."] = "Word opened and updated ({0}), saved.";
             d["Il Word si apre solo in lettura (bloccato da un altro programma o da un altro utente)."] = "The Word file opens read-only only (locked by another program or user).";
