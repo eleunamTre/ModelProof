@@ -244,8 +244,10 @@ namespace ModelProof
             fpMark.Click += (s, e) => MarkFalsePositive(true);
             var fpUnmark = new ToolStripMenuItem(L.T("Non è un falso positivo"));
             fpUnmark.Click += (s, e) => MarkFalsePositive(false);
+            var fpElement = new ToolStripMenuItem(L.T("Escludi l'elemento da tutti i controlli…"));
+            fpElement.Click += (s, e) => ExcludeElements();
             issueMenu.Items.AddRange(new ToolStripItem[] { copyCell, copyInline, copyRows, copyIds, instSep, instAll, instOne, instSel, roomCopy, roomSel, new ToolStripSeparator(), zoomItem,
-                new ToolStripSeparator(), fpMark, fpUnmark });
+                new ToolStripSeparator(), fpMark, fpUnmark, fpElement });
             issueMenu.Opening += (s, e) =>
             {
                 if (_issues.SelectedItems.Count == 0) { e.Cancel = true; return; }
@@ -263,6 +265,9 @@ namespace ModelProof
                 fpMark.Visible = selIssues.Any(i => !i.FalsePositive);
                 fpUnmark.Visible = selIssues.Any(i => i.FalsePositive);
                 fpMark.Text = selIssues.Count(i => !i.FalsePositive) > 1 ? L.F("Segna {0} anomalie come falsi positivi…", selIssues.Count(i => !i.FalsePositive)) : L.T("Segna come falso positivo…");
+                int elems = selIssues.Where(FalsePositives.CanExclude).Select(i => i.File + "|" + i.ElementId).Distinct().Count();
+                fpElement.Visible = elems > 0;
+                fpElement.Text = elems > 1 ? L.F("Escludi {0} elementi da tutti i controlli…", elems) : L.T("Escludi l'elemento da tutti i controlli…");
                 bool types = SelectedIssues().Any(i => i.InstanceIds != null);
                 int rooms = RoomIdsOfSelection().Count;
                 roomCopy.Visible = roomSel.Visible = rooms > 0;
@@ -784,6 +789,31 @@ namespace ModelProof
             catch (Exception ex) { Log.Error("Falsi positivi", ex); return; }
             Log.Write("Verifica", (mark ? "segnate come falsi positivi: " : "tolte dai falsi positivi: ") + sel.Count);
             // totali, esiti e righe aggiornati; le regole scelte restano scelte
+            var chosen = new HashSet<object>(_rules.SelectedItems.Cast<ListViewItem>().Select(i => i.Tag));
+            int top = _issues.TopItem != null ? _issues.TopItem.Index : 0;
+            Fill(_run);
+            if (chosen.Count > 0)
+            {
+                _filling = true;
+                foreach (ListViewItem it in _rules.Items) it.Selected = chosen.Contains(it.Tag);
+                _filling = false;
+                FillIssues();
+            }
+            if (_issues.Items.Count > 0) try { _issues.TopItem = _issues.Items[Math.Min(top, _issues.Items.Count - 1)]; } catch { }
+        }
+
+        /// <summary>Esclude da tutti i controlli gli elementi delle anomalie selezionate (falso positivo per ogni regola).</summary>
+        private void ExcludeElements()
+        {
+            if (_run == null) return;
+            List<Issue> sel = SelectedIssues().Where(FalsePositives.CanExclude).ToList();
+            if (sel.Count == 0) return;
+            string reason = AskReason(sel.Select(i => i.File + "|" + i.ElementId).Distinct().Count());
+            if (reason == null) return;
+            int n;
+            try { n = FalsePositives.ExcludeElements(_run, sel, reason); }
+            catch (Exception ex) { Log.Error("Falsi positivi", ex); return; }
+            Log.Write("Verifica", "elementi esclusi da tutti i controlli: " + n);
             var chosen = new HashSet<object>(_rules.SelectedItems.Cast<ListViewItem>().Select(i => i.Tag));
             int top = _issues.TopItem != null ? _issues.TopItem.Index : 0;
             Fill(_run);

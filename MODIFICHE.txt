@@ -1816,3 +1816,7 @@ ModelProof – registro delle modifiche
 
 377. Regole di campi: nuova chiave «solo_se = Campo: valore ; …». La regola controlla solo gli elementi in cui «Campo»
      ha uno di quei valori; gli altri non vengono controllati.
+
+378. Risultati: tasto destro → «Escludi l'elemento da tutti i controlli…». Ogni anomalia di quell'elemento, di qualsiasi
+     regola e anche se poi il valore cambia, resta falso positivo. «Non è un falso positivo» su una sua anomalia toglie
+     l'esclusione.

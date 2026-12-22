@@ -459,6 +459,8 @@ namespace ModelProof
             d["Mostra falsi positivi"] = "Show false positives";
             d["Mostra falsi positivi ({0})"] = "Show false positives ({0})";
             d["Segna come falso positivo…"] = "Mark as false positive…";
+            d["Escludi l'elemento da tutti i controlli…"] = "Exclude the element from all checks…";
+            d["Escludi {0} elementi da tutti i controlli…"] = "Exclude {0} elements from all checks…";
             d["Non è un falso positivo"] = "Not a false positive";
             d["Segna {0} anomalie come falsi positivi…"] = "Mark {0} issues as false positives…";
             d["{0} falsi positivi"] = "{0} false positives";
