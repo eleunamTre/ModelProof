@@ -1807,3 +1807,9 @@ ModelProof – registro delle modifiche
 374. Annotazioni con migliaia di ID: nell'elenco il testo si mostra fino a 600 caratteri, e il suggerimento al passaggio
      del mouse fino a 1200, andando a capo anche dopo le virgole. Prima misurare e mostrare il testo intero (una riga
      lunghissima senza spazi) bloccava la finestra al passaggio o al clic sulla riga.
+
+375. Regole di campi: nuova chiave «solo_categorie = Categoria ; …» (nomi inglesi o di Revit) per controllare un campo
+     solo su alcune categorie.
+
+376. Regole di campi: nuova chiave «obbligatorio_se = Campo: valore ; …». Il campo deve esistere su tutti gli elementi,
+     ma va compilato solo dove «Campo» ha uno di quei valori (Sì/No: Sì, Si, Yes, 1 valgono uguale).

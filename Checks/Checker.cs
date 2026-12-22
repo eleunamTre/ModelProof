@@ -359,9 +359,47 @@ namespace ModelProof
 
         // ================================================================== regole di campi
 
+        // obbligatorio_se = Campo: valore ; valore  -> il campo va compilato solo se «Campo» ha uno di quei valori
+        // (Sì/No: Sì, Si, Yes, 1 valgono uguale). Senza la chiave il campo va sempre compilato.
+        private bool RequiredHere(Rule rule, Target t)
+        {
+            string cond = rule.Get("obbligatorio_se").Trim();
+            int colon = cond.IndexOf(':');
+            if (cond.Length == 0 || colon <= 0) return true;
+            string field = cond.Substring(0, colon).Trim();
+            bool exists;
+            string v = (ReadField(rule.Object, t, field, out exists) ?? "").Trim();
+            if (!exists) return false;
+            Func<string, string> norm = x =>
+            {
+                x = x.Trim().ToLowerInvariant();
+                if (x == "sì" || x == "si" || x == "yes" || x == "1" || x == "true") return "1";
+                if (x == "no" || x == "0" || x == "false") return "0";
+                return x;
+            };
+            foreach (string want in ProjectConfig.SplitList(cond.Substring(colon + 1), ';'))
+                if (norm(want) == norm(v)) return true;
+            return false;
+        }
+
         private void RunFieldRule(Rule rule, RuleResult rr)
         {
             List<Target> targets = Targets(rule.Object);
+            // solo alcune categorie (es. un campo da controllare solo sulle porte): nomi inglesi o di Revit
+            string onlyCats = rule.Get("solo_categorie");
+            if (onlyCats.Trim().Length > 0)
+            {
+                var ids = new HashSet<long>();
+                foreach (string cn in ProjectConfig.SplitList(onlyCats, ';'))
+                {
+                    var found = RevitUtil.CategoryIds(cn);
+                    if (found.Count == 0)
+                        foreach (Category dc in _doc.Settings.Categories)
+                            if (string.Equals(dc.Name, cn, StringComparison.OrdinalIgnoreCase)) found.Add(dc.Id.Value);
+                    foreach (long id in found) ids.Add(id);
+                }
+                targets = targets.Where(t => t.El != null && t.El.Category != null && ids.Contains(t.El.Category.Id.Value)).ToList();
+            }
             var numbers = new List<Tuple<string, int, Target>>();
             bool error = rule.Severity == "errore";
 
@@ -384,6 +422,7 @@ namespace ModelProof
                     if (IsEmpty(value, rule))
                     {
                         if (rule.OnlyCoherence) { rr.Issues.RemoveAt(rr.Issues.Count - 1); continue; }
+                        if (!RequiredHere(rule, t)) continue;   // obbligatorio_se: vuoto ammesso se la condizione non vale
                         rr.Issues.Add(MakeIssue(rule, t, error, IssueKind.Mancante, field, value, L.F("«{0}» non compilato", field)));
                         continue;
                     }
