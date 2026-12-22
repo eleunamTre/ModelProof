@@ -436,6 +436,7 @@ namespace ModelProof
                         {
                             string key = string.Join(".", rule.NumberBy.Select(b => m.Groups[b].Success ? m.Groups[b].Value : ""));
                             numbers.Add(Tuple.Create(key, n, t));
+                            NotePrefix(rule, key, value, g.Index);
                         }
                     }
                 }
@@ -475,7 +476,11 @@ namespace ModelProof
                     RxGroup g = m.Groups[rule.NumberGroup];
                     int n;
                     if (g.Success && int.TryParse(g.Value, NumberStyles.None, CultureInfo.InvariantCulture, out n))
-                        numbers.Add(Tuple.Create(string.Join(".", rule.NumberBy.Select(b => m.Groups[b].Success ? m.Groups[b].Value : "")), n, t));
+                    {
+                        string key = string.Join(".", rule.NumberBy.Select(b => m.Groups[b].Success ? m.Groups[b].Value : ""));
+                        numbers.Add(Tuple.Create(key, n, t));
+                        NotePrefix(rule, key, value, g.Index);
+                    }
                 }
                 catch { }
             }
@@ -534,11 +539,26 @@ namespace ModelProof
             }
         }
 
+        // gruppo della numerazione come si legge nei codici: la parte del valore prima del numero (es. «003_1_2» per i
+        // codici locale 003_1_2_15), se è la stessa per tutto il gruppo; altrimenti le parti del gruppo unite da «.»
+        private readonly Dictionary<string, string> _numberPrefix = new Dictionary<string, string>();
+
+        private void NotePrefix(Rule rule, string key, string value, int numberAt)
+        {
+            if (value == null || numberAt <= 0 || numberAt > value.Length) return;
+            string pre = value.Substring(0, numberAt).TrimEnd('_', '.', '-', ' ');
+            string k = rule.Name + "\u0001" + key, old;
+            if (!_numberPrefix.TryGetValue(k, out old)) _numberPrefix[k] = pre;
+            else if (old != null && old != pre) _numberPrefix[k] = null;
+        }
+
         private void CheckNumbering(Rule rule, RuleResult rr, List<Tuple<string, int, Target>> numbers)
         {
             foreach (var group in numbers.GroupBy(x => x.Item1))
             {
-                string label = group.Key.Length > 0 ? group.Key : L.T("(tutti)");
+                string pre;
+                string label = _numberPrefix.TryGetValue(rule.Name + "\u0001" + group.Key, out pre) && !string.IsNullOrEmpty(pre) ? pre
+                    : group.Key.Length > 0 ? group.Key : L.T("(tutti)");
                 if (rule.Duplicates != "no")
                     foreach (var same in group.GroupBy(x => x.Item2).Where(x => x.Select(y => y.Item3.Id).Distinct().Count() > 1))
                         foreach (var item in same)
