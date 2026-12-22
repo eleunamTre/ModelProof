@@ -1794,3 +1794,6 @@ ModelProof – registro delle modifiche
 370. Coerenza con i locali (ZBS ecc.): pannelli e montanti di un sistema di facciata continua (non un muro) valgono
      anche con i locali attorno a tutti i pannelli e montanti del sistema; scale e ringhiere anche con il locale in cui
      stanno (vano scala), oltre a quelli attorno.
+
+371. Coerenza con i locali: elementi a due lati larghi più di 1,2 m (finestre a nastro, porte larghe, pannelli) cercano
+     i locali anche lungo la larghezza, non solo al centro (una finestra di 6 m a cavallo di un locale non ne trovava).

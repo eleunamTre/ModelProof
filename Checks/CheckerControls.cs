@@ -1598,12 +1598,18 @@ namespace ModelProof
                         double[] zs = { bb.Min.Z + Math.Min(1.0, h / 2.0), c.Z };
                         List<Phase> phases = RoomPhases();
                         var empty = new List<EmptySide>();
+                        // elementi larghi (finestre a nastro, porte larghe, pannelli): anche lungo la larghezza, non solo al
+                        // centro (una finestra di 6 m a cavallo di due locali, al centro non ne trovava nessuno)
+                        XYZ tan = new XYZ(-dir.Y, dir.X, 0);
+                        double wide = Math.Abs(tan.X) * (bb.Max.X - bb.Min.X) + Math.Abs(tan.Y) * (bb.Max.Y - bb.Min.Y);
+                        double[] along = wide > 4.0 ? new[] { 0.0, -0.35, 0.35, -0.7, 0.7 } : new[] { 0.0 };
                         foreach (int sign in new[] { 1, -1 })
                         {
                             bool any = false;
                             foreach (double z in zs)
+                            foreach (double u in along)
                             {
-                                XYZ pt = new XYZ(c.X + sign * dir.X * off, c.Y + sign * dir.Y * off, z);
+                                XYZ pt = new XYZ(c.X + sign * dir.X * off + tan.X * u * wide / 2.0, c.Y + sign * dir.Y * off + tan.Y * u * wide / 2.0, z);
                                 Room r0 = null;
                                 if (phases.Count == 0) { r0 = _doc.GetRoomAtPoint(pt); add(r0); any |= r0 != null; }
                                 else foreach (Phase ph in phases) { r0 = _doc.GetRoomAtPoint(pt, ph); add(r0); any |= r0 != null; }
