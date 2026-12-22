@@ -1820,3 +1820,6 @@ ModelProof – registro delle modifiche
 378. Risultati: tasto destro → «Escludi l'elemento da tutti i controlli…». Ogni anomalia di quell'elemento, di qualsiasi
      regola e anche se poi il valore cambia, resta falso positivo. «Non è un falso positivo» su una sua anomalia toglie
      l'esclusione.
+
+379. Locali di una scala: anche 30 cm sopra gradini e pianerottoli (contano i locali con almeno un quinto dei punti). Il
+     centro del riquadro poteva cadere fuori dal vano scala e si trovavano solo i locali attorno.

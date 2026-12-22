@@ -1571,6 +1571,29 @@ namespace ModelProof
                             if (inPh.Count == 0) add(_doc.GetRoomAtPoint(pt));
                             else foreach (Phase ph in inPh) add(_doc.GetRoomAtPoint(pt, ph));
                         }
+                        // scale: anche 30 cm sopra gradini e pianerottoli. Il centro del riquadro può cadere fuori dal vano
+                        // scala (nel pozzo tra le rampe, o di una scala a L), e allora si trovavano solo i locali attorno.
+                        // Contano i locali in cui sta almeno un quinto dei punti (non un bordo che tocca il locale accanto)
+                        if (e is Stairs)
+                        {
+                            var hits = new Dictionary<long, int>();
+                            var rooms = new Dictionary<long, Room>();
+                            int total = 0;
+                            foreach (XYZ tp in TopPoints(e))
+                            {
+                                total++;
+                                XYZ q = new XYZ(tp.X, tp.Y, tp.Z + 1.0);
+                                Room r = null;
+                                if (inPh.Count == 0) r = _doc.GetRoomAtPoint(q);
+                                else foreach (Phase ph in inPh) { r = _doc.GetRoomAtPoint(q, ph); if (r != null) break; }
+                                if (r == null) continue;
+                                rooms[r.Id.Value] = r;
+                                int n;
+                                hits[r.Id.Value] = hits.TryGetValue(r.Id.Value, out n) ? n + 1 : 1;
+                            }
+                            foreach (var kv in hits)
+                                if (kv.Value * 5 >= total) add(rooms[kv.Key]);
+                        }
                     }
                     XYZ dir = SideDirection(e, bb);
                     if (dir != null)
