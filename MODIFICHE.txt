@@ -1803,3 +1803,7 @@ ModelProof – registro delle modifiche
 
 373. Elenco delle annotazioni: il clic destro sceglie la riga per il menu senza selezionare gli elementi in Revit; oltre
      200 elementi la selezione in Revit non parte da sola (Revit si bloccava), si fa da menu → «Seleziona in Revit».
+
+374. Annotazioni con migliaia di ID: nell'elenco il testo si mostra fino a 600 caratteri, e il suggerimento al passaggio
+     del mouse fino a 1200, andando a capo anche dopo le virgole. Prima misurare e mostrare il testo intero (una riga
+     lunghissima senza spazi) bloccava la finestra al passaggio o al clic sulla riga.

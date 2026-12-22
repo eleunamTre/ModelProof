@@ -532,7 +532,8 @@ namespace ModelProof
                 tipSub = sub;
                 cellTip.Hide(_list);
                 if (sub == null || sub.Text.Length == 0) return;
-                int width = TextRenderer.MeasureText(sub.Text, _list.Font).Width;
+                // testi lunghissimi (migliaia di ID): misurarli e mostrarli interi bloccava la finestra
+                int width = sub.Text.Length > 400 ? int.MaxValue / 2 : TextRenderer.MeasureText(sub.Text, _list.Font).Width;
                 int idx = hit.Item.SubItems.IndexOf(sub);
                 int colW = idx == 0 ? _list.Columns[0].Width : sub.Bounds.Width;   // la prima colonna: Bounds è tutta la riga
                 if (width + 8 <= colW) return;   // si legge già tutto
@@ -2684,7 +2685,9 @@ namespace ModelProof
                     bool waits = WaitsForWord(e);
                     string word = !e.ToWord ? "" : e.InWord ? L.T("inserita") : waits ? (e.Image2.Length > 0 ? (e.ImagesStacked ? L.T("da inserire, con 2 immagini una sotto l'altra") : L.T("da inserire, con 2 immagini affiancate")) : e.Image.Length > 0 ? L.T("da inserire, con immagine") : L.T("da inserire"))
                         : e.Image2.Length > 0 ? (e.ImagesStacked ? L.T("con 2 immagini una sotto l'altra") : L.T("con 2 immagini affiancate")) : e.Image.Length > 0 ? L.T("con immagine") : L.T("sì");
-                    var it = new ListViewItem(new[] { e.File, e.Theme, e.Text, string.Join(",", e.AllNotes().Distinct()), e.Written ? (_notes.IsLeftOut(e) ? L.T("tolta dall'Excel") : L.T("sì")) : L.T("da scrivere"), word }) { Tag = e };
+                    // nell'elenco al massimo 600 caratteri: un'annotazione con migliaia di ID rendeva lenta la lista
+                    string shown = e.Text != null && e.Text.Length > 600 ? e.Text.Substring(0, 600) + " …" : e.Text;
+                    var it = new ListViewItem(new[] { e.File, e.Theme, shown, string.Join(",", e.AllNotes().Distinct()), e.Written ? (_notes.IsLeftOut(e) ? L.T("tolta dall'Excel") : L.T("sì")) : L.T("da scrivere"), word }) { Tag = e };
                     // colori come nella vista a destra: blu = ancora da scrivere, verde = già nel file
                     it.UseItemStyleForSubItems = false;
                     Color pendingBlue = Color.FromArgb(24, 95, 165), doneGreen = Color.FromArgb(59, 109, 17);
@@ -2906,6 +2909,10 @@ namespace ModelProof
         /// <summary>Testo lungo a capo ogni circa «width» caratteri (tra le parole), per i suggerimenti.</summary>
         private static string WrapForTip(string t, int width)
         {
+            // al massimo ~1200 caratteri, e si va a capo anche dopo le virgole (le liste di ID non hanno spazi)
+            const int max = 1200;
+            if (t.Length > max) t = t.Substring(0, max) + " … (+" + (t.Length - max).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+            t = t.Replace(",", ", ");
             var sb = new System.Text.StringBuilder();
             int line = 0;
             foreach (string w in t.Split(' '))
