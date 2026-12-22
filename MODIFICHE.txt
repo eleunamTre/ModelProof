@@ -1800,3 +1800,6 @@ ModelProof – registro delle modifiche
 
 372. Numerazione: il gruppo nei messaggi è scritto come nei codici, cioè la parte del valore prima del numero (es.
      «003_1_2» per i codici locale 003_1_2_15, prima «003.1.2»), se è la stessa per tutto il gruppo.
+
+373. Elenco delle annotazioni: il clic destro sceglie la riga per il menu senza selezionare gli elementi in Revit; oltre
+     200 elementi la selezione in Revit non parte da sola (Revit si bloccava), si fa da menu → «Seleziona in Revit».

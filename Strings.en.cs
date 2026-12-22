@@ -666,6 +666,8 @@ namespace ModelProof
             d["Abaco"] = "Schedule";
             d["campi in più: {0}"] = "extra fields: {0}";
             d["campi in più ammessi: {0}"] = "allowed extra fields: {0}";
+            d["Seleziona in Revit"] = "Select in Revit";
+            d["{0} elementi: troppi per selezionarli da soli in Revit. Clic destro → «Seleziona in Revit» per farlo."] = "{0} elements: too many to select automatically in Revit. Right-click → «Select in Revit» to do it.";
             d["Chiudi del tutto (alla prossima apertura riparte da capo)"] = "Close completely (starts afresh next time)";
             d["Incongruenze"] = "Inconsistencies";
             d["Tutto quello che tra annotazioni ed Excel non torna: annotazioni non più nell'Excel o tolte, corrette o scritte a mano, note incoerenti, da scrivere, doppioni."] = "Everything that does not match between annotations and Excel: annotations no longer in Excel or removed, corrected or written by hand, inconsistent notes, to write, duplicates.";

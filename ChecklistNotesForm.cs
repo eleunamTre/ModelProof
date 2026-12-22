@@ -543,15 +543,21 @@ namespace ModelProof
             // annotazioni selezionate: i loro elementi (ID nel testo) si selezionano anche in Revit (un attimo dopo,
             // così scorrendo l'elenco non si chiede a Revit a ogni riga)
             var showTimer = new Timer { Interval = 300 };
-            showTimer.Tick += (s, e) => { showTimer.Stop(); SelectInRevit(); };
+            showTimer.Tick += (s, e) => { showTimer.Stop(); SelectInRevit(false); };
+            // clic destro: si sceglie la riga per il menu (es. eliminarla), senza selezionare in Revit
+            bool rightPick = false;
+            _list.MouseDown += (s, e) => { rightPick = e.Button == MouseButtons.Right; if (rightPick) showTimer.Stop(); };
+            _list.MouseUp += (s, e) => { if (e.Button != MouseButtons.Right) rightPick = false; };
             _list.SelectedIndexChanged += (s, e) =>
             {
                 if (_filling || Settings.Current.ChecklistNoSelectInRevit) return;
                 showTimer.Stop();
+                if (rightPick) return;
                 if (_list.SelectedItems.Count > 0) showTimer.Start();
             };
             var menu = UiTheme.NewMenu();
             menu.Items.Add(L.T("Modifica annotazione…"), null, (s, e) => EditEntry());
+            menu.Items.Add(L.T("Seleziona in Revit"), null, (s, e) => SelectInRevit(true));
             menu.Items.Add(L.T("Unisci in una frase"), null, (s, e) => MergeSelected());
             menu.Items.Add(L.T("Sposta nel tema scelto sopra"), null, (s, e) => ForSelected(x => { x.Theme = _theme.Text.Trim(); x.Written = false; }));
             menu.Items.Add(L.T("Togli dal tema (frase singola)"), null, (s, e) => ForSelected(x => { x.Theme = ""; x.Written = false; }));
@@ -573,7 +579,7 @@ namespace ModelProof
             {
                 Settings.Current.ChecklistNoSelectInRevit = !selInRevit.Checked;
                 Settings.Current.Save();
-                if (selInRevit.Checked) SelectInRevit();
+                if (selInRevit.Checked) SelectInRevit(false);
             };
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(selInRevit);
@@ -2100,7 +2106,10 @@ namespace ModelProof
         }
 
         /// <summary>Elementi delle annotazioni selezionate nell'elenco → selezione di Revit (per file).</summary>
-        private void SelectInRevit()
+        /// <summary>Oltre questi elementi la selezione in Revit non parte da sola (Revit si blocca a lungo).</summary>
+        private const int AutoSelectMax = 200;
+
+        private void SelectInRevit(bool asked)
         {
             UiWatch.Mark("SelectInRevit");
             var sel = SelectedEntries();
@@ -2108,7 +2117,12 @@ namespace ModelProof
             // un file alla volta (Revit seleziona un insieme solo): quello della prima annotazione
             string file = sel[0].File ?? "";
             var ids = sel.Where(e => (e.File ?? "") == file).SelectMany(e => IdsListedIn(e.Text)).Distinct().ToList();
-            if (ids.Count == 0) { _status.Text = L.T("Nel testo dell'annotazione non ci sono ID da selezionare."); return; }
+            if (ids.Count == 0) { if (asked) _status.Text = L.T("Nel testo dell'annotazione non ci sono ID da selezionare."); return; }
+            if (!asked && ids.Count > AutoSelectMax)
+            {
+                _status.Text = L.F("{0} elementi: troppi per selezionarli da soli in Revit. Clic destro → «Seleziona in Revit» per farlo.", ids.Count);
+                return;
+            }
             if (!ChecklistShow.Request(file, ids)) _status.Text = L.T("Revit non risponde: riapri la finestra delle annotazioni dal comando.");
         }
 
