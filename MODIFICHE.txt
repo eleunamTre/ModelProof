@@ -1813,3 +1813,6 @@ ModelProof – registro delle modifiche
 
 376. Regole di campi: nuova chiave «obbligatorio_se = Campo: valore ; …». Il campo deve esistere su tutti gli elementi,
      ma va compilato solo dove «Campo» ha uno di quei valori (Sì/No: Sì, Si, Yes, 1 valgono uguale).
+
+377. Regole di campi: nuova chiave «solo_se = Campo: valore ; …». La regola controlla solo gli elementi in cui «Campo»
+     ha uno di quei valori; gli altri non vengono controllati.

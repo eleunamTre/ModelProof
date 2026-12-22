@@ -361,9 +361,12 @@ namespace ModelProof
 
         // obbligatorio_se = Campo: valore ; valore  -> il campo va compilato solo se «Campo» ha uno di quei valori
         // (Sì/No: Sì, Si, Yes, 1 valgono uguale). Senza la chiave il campo va sempre compilato.
-        private bool RequiredHere(Rule rule, Target t)
+        private bool RequiredHere(Rule rule, Target t) { return ConditionHolds(rule, t, "obbligatorio_se"); }
+
+        // solo_se = Campo: valore ; valore  -> la regola controlla solo gli elementi in cui «Campo» ha uno di quei valori
+        private bool ConditionHolds(Rule rule, Target t, string key)
         {
-            string cond = rule.Get("obbligatorio_se").Trim();
+            string cond = rule.Get(key).Trim();
             int colon = cond.IndexOf(':');
             if (cond.Length == 0 || colon <= 0) return true;
             string field = cond.Substring(0, colon).Trim();
@@ -400,6 +403,8 @@ namespace ModelProof
                 }
                 targets = targets.Where(t => t.El != null && t.El.Category != null && ids.Contains(t.El.Category.Id.Value)).ToList();
             }
+            if (rule.Get("solo_se").Trim().Length > 0)
+                targets = targets.Where(t => ConditionHolds(rule, t, "solo_se")).ToList();
             var numbers = new List<Tuple<string, int, Target>>();
             bool error = rule.Severity == "errore";
 
