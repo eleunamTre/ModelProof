@@ -1506,10 +1506,15 @@ namespace ModelProof
         /// sottili che separano due ambienti (pannelli di facciata, porte, finestre, ringhiere, muri), quelli appena oltre
         /// i due lati, in tutte le fasi; se nessuno, il locale al centro dell'ingombro (o appena sopra/sotto).
         /// </summary>
+        private bool _curtainSiblings;
+        private readonly Dictionary<long, List<Room>> _curtainSystemRooms = new Dictionary<long, List<Room>>();
+
         private List<Room> RoomsOf(Element e)
         {
             List<Room> list;
-            if (_roomCache.TryGetValue(e.Id.Value, out list)) return list;
+            // durante la raccolta dei locali di un sistema di facciata continua non si usa la memoria: i pannelli lì
+            // valgono senza i locali del sistema, e non devono restare così per il loro controllo
+            if (!_curtainSiblings && _roomCache.TryGetValue(e.Id.Value, out list)) return list;
             list = new List<Room>();
             Action<Room> add = r => { if (r != null && !list.Any(x => x.Id == r.Id)) list.Add(r); };
             try
@@ -1520,6 +1525,31 @@ namespace ModelProof
                 var hw = curtainHost as Wall;
                 if (hw != null && hw.Id != e.Id && hw.WallType != null && hw.WallType.Kind == WallKind.Curtain)
                     foreach (Room r in RoomsOf(hw)) add(r);
+                // sistema di facciata continua (non è un muro): i locali attorno a tutti i suoi pannelli e montanti
+                var cs = curtainHost as CurtainSystem;
+                if (cs != null && !_curtainSiblings)
+                {
+                    List<Room> shared;
+                    if (!_curtainSystemRooms.TryGetValue(cs.Id.Value, out shared))
+                    {
+                        shared = new List<Room>();
+                        _curtainSiblings = true;
+                        try
+                        {
+                            foreach (CurtainGrid g in cs.CurtainGrids)
+                                foreach (ElementId id in g.GetPanelIds().Concat(g.GetMullionIds()))
+                                {
+                                    Element sib = _doc.GetElement(id);
+                                    if (sib != null && sib.Id != e.Id)
+                                        foreach (Room r in RoomsOf(sib)) if (!shared.Any(x => x.Id == r.Id)) shared.Add(r);
+                                }
+                        }
+                        catch { }
+                        finally { _curtainSiblings = false; }
+                        _curtainSystemRooms[cs.Id.Value] = shared;
+                    }
+                    foreach (Room r in shared) add(r);
+                }
                 var fi = e as FamilyInstance;
                 if (fi != null)
                     foreach (Room r in new[] { fi.Room, fi.ToRoom, fi.FromRoom }) add(r);
@@ -1530,6 +1560,18 @@ namespace ModelProof
                 if (bb != null)
                 {
                     XYZ c = (bb.Min + bb.Max) / 2.0;
+                    // dentro l'elemento (scale, rampe, ringhiere in un vano scala): il locale in cui sta
+                    if (e is Stairs || e is Railing || e.Category != null && e.Category.Id.Value == (long)BuiltInCategory.OST_Stairs)
+                    {
+                        List<Phase> inPh = RoomPhases();
+                        double hh = bb.Max.Z - bb.Min.Z;
+                        foreach (double z in new[] { bb.Min.Z + Math.Min(1.0, hh / 2.0), c.Z })
+                        {
+                            XYZ pt = new XYZ(c.X, c.Y, z);
+                            if (inPh.Count == 0) add(_doc.GetRoomAtPoint(pt));
+                            else foreach (Phase ph in inPh) add(_doc.GetRoomAtPoint(pt, ph));
+                        }
+                    }
                     XYZ dir = SideDirection(e, bb);
                     if (dir != null)
                     {
@@ -1658,7 +1700,7 @@ namespace ModelProof
                 }
             }
             catch { }
-            _roomCache[e.Id.Value] = list;
+            if (!_curtainSiblings) _roomCache[e.Id.Value] = list;
             return list;
         }
 

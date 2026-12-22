@@ -1790,3 +1790,7 @@ ModelProof – registro delle modifiche
 
 369. Finestra delle annotazioni: chiusura vera, per farla ripartire da capo: Maiusc + X, oppure clic destro sulla barra
      del titolo (anche sulla X) → «Chiudi del tutto». La X normale continua a nasconderla.
+
+370. Coerenza con i locali (ZBS ecc.): pannelli e montanti di un sistema di facciata continua (non un muro) valgono
+     anche con i locali attorno a tutti i pannelli e montanti del sistema; scale e ringhiere anche con il locale in cui
+     stanno (vano scala), oltre a quelli attorno.
